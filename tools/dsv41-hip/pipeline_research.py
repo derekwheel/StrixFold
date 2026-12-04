@@ -15,7 +15,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,131072),default=32768);a=p.parse_args()
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
  stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='research-'+stamp+'-'+a.phase
  source=W/'worktree'
@@ -47,17 +47,20 @@ def main():
   if window.remaining()<180:raise TimeoutError('Build complete; not enough budget to load private model safely')
   window.start(config,rid);window.sample(rid)
   clock=calibrate();(W/'profiles'/(rid+'-clock.json')).write_text(json.dumps(clock,indent=2))
-  tests=[('numeric',32768,W/'benchmarks/inputs',64)]
+  tests=[('numeric',a.size if a.phase=='counters'else 32768,W/'benchmarks/inputs',64)]
   if a.phase=='timeline':tests.append(('broad',93335,W/'benchmarks/spark-method',1))
   result_paths=[]
   for case,n,inputs,budget in tests:
    out=W/'results'/(rid+'-'+case+'.jsonl');result_paths.append(out)
-   command=[sys.executable,str(W/'scripts/prefill_bench.py'),'--url','http://192.168.100.79:8181','--inputs',str(inputs),'--sizes',str(n),'--reps',str(3 if a.phase=='control'else 1),'--max-tokens',str(budget),'--label',a.label+'-'+a.phase+'-'+case,'--output',str(out)]
+   command=[sys.executable,str(W/'scripts/prefill_bench.py'),'--url','http://192.168.100.79:8181','--inputs',str(inputs),'--sizes',str(n),'--reps',str(3 if a.phase in('control','reference')else 1),'--max-tokens',str(budget),'--label',a.label+'-'+a.phase+'-'+case,'--output',str(out)]
    window.run(command,'measure-'+case,timeout=420,cwd=W,minimum=120)
   (W/'profiles'/(rid+'-clock-end.json')).write_text(json.dumps(calibrate(),indent=2))
   if a.phase=='control':
    cases='health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,seeded,concurrent,cancel,replay_boundary,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting'
    window.run([sys.executable,str(source/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-qual.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],'qual',240,W,minimum=180)
+   for script,extra in (('mixed_check.py',[]),('multi_prefill_check.py',[]),('vision_check.py',['--boundary']),('boundary_check.py',['--reference',str(W/'results/extended-20261204T053057Z-traffic-baseline-boundary.json')])):
+    name=script.removesuffix('.py')
+    window.run([sys.executable,str(W/'scripts'/script),'--output',str(W/'results'/(rid+'-'+name+'.json')),*extra],name,240,W,minimum=180)
   window.stop(config,rid)
   window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',str(W/'profiles'/(rid+'-rank0.log'))],'rank0-log',30,W)
   (W/'profiles'/(rid+'-rank1.log')).write_bytes((W/'runs'/rid/'rank1.log').read_bytes())
