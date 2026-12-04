@@ -74,6 +74,8 @@ def main():
   if profile:
    (W/'profiles'/rid).mkdir(exist_ok=True)
    window.run(['scp','-qr',f'node0:tfp/prefill-optimization/profiles/{rid}/rank0',str(W/'profiles'/rid)+'/'],'gpu-trace-copy',60,W)
+   for rank in(0,1):
+    if not list((W/'profiles'/rid/f'rank{rank}').rglob('*kernel_trace.csv')):raise RuntimeError(f'Missing finalized rank{rank} GPU trace')
   if trace:window.run(['scp','-q',f'node0:tfp/prefill-optimization/profiles/{rid}-rank0.bin',str(W/'profiles'/(rid+'-rank0.bin'))],'host-trace-copy',30,W)
   for out in result_paths:
    rows=[json.loads(l)for l in out.read_text().splitlines()]
