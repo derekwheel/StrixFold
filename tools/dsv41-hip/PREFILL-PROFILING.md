@@ -44,3 +44,41 @@ kernel/copy traces to investigate the active ZIP pipeline, and compare trace ove
 against untraced runs. Treat waits inside kernels separately from useful computation.
 
 Host checks for this client: `python3 -m unittest discover -s tools/dsv41-hip -p test_prefill_bench.py`.
+
+## HIP/RDMA allocation probe
+
+`rdma_memory_probe.hip` is a standalone two-node correctness/capability probe for
+the Strix Halo pair. Build with the installed ROCm and rdma-core development files:
+
+```sh
+hipcc --offload-arch=gfx1151 -O2 -std=c++17 \
+  tools/dsv41-hip/rdma_memory_probe.hip -libverbs -lhsa-runtime64 -o rdma-memory-probe
+```
+
+Run it only with both models unloaded and the production GPU locks held. Copy the
+binary to both hosts and launch rank 0 on Vivian and rank 1 on Andromeda, under
+independent bounded timeouts, with arguments `RANK RDMA_DEVICE CONTROL_PORT`.
+The isolated test uses master IP 10.44.0.1, GID index 3, MTU negotiated from the
+ports, and a separate control port such as 29840. It changes no device settings.
+
+It compares ordinary host staging, coherent mapped HIP slabs with GPU copies,
+direct GPU access to those slabs, registered aligned host memory, managed memory,
+plain device-pointer registration, and HSA DMA-BUF export of device allocations.
+Each successful mode transfers 64 B through 20 MiB in both directions using RC
+WRITE WITH IMMEDIATE. A GPU generates each varying pattern and checks every
+received word. A control barrier protects RX reuse after peer GPU consumption.
+
+JSON lines record capability queries, registration success/errors, allocation
+and registration time, RDMA and end-to-end latency/bandwidth, CPU time, and
+synchronization/stage/consume wall times. Those last timers overlap and include
+pattern generation or verification; they are not isolated copy engine durations.
+The post-consumption TCP reuse barrier is excluded from end-to-end time, while
+process CPU time includes it. Mode order is fixed; repeat runs before making a
+robust performance claim. These are microbenchmark results, not inference gains.
+
+Passing new-kernel GPU reads after host-observed NIC completion does not qualify
+persistent-kernel cache visibility, graphs, migration under pressure, or every
+model allocation. An engine direct path still needs allocation-boundary export,
+rkey exchange/cache, ownership, acquire/release visibility and deregistration
+before free. Plain `ibv_reg_mr(hipMalloc)` and explicit DMA-BUF registration are
+different capabilities; never infer one from the other or from shared DRAM.
