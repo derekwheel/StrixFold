@@ -26,7 +26,7 @@ assert exe.name==expected, (exe,expected)
 start=(proc/'stat').read_text().rsplit(')',1)[1].split()[19]
 print(json.dumps(dict(rank=rank,pid=pid,armed=True)),flush=True)
 while time.monotonic_ns()<target:
- time.sleep(min(.01,(target-time.monotonic_ns())/1e9) if target>time.monotonic_ns() else 0)
+ time.sleep(max(0,min(.01,(target-time.monotonic_ns())/1e9)))
 assert (proc/'stat').read_text().rsplit(')',1)[1].split()[19]==start, 'PID changed'
 os.kill(pid,signal.SIGTERM)
 print(json.dumps(dict(rank=rank,pid=pid,signaled_ns=time.monotonic_ns())),flush=True)
