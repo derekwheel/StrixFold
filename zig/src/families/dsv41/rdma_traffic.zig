@@ -3,10 +3,10 @@ const std = @import("std");
 const coll = @import("coll.zig");
 
 pub const Traffic = struct {
-    pub const Path = enum { rdma, tcp_fallback };
+    pub const Path = enum { rdma, tcp_fallback, bulk_dma, bulk_dmabuf };
     pub const Sums = struct { calls: u64 = 0, bytes: u64 = 0, max_bytes: u64 = 0 };
     const phases = @typeInfo(coll.Phase).@"enum";
-    sums: [phases.field_names.len][2]Sums = @splat(@splat(.{})),
+    sums: [phases.field_names.len][@typeInfo(Path).@"enum".field_names.len]Sums = @splat(@splat(.{})),
 
     pub fn record(t: *Traffic, phase: coll.Phase, path: Path, bytes: usize) void {
         if (bytes == 0) return;
@@ -23,7 +23,7 @@ pub const Traffic = struct {
 
     pub fn log(t: *const Traffic, rank: u32) void {
         inline for (phases.field_names, 0..) |name, i| {
-            inline for (.{ Path.rdma, Path.tcp_fallback }) |path| {
+            inline for (std.enums.values(Path)) |path| {
                 const s = t.sums[i][@backingInt(path)];
                 if (s.calls > 0) std.log.info(
                     "collectives: rank {d} traffic_submitted phase={s} path={s} calls={d} bytes={d} max_bytes={d}",

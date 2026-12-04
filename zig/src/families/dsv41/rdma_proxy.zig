@@ -171,7 +171,7 @@ pub const RdmaProxy = struct {
                     t.poison(5);
                     return error.CollectiveFailed;
                 };
-                if (t.traffic) |*traffic| traffic.record(site.phase, .rdma, bytes);
+                if (t.traffic) |*traffic| traffic.record(site.phase, if (b.settings.mode == .rdma_dma) .bulk_dma else .bulk_dmabuf, bytes);
                 t.begun = .{ .host = false, .bulk = true, .recv = recv, .bytes = bytes, .stream = stream, .trace_seq = trace_seq, .trace_site = site_word };
                 return;
             }

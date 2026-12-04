@@ -120,3 +120,66 @@ test "bulk real HCA chunks partial words credits sequence rollover and delayed c
 test "bulk real HCA wrong collective site is refused before payload" {
     try exercise(true);
 }
+
+const Fault = enum { arrival_timeout, abort, bad_sequence, bad_length, duplicate };
+fn faultExercise(fault: Fault) !void {
+    const device = std.c.getenv("TF_RDMA_TEST_DEVICE") orelse return error.SkipZigTest;
+    const gid = try nic.parseGidIndex(if (std.c.getenv("TF_RDMA_GID_INDEX")) |s| std.mem.span(s) else null);
+    var v = try nic.Verbs.open(null);
+    defer v.close();
+    const a = try Rank.make(&v, std.mem.span(device), gid, 0);
+    defer a.close();
+    const b = try Rank.make(&v, std.mem.span(device), gid, 1);
+    defer b.close();
+    try a.n.connect(b.n.info(bulk.receive_depth, bulk.control_bytes));
+    try b.n.connect(a.n.info(bulk.receive_depth, bulk.control_bytes));
+    for ([_]*Rank{ a, b }) |r| r.core = .{ .nic = &r.n, .control_tx = r.ctx, .control_rx = r.crx, .epoch = @splat(7), .rank = r.rank, .arrival_ns = std.time.ns_per_ms, .progress_ns = std.time.ns_per_s };
+    try a.core.begin(3, 41, 64, 4096, @intFromPtr(a.rx.ptr), a.rm.rkey);
+    if (fault == .abort) {
+        a.core.stop.store(true, .release);
+        try t.expectError(error.Aborted, a.core.progress(0, @intFromPtr(a.tx.ptr), a.tm.lkey));
+        return;
+    }
+    if (fault == .arrival_timeout) {
+        const start = now();
+        while (true) {
+            a.core.progress(0, @intFromPtr(a.tx.ptr), a.tm.lkey) catch |e| {
+                try t.expectEqual(error.Timeout, e);
+                break;
+            };
+            try t.expect(now() - start < std.time.ns_per_s);
+        }
+        return;
+    }
+    a.core.arrival_ns = std.time.ns_per_s;
+    b.core.arrival_ns = std.time.ns_per_s;
+    try b.core.begin(3, 41, 64, 4096, @intFromPtr(b.rx.ptr), b.rm.rkey);
+    const start = now();
+    while (a.core.peer == null or b.core.peer == null) {
+        try a.core.progress(0, @intFromPtr(a.tx.ptr), a.tm.lkey);
+        try b.core.progress(0, @intFromPtr(b.tx.ptr), b.tm.lkey);
+        try t.expect(now() - start < std.time.ns_per_s);
+    }
+    // Deliberately malformed notifications only target this fixture's registered buffer.
+    const imm = bulk.immediate(if (fault == .bad_sequence) 4 else 3, 0);
+    const len: usize = if (fault == .bad_length) 32 else 64;
+    try b.n.postWriteKeys(@intFromPtr(b.tx.ptr), len, b.tm.lkey, @intFromPtr(a.rx.ptr), a.rm.rkey, 99, imm);
+    if (fault == .duplicate) try b.n.postWriteKeys(@intFromPtr(b.tx.ptr), len, b.tm.lkey, @intFromPtr(a.rx.ptr), a.rm.rkey, 100, imm);
+    while (true) {
+        a.core.progress(0, @intFromPtr(a.tx.ptr), a.tm.lkey) catch |e| {
+            try t.expectEqual(error.Mismatch, e);
+            break;
+        };
+        try t.expect(now() - start < std.time.ns_per_s);
+    }
+}
+
+test "bulk real HCA missing READY has bounded timeout and abort is immediate" {
+    try faultExercise(.arrival_timeout);
+    try faultExercise(.abort);
+}
+test "bulk real HCA rejects stale sequence truncated write and duplicate notification" {
+    try faultExercise(.bad_sequence);
+    try faultExercise(.bad_length);
+    try faultExercise(.duplicate);
+}

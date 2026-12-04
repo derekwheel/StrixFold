@@ -65,6 +65,7 @@ pub const Core = struct {
     control_done: bool = false,
     started: u64 = 0,
     last_progress: u64 = 0,
+    doorbells: u64 = 0,
 
     pub fn begin(k: *Core, seq: u64, site: u32, bytes: usize, chunk: usize, address: u64, rkey: u32) Error!void {
         if (seq == 0 or k.window < 1 or k.window > 8 or chunk == 0 or
@@ -100,12 +101,19 @@ pub const Core = struct {
         if (k.stop.load(.acquire)) return error.Aborted;
         try k.poll();
         if (k.peer) |peer| {
-            while (k.next < @min(ready_chunks, k.local.chunks) and k.outstanding < k.window) {
-                const off = k.next * k.local.chunk;
+            var writes: [8]nic.Nic.Write = undefined;
+            const n = @min(@min(ready_chunks, k.local.chunks) -| k.next, k.window - k.outstanding);
+            for (writes[0..n], 0..) |*w, i| {
+                const part = k.next + i;
+                const off = part * k.local.chunk;
                 const len = @min(k.local.chunk, k.local.bytes - off);
-                try k.nic.postWriteKeys(tx + off, @intCast(len), lkey, peer.address + off, peer.rkey, k.next + 1, immediate(k.local.seq, k.next));
-                k.next += 1;
-                k.outstanding += 1;
+                w.* = .{ .address = tx + off, .len = @intCast(len), .lkey = lkey, .remote = peer.address + off, .rkey = peer.rkey, .id = part + 1, .imm = immediate(k.local.seq, part) };
+            }
+            if (n > 0) {
+                try k.nic.postWrites(writes[0..n]);
+                k.next += n;
+                k.outstanding += n;
+                k.doorbells += 1;
                 k.last_progress = wire.monotonicNs();
             }
         }

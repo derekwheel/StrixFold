@@ -89,6 +89,11 @@ pub const Bulk = struct {
     bytes: u64 = 0,
     copied_bytes: u64 = 0,
     registrations: u64 = 0,
+    registration_ns: u64 = 0,
+    end_ns: u64 = 0,
+    producer_wait_ns: u64 = 0,
+    previous_upload_wait_ns: u64 = 0,
+    progress_loop_ns: u64 = 0,
     const Begun = struct { stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
     pub fn open(gpa: std.mem.Allocator, d: *const gpu.Driver, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
@@ -133,6 +138,7 @@ pub const Bulk = struct {
     }
 
     pub fn registerDevice(b: *Bulk, address: u64, bytes: usize) !void {
+        const start = clock();
         if (b.settings.mode != .rdma_dmabuf or b.closed or bytes == 0 or b.region_count == b.regions.len) return error.BadSetting;
         for (b.regions[0..b.region_count]) |r| if (r.base == address and r.bytes == bytes) return;
         var fd: c_int = -1;
@@ -144,6 +150,7 @@ pub const Bulk = struct {
         b.regions[b.region_count] = .{ .base = address, .bytes = bytes, .fd = fd, .mr = mr };
         b.region_count += 1;
         b.registrations += 1;
+        b.registration_ns += clock() -| start;
     }
 
     fn region(b: *Bulk, address: u64, bytes: usize) !Region {
@@ -166,6 +173,7 @@ pub const Bulk = struct {
 
     fn ensure(b: *Bulk, bytes: usize) !void {
         if (b.tx) |p| if (p.host.bytes.len >= bytes) return;
+        const start = clock();
         if (b.upload_pending) {
             try b.wait(b.uploaded);
             b.upload_pending = false;
@@ -192,6 +200,7 @@ pub const Bulk = struct {
         b.tx_mr = b.n.api.ibv_reg_mr(b.n.pd, b.tx.?.host.bytes.ptr, b.tx.?.host.bytes.len, abi.access_local_write) orelse return error.VerbsFailed;
         b.rx_mr = b.n.api.ibv_reg_mr(b.n.pd, b.rx.?.host.bytes.ptr, b.rx.?.host.bytes.len, abi.access_local_write | abi.access_remote_write) orelse return error.VerbsFailed;
         b.registrations += 2;
+        b.registration_ns += clock() -| start;
     }
 
     pub fn begin(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !void {
@@ -217,18 +226,28 @@ pub const Bulk = struct {
             try b.producer.record(stream);
         }
         b.begun = .{ .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
+        if (b.trace) |tr| tr.record(if (b.settings.mode == .rdma_dma) .bulk_stage_queued else .bulk_direct, trace_seq, site, bytes, 0);
     }
 
     pub fn end(b: *Bulk, stream: gpu.Stream) !void {
+        const start = clock();
         const p = b.begun orelse return error.BadSetting;
         b.begun = null;
         if (stream.handle != p.stream.handle or b.closed) return error.BadSetting;
         if (b.upload_pending) {
+            const wait_start = clock();
             try b.wait(b.uploaded);
+            b.previous_upload_wait_ns += clock() -| wait_start;
             b.upload_pending = false;
         }
         const direct = b.settings.mode == .rdma_dmabuf;
-        if (direct) try b.wait(b.producer);
+        if (direct) {
+            const wait_start = clock();
+            if (b.trace) |tr| tr.record(.gpu_wait_begin, p.trace_seq, p.site, p.bytes, 0);
+            try b.wait(b.producer);
+            b.producer_wait_ns += clock() -| wait_start;
+            if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
+        }
         const tx = if (direct) p.send else @intFromPtr(b.tx.?.host.bytes.ptr);
         const tx_key = if (direct) (try b.region(p.send, p.bytes)).mr.lkey else b.tx_mr.?.lkey;
         const dst = p.recv + @as(u64, 1 - b.core.rank) * p.bytes;
@@ -236,15 +255,31 @@ pub const Bulk = struct {
         const rx_key = if (direct) (try b.region(dst, p.bytes)).mr.rkey else b.rx_mr.?.rkey;
         b.sequence += 1;
         try b.core.begin(b.sequence, p.site, p.bytes, p.chunk, rx, rx_key);
+        if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
         var ready: usize = if (direct) p.chunks else 0;
         var uploaded: u64 = 0;
         var last_ready = clock();
+        const progress_start = last_ready;
         while (!b.core.done()) {
             if (!direct) while (ready < p.chunks and try b.ready[ready].done()) {
                 ready += 1;
                 last_ready = clock();
             };
+            const old_next = b.core.next;
+            const old_sent = b.core.sent;
+            const old_received = b.core.received;
+            const old_peer = b.core.peer != null;
             try b.core.progress(ready, tx, tx_key);
+            if (b.trace) |tr| {
+                if (!old_peer and b.core.peer != null) tr.record(.bulk_peer_ready, p.trace_seq, p.site, p.bytes, 0);
+                for (old_next..b.core.next) |k| tr.record(.bulk_write_posted, p.trace_seq, p.site, @min(p.chunk, p.bytes - k * p.chunk), @intCast(k));
+                for (0..p.chunks) |k| {
+                    const bit = @as(u64, 1) << @as(u6, @intCast(k));
+                    const len = @min(p.chunk, p.bytes - k * p.chunk);
+                    if ((b.core.sent & ~old_sent) & bit != 0) tr.record(.bulk_send_done, p.trace_seq, p.site, len, @intCast(k));
+                    if ((b.core.received & ~old_received) & bit != 0) tr.record(.bulk_recv_done, p.trace_seq, p.site, len, @intCast(k));
+                }
+            }
             if (!direct) {
                 for (0..p.chunks) |k| {
                     const bit = @as(u64, 1) << @as(u6, @intCast(k));
@@ -259,6 +294,7 @@ pub const Bulk = struct {
             }
             std.atomic.spinLoopHint();
         }
+        b.progress_loop_ns += clock() -| progress_start;
         if (!direct) {
             try b.uploaded.record(b.copy);
             b.upload_pending = true;
@@ -267,6 +303,8 @@ pub const Bulk = struct {
         }
         b.gathers += 1;
         b.bytes += p.bytes;
+        b.end_ns += clock() -| start;
+        if (b.trace) |tr| tr.record(.bulk_done, p.trace_seq, p.site, p.bytes, 0);
     }
 
     pub fn abort(b: *Bulk) void {
@@ -311,6 +349,9 @@ pub const Bulk = struct {
         if (b.hsa) |*h| h.lib.close();
         b.verbs.close();
         std.log.info("bulk_rdma_totals rank={d} mode={s} gathers={d} payload_bytes={d} copied_bytes={d} registrations={d}", .{ b.core.rank, @tagName(b.settings.mode), b.gathers, b.bytes, b.copied_bytes, b.registrations });
+        // Progress-loop wall overlaps GPU work/copies and peer waiting. These are nested observations,
+        // not mutually exclusive critical-path components, and must never be added to GPU trace durations.
+        std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells });
         const gpa = b.gpa;
         gpa.destroy(b);
     }

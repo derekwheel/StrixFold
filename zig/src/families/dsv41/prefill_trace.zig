@@ -18,6 +18,14 @@ pub const Kind = enum(u32) {
     upload_queued,
     consume_queued,
     tcp_peer_seen,
+    bulk_stage_queued,
+    bulk_direct,
+    bulk_ready_posted,
+    bulk_peer_ready,
+    bulk_write_posted,
+    bulk_send_done,
+    bulk_recv_done,
+    bulk_done,
 };
 pub const Record = extern struct {
     ns: u64,
