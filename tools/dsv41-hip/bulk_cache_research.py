@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Cache-disabled reference, staged prefix extension, direct cross-process disk resume; private cache only."""
+import argparse
+import datetime
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from research_window import Window, W
+
+
+def client(phase, output, reference):
+    sys.path.insert(0, str(W / 'scripts'))
+    from prefill_bench import run
+    if output.exists():
+        raise FileExistsError(output)
+    ids = json.loads((W / 'benchmarks/inputs/16384.json').read_text())
+    expected = {r['prompt_tokens']: r['token_ids_sha256'] for r in json.loads(reference.read_text())} if reference else {}
+    records = []
+    for size in ((16384,) if phase == 'resume' else (8192, 12288, 16384)):
+        row = run('http://192.168.100.79:8181', ids[:size], 'bulk-cache-' + phase, max_tokens=64)
+        records.append(row)
+        output.write_text(json.dumps(records, indent=2))
+        assert row['token_ids_sha256'] is not None
+        if phase == 'cold':
+            assert row['cached_tokens'] == 0
+        elif size > 8192:
+            assert row['cached_tokens'] > 0
+        if expected:
+            assert row['token_ids_sha256'] == expected[size]
+        print(json.dumps({key: row[key] for key in ('prompt_tokens', 'cached_tokens', 'uncached_tokens', 'token_ids_sha256')}), flush=True)
+    # Bounded writer drain allowance; a successful hit after restart is the actual persistence proof.
+    time.sleep(3)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--bundle', default='bulk-rdma-v3')
+    parser.add_argument('--client', choices=('cold', 'prefix', 'resume'))
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--reference', type=Path)
+    args = parser.parse_args()
+    if args.client:
+        client(args.client, args.output, args.reference)
+        return
+    if not all(c.isalnum() or c in '-_' for c in args.bundle):
+        raise ValueError('Literal bundle name only')
+    source = W / 'worktree'
+    if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source, text=True).strip():
+        raise RuntimeError('Commit source before experiments')
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    rid = 'bulk-cache-' + stamp
+    cache = '$HOME/tfp/prefill-optimization/cache/' + rid
+    with Window(rid) as window:
+        window.sample(rid)
+        reference = W / 'results' / (rid + '-cold.json')
+        for phase, mode in (('cold', 'legacy'), ('prefix', 'rdma_dma'), ('resume', 'rdma_dmabuf')):
+            run = rid + '-' + phase
+            base = (W / 'config/slots-4352.conf').read_text()
+            base += f"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/{args.bundle}'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
+            if phase != 'cold':
+                base += f"\nPROMPT_CACHE_GIB=1\nPROMPT_DISK_GIB=16\nPROMPT_DISK_DIR='{cache}'\n"
+            for rank in (0, 1):
+                wrap = f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_CHUNK_MIB=4 TF_COLL_BULK_WINDOW=4'
+                if rank == 0:
+                    wrap += ' /home/vivian/tfp/bin/enable-dashboard.sh'
+                base += f'\nWRAP{rank}="{wrap}"\n'
+            config = W / 'config' / (run + '.conf')
+            config.write_text(base)
+            window.run(['scp', '-q', str(config), 'node0:tfp/prefill-optimization/config/'], 'config-' + phase, 30, W)
+            window.start(config, run)
+            output = W / 'results' / (rid + '-' + phase + '.json')
+            command = [sys.executable, __file__, '--client', phase, '--output', str(output)]
+            if phase != 'cold':
+                command += ['--reference', str(reference)]
+            window.run(command, 'cache-' + phase, 180, W, minimum=180)
+            window.stop(config, run)
+            window.run(['scp', '-q', f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',
+                        str(W / 'profiles' / (run + '-rank0.log'))], 'log-' + phase, 30, W)
+            (W / 'profiles' / (run + '-rank1.log')).write_bytes((W / 'runs' / run / 'rank1.log').read_bytes())
+        results = {phase: json.loads((W / 'results' / (rid + '-' + phase + '.json')).read_text()) for phase in ('cold', 'prefix', 'resume')}
+        (W / 'results' / (rid + '-summary.json')).write_text(json.dumps(dict(
+            passed=True, exact_generated_tokens_equal=True, phases=results, private_cache=cache,
+            bundle=json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text()),
+            limits='Prefix phase permits both RAM and disk hits; no per-tier metric distinguishes them. Direct resume starts a fresh process, proving persistent cross-mode cache compatibility. Original production caches are untouched.'), indent=2))
+    print(json.dumps(dict(run=rid, passed=True, restored=True)), flush=True)
+
+
+if __name__ == '__main__':
+    main()
