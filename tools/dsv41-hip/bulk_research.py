@@ -70,6 +70,11 @@ def pair_collective(args):
             files.append(output)
             device = 'rocep197s0' if rank == 0 else 'rocep195s0'
             root = f'"$HOME/tfp/prefill-optimization/deploy/{args.bundle}/native-hip'
+            program = root + '/test/tf-dsv41-coll-check"'
+            if args.binary:
+                if not re.fullmatch(r'[A-Za-z0-9_-]+', args.binary.name):
+                    raise ValueError('Literal isolated binary name only')
+                program = f'"$HOME/tfp/prefill-optimization/scripts/{args.binary.name}"'
             script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 120 '
                       'flock -E 75 -w 30 /var/tmp/halo-gpu.lock /usr/bin/time -f '
                       "'{\"kind\":\"process_resources\",\"user_s\":%U,\"system_s\":%S,\"wall_s\":%e,\"max_rss_kib\":%M}' "
@@ -77,8 +82,8 @@ def pair_collective(args):
                       f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
                       'TF_COLL_STAGING=dma TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30 TF_COLL_STATS=1 '
                       f'TF_COLL_BULK={args.modes} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
-                      f'{root}/test/tf-dsv41-coll-check" {rank} 10.44.0.1 29840 '
-                      f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps}')
+                      f'{program} {rank} 10.44.0.1 29840 '
+                      f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --inplace {int(args.inplace)}')
             command = ['ssh', '-o', 'BatchMode=yes', 'node0', 'bash', '-s'] if rank == 0 else ['bash', '-s']
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             proc.stdin.write(script.encode())
@@ -111,6 +116,7 @@ def main():
     parser.add_argument('--prefix', type=Path)
     parser.add_argument('--sweep', action='store_true')
     parser.add_argument('--reference-results', type=Path)
+    parser.add_argument('--inplace', action='store_true')
     args = parser.parse_args()
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
@@ -120,6 +126,8 @@ def main():
     modes = args.modes.split(',')
     if not all(mode in ('legacy', 'rdma_dma', 'rdma_dmabuf') for mode in modes):
         raise ValueError('Unknown bulk mode')
+    if args.inplace and args.binary is None:
+        raise ValueError('In-place gate requires separately identified new harness')
     if args.phase == 'collective-pair':
         assert len(modes) == 1
         pair_collective(args)
@@ -158,9 +166,14 @@ def main():
                     settings = [(chunk, depth) for chunk in (2, 4, 8) for depth in (2, 4, 8)]
                 for chunk, depth in settings:
                     prefix = W / 'results' / f'{rid}-{mode}-c{chunk}-w{depth}'
-                    window.run([sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
-                                '--modes', mode, '--chunk-mib', str(chunk), '--window', str(depth),
-                                '--reps', str(args.reps), '--prefix', str(prefix)],
+                    command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
+                               '--modes', mode, '--chunk-mib', str(chunk), '--window', str(depth),
+                               '--reps', str(args.reps), '--prefix', str(prefix)]
+                    if args.binary:
+                        command += ['--binary', str(args.binary)]
+                    if args.inplace:
+                        command += ['--inplace']
+                    window.run(command,
                                f'{mode}-c{chunk}-w{depth}', 150, W, minimum=150)
                     measurements.append(dict(mode=mode, chunk_mib=chunk, window=depth, prefix=str(prefix)))
             (W / 'results' / (rid + '-identity.json')).write_text(json.dumps(dict(
@@ -171,6 +184,15 @@ def main():
             identity = json.loads((dest / 'DEPLOY.json').read_text())
             for mode in modes:
                 run = rid + '-' + mode
+                if args.binary:
+                    # This phase runs before loading the private model, under the same watchdog and GPU locks.
+                    command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
+                               '--modes', mode, '--chunk-mib', str(args.chunk_mib), '--window', str(args.window),
+                               '--reps', '30', '--prefix', str(W / 'results' / (run + '-isolated')),
+                               '--binary', str(args.binary)]
+                    if args.inplace:
+                        command += ['--inplace']
+                    window.run(command, 'isolated-' + mode, 150, W, minimum=300)
                 base = (W / 'config/slots-4352.conf').read_text()
                 base += f"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/{args.bundle}'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
                 for rank in (0, 1):
