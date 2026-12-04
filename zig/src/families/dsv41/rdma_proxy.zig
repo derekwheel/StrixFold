@@ -5,6 +5,7 @@ const coll = @import("coll.zig");
 const Fan = @import("fan.zig").Fan;
 const tcp_coll = @import("tcp_coll.zig");
 const tcp_proxy = @import("tcp_proxy.zig");
+const Trace = @import("prefill_trace.zig").Trace;
 const Traffic = @import("rdma_traffic.zig").Traffic;
 pub const nic = @import("rdma_nic.zig");
 pub const Core = @import("rdma_core.zig").Core;
@@ -48,13 +49,16 @@ pub const RdmaProxy = struct {
     exchanged: std.atomic.Value(u64) = .init(0),
     begun: ?Begun = null,
     traffic: ?Traffic = null,
+    trace: ?*Trace = null,
+    trace_rdma_seq: u64 = 0,
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
-    const Begun = struct { host: bool, recv: u64, bytes: usize, stream: gpu.Stream };
+    const Begun = struct { host: bool, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
     const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts };
 
     fn counts(ptr: *anyopaque) coll.Coll.Counts {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.trace) |tr| tr.flush();
         return .{ .staged = @atomicLoad(u64, &t.shared.seq, .acquire), .cable1 = t.exchanged.load(.acquire), .host = t.host.w.seq };
     }
 
@@ -105,6 +109,7 @@ pub const RdmaProxy = struct {
             .peer_fd = t.host.w.fds[0],
             .rank = t.rank,
             .warn_ns = t.host.gpu_warn_ns,
+            .trace = t.trace,
         };
         const code = core.run();
         if (code != 0) t.poison(code);
@@ -128,6 +133,14 @@ pub const RdmaProxy = struct {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         if (t.status()) |e| return e;
         if (t.begun != null) return t.misuse("a gather begun while another is pending");
+        const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
+        var trace_seq: u64 = 0;
+        if (t.trace) |tr| {
+            tr.sequence += 1;
+            trace_seq = tr.sequence;
+            tr.record(.gather_begin, trace_seq, site_word, bytes, 0);
+            t.host.trace_seq = trace_seq;
+        }
         if (bytes > nic.capacity(t.slot_bytes)) {
             const capturing = stream.capturing() catch return error.CollectiveFailed;
             if (capturing) {
@@ -135,19 +148,24 @@ pub const RdmaProxy = struct {
                 t.poison(5);
                 return error.CollectiveFailed;
             }
+            if (t.trace) |tr| tr.record(.tcp_fallback, trace_seq, site_word, bytes, 0);
             try t.host.coll_().vtable.gather_begin.?(t.host, stream, site, send, recv, bytes);
             if (t.traffic) |*traffic| traffic.record(site.phase, .tcp_fallback, bytes);
-            t.begun = .{ .host = true, .recv = recv, .bytes = bytes, .stream = stream };
+            t.begun = .{ .host = true, .recv = recv, .bytes = bytes, .stream = stream, .trace_seq = trace_seq, .trace_site = site_word };
             return;
         }
-        t.begun = .{ .host = false, .recv = recv, .bytes = bytes, .stream = stream };
+        t.begun = .{ .host = false, .recv = recv, .bytes = bytes, .stream = stream, .trace_seq = trace_seq, .trace_site = site_word };
         if (bytes == 0) return;
-        const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
+        if (t.trace) |tr| {
+            t.trace_rdma_seq += 1;
+            tr.bind(t.trace_rdma_seq, trace_seq);
+        }
         const cfg: gpu.Config = .{ .grid = .{ .x = tcp_proxy.TcpProxy.blocks(bytes), .y = 1, .z = 1 }, .block = .{ .x = 256, .y = 1, .z = 1 } };
         t.stage.launch(stream, cfg, .{ .s = t.dev, .send = send, .tx = t.dev + t.tx_off, .own = recv + @as(u64, t.rank) * bytes, .bytes = bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .site = site_word, .deadline = t.deadline_ticks }) catch {
             t.poison(5);
             return error.CollectiveFailed;
         };
+        if (t.trace) |tr| tr.record(.rdma_stage_queued, trace_seq, site_word, bytes, 0);
         if (t.traffic) |*traffic| traffic.record(site.phase, .rdma, bytes);
     }
 
@@ -158,11 +176,16 @@ pub const RdmaProxy = struct {
         t.begun = null;
         // RX[s] reuse needs collect(q) ahead of stage(q + nslot - 1) in stream order (COLLECTIVES-DESIGN 3.6)
         if (b.stream.handle != stream.handle) return t.misuse("a gather ended on a different stream from its begin");
-        if (b.host) return t.host.coll_().vtable.gather_end.?(t.host, stream);
+        if (b.host) {
+            try t.host.coll_().vtable.gather_end.?(t.host, stream);
+            if (t.trace) |tr| tr.record(.consume_queued, b.trace_seq, b.trace_site, b.bytes, 0);
+            return;
+        }
         if (t.status()) |e| return e;
         if (b.bytes == 0) return;
         const peer: u64 = 1 - t.rank;
         const cfg: gpu.Config = .{ .grid = .{ .x = tcp_proxy.TcpProxy.blocks(b.bytes), .y = 1, .z = 1 }, .block = .{ .x = 256, .y = 1, .z = 1 } };
+        if (t.trace) |tr| tr.record(.consume_queued, b.trace_seq, b.trace_site, b.bytes, 0);
         t.collect.launch(stream, cfg, .{ .s = t.dev, .rx = t.dev + t.rx_off, .peer = b.recv + peer * b.bytes, .bytes = b.bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .deadline = t.deadline_ticks }) catch {
             t.poison(5);
             return error.CollectiveFailed;
@@ -189,6 +212,7 @@ pub const RdmaProxy = struct {
         t.verbs.close();
         t.slab.free();
         t.host.coll_().vtable.close(t.host);
+        if (t.trace) |tr| tr.deinit();
         const gpa = t.gpa;
         gpa.destroy(t);
     }
@@ -259,6 +283,9 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
         .proxy_cpu = proxy_cpu,
         .traffic = if (stats == 1) .{} else null,
     };
+    t.trace = try Trace.init(gpa, id.rank);
+    errdefer if (t.trace) |tr| tr.deinit();
+    host.trace = t.trace;
     t.nic = try Nic.open(&t.verbs, dev_name, gid_index, slab.bytes[tx_off..][0 .. nslot * slot_bytes], slab.bytes[rx_off..][0 .. nslot * slot_bytes]);
     errdefer t.nic.close();
     t.peer = try nic.exchangeInfo(fan, t.nic.info(nslot, slot_bytes));
