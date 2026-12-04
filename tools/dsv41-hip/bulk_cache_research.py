@@ -2,6 +2,7 @@
 """Cache-disabled reference, staged prefix extension, direct cross-process disk resume; private cache only."""
 import argparse
 import datetime
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -41,6 +42,7 @@ def main():
     parser.add_argument('--client', choices=('cold', 'prefix', 'resume'))
     parser.add_argument('--output', type=Path)
     parser.add_argument('--reference', type=Path)
+    parser.add_argument('--measure-bulk', action='store_true', help='Matched final-build legacy/direct32K65K, three uncached repeats each')
     args = parser.parse_args()
     if args.client:
         client(args.client, args.output, args.reference)
@@ -50,17 +52,21 @@ def main():
     source = W / 'worktree'
     if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source, text=True).strip():
         raise RuntimeError('Commit source before experiments')
+    identity = json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text())
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     rid = 'bulk-cache-' + stamp
     cache = '$HOME/tfp/prefill-optimization/cache/' + rid
     with Window(rid) as window:
         window.sample(rid)
         reference = W / 'results' / (rid + '-cold.json')
-        for phase, mode in (('cold', 'legacy'), ('prefix', 'rdma_dma'), ('resume', 'rdma_dmabuf')):
+        phases = [('cold', 'legacy'), ('prefix', 'rdma_dma'), ('resume', 'rdma_dmabuf')]
+        if args.measure_bulk:
+            phases.insert(0, ('direct-measure', 'rdma_dmabuf'))
+        for phase, mode in phases:
             run = rid + '-' + phase
             base = (W / 'config/slots-4352.conf').read_text()
             base += f"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/{args.bundle}'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
-            if phase != 'cold':
+            if phase not in ('cold', 'direct-measure'):
                 base += f"\nPROMPT_CACHE_GIB=1\nPROMPT_DISK_GIB=16\nPROMPT_DISK_DIR='{cache}'\n"
             for rank in (0, 1):
                 wrap = f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_CHUNK_MIB=4 TF_COLL_BULK_WINDOW=4'
@@ -71,11 +77,24 @@ def main():
             config.write_text(base)
             window.run(['scp', '-q', str(config), 'node0:tfp/prefill-optimization/config/'], 'config-' + phase, 30, W)
             window.start(config, run)
-            output = W / 'results' / (rid + '-' + phase + '.json')
-            command = [sys.executable, __file__, '--client', phase, '--output', str(output)]
-            if phase != 'cold':
-                command += ['--reference', str(reference)]
-            window.run(command, 'cache-' + phase, 180, W, minimum=180)
+            if args.measure_bulk and phase in ('cold', 'direct-measure'):
+                output = W / 'results' / (rid + '-' + mode + '.jsonl')
+                window.run([sys.executable, str(W / 'scripts/prefill_bench.py'), '--url', 'http://192.168.100.79:8181',
+                            '--inputs', str(W / 'benchmarks/inputs'), '--sizes', '32768,65536', '--reps', '3',
+                            '--max-tokens', '64', '--label', args.bundle + '-' + mode + '-final', '--output', str(output)],
+                           'measure-' + mode, 600, W, minimum=180)
+                rows = [json.loads(line) for line in output.read_text().splitlines()]
+                for row in rows:
+                    assert row['cached_tokens'] == 0
+                    row.update(mode=mode, source_commit=identity['commit'], resource_run=rid, diagnostic=False,
+                               chunk_mib=4, window=4, config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
+                output.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+            if phase != 'direct-measure':
+                output = W / 'results' / (rid + '-' + phase + '.json')
+                command = [sys.executable, __file__, '--client', phase, '--output', str(output)]
+                if phase != 'cold':
+                    command += ['--reference', str(reference)]
+                window.run(command, 'cache-' + phase, 180, W, minimum=180)
             window.stop(config, run)
             window.run(['scp', '-q', f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',
                         str(W / 'profiles' / (run + '-rank0.log'))], 'log-' + phase, 30, W)
