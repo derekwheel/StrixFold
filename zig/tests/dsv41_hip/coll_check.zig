@@ -127,6 +127,11 @@ const Env = struct {
     recv: gpu.DeviceBuffer,
     host: []u32,
     seq: u64 = 0,
+    inplace: bool = false,
+
+    fn source(e: *const Env, bytes: usize) !u64 {
+        return if (e.inplace) e.recv.at(@as(usize, e.rank) * bytes) else e.send.at(0);
+    }
 };
 
 fn nowNs() u64 {
@@ -146,8 +151,8 @@ fn validate(e: *Env, calls: []const Call) !usize {
         if (corrupt) |c| {
             if (c.rank == e.rank and c.call == e.seq) e.host[0] ^= 1;
         }
-        try gpu.copyH2D(e.d, try e.send.at(0), std.mem.sliceAsBytes(e.host[0..words])[0..cl.bytes]);
-        try e.c.allGather(.at(cl.phase, layer), try e.send.at(0), try e.recv.at(0), cl.bytes, .u8, e.s);
+        try gpu.copyH2D(e.d, try e.source(cl.bytes), std.mem.sliceAsBytes(e.host[0..words])[0..cl.bytes]);
+        try e.c.allGather(.at(cl.phase, layer), try e.source(cl.bytes), try e.recv.at(0), cl.bytes, .u8, e.s);
         layer += 1;
         try e.s.synchronize();
         for (0..2) |r| {
@@ -231,7 +236,7 @@ fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, out: *std.ArrayList(u
         for (0..reps + 3) |rep| {
             try e.s.synchronize();
             const start = nowNs();
-            const pending = try e.c.gatherBegin(.at(.test_only, 0), try e.send.at(0), try e.recv.at(0), bytes, .u8, e.s);
+            const pending = try e.c.gatherBegin(.at(.test_only, 0), try e.source(bytes), try e.recv.at(0), bytes, .u8, e.s);
             try e.c.gatherEnd(pending, e.s);
             const returned = nowNs();
             try e.s.synchronize();
@@ -680,6 +685,7 @@ pub fn main(init: std.process.Init) !u8 {
     var stress_n: usize = 0;
     var overlap_n: usize = 0;
     var bulk_reps: usize = 0;
+    var inplace = false;
     var work_mib: usize = 512;
     var work_us: u64 = 0;
     var i: usize = 4;
@@ -697,6 +703,7 @@ pub fn main(init: std.process.Init) !u8 {
         if (std.mem.eql(u8, args[i], "--prefill-stress")) stress_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--overlap")) overlap_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--bulk-reps")) bulk_reps = try std.fmt.parseInt(usize, args[i + 1], 10);
+        if (std.mem.eql(u8, args[i], "--inplace")) inplace = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--work-mib")) work_mib = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--work-us")) work_us = try std.fmt.parseInt(u64, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--corrupt")) {
@@ -735,7 +742,8 @@ pub fn main(init: std.process.Init) !u8 {
     }
     const host = try std.heap.page_allocator.alloc(u32, max / 4 + 1);
     defer std.heap.page_allocator.free(host);
-    var e: Env = .{ .d = &d, .s = s, .c = c, .rank = rank, .send = send, .recv = recv, .host = host };
+    if (inplace and bulk_reps == 0) return error.BadInplaceMode;
+    var e: Env = .{ .d = &d, .s = s, .c = c, .rank = rank, .send = send, .recv = recv, .host = host, .inplace = inplace };
     if (fault != null or peer_mode) return faultRun(&e, fault, fault_at, fault_calls);
     var out: std.ArrayList(u8) = .empty;
     if (bulk_reps > 0) {
