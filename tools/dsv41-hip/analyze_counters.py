@@ -16,6 +16,7 @@ def summarize(rows, kernel, start, end, clock=lambda x: x):
     grids = collections.defaultdict(lambda: collections.defaultdict(list))
     resources = set()
     dispatches = set()
+    seen = collections.defaultdict(set)
     for row in rows:
         a, b = clock(int(row['Start_Timestamp'])), clock(int(row['End_Timestamp']))
         if row['Kernel_Name'] != kernel or not start <= a < b <= end:
@@ -26,11 +27,15 @@ def summarize(rows, kernel, start, end, clock=lambda x: x):
         value = float(row['Counter_Value'])
         values[name].append(value)
         grids[row['Grid_Size']][name].append(value)
-        dispatches.add((row.get('Process_Id'), row['Dispatch_Id']))
+        dispatch = (row.get('Process_Id'), row['Dispatch_Id'])
+        if name in seen[dispatch]:
+            raise ValueError('Duplicated counter for one dispatch')
+        seen[dispatch].add(name)
+        dispatches.add(dispatch)
         resources.add(tuple(row[k] for k in ('VGPR_Count', 'LDS_Block_Size', 'Scratch_Size')))
     if set(values) != METRICS:
         raise ValueError('No complete matched counter group; inspect filter and timestamps')
-    if any(len(v) != len(dispatches) for v in values.values()):
+    if any(names != METRICS for names in seen.values()):
         raise ValueError('Missing or duplicated counter values per dispatch')
 
     def stats(v):
