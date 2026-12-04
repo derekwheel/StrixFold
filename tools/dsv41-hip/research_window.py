@@ -123,6 +123,9 @@ def watchdog(path):
         s = json.loads(path.read_text())
         if s.get('restored') or s.get('finished'):
             return
+        if s.get('recovering'):
+            time.sleep(.5)
+            continue
         dead = pid_start(s['controller_pid']) != s['controller_start']
         resource_error=None
         for sampler in s.get('samplers',[]):
