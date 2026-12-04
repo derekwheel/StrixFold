@@ -10,7 +10,7 @@ import struct
 from research_window import W
 
 LAYOUT=struct.Struct('<QQQQIIII')
-KINDS={i+1:k for i,k in enumerate(('gather_begin','rdma_stage_queued','rdma_ready_seen','rdma_posted','rdma_send_done','rdma_recv_done','rdma_done','tcp_fallback','gpu_wait_begin','gpu_ready_seen','tcp_exchange_begin','tcp_exchange_done','upload_queued','consume_queued','tcp_peer_seen'))}
+KINDS={i+1:k for i,k in enumerate(('gather_begin','rdma_stage_queued','rdma_ready_seen','rdma_posted','rdma_send_done','rdma_recv_done','rdma_done','tcp_fallback','gpu_wait_begin','gpu_ready_seen','tcp_exchange_begin','tcp_exchange_done','upload_queued','consume_queued','tcp_peer_seen','bulk_stage_queued','bulk_direct','bulk_ready_posted','bulk_peer_ready','bulk_write_posted','bulk_send_done','bulk_recv_done','bulk_done'))}
 
 def decode(path,rank):
  data=path.read_bytes()
@@ -124,7 +124,7 @@ def analyze(run):
    peer_not_submitted=[];both_submitted=[];host_event_waits=[];transport=[]
    for key,events in by[rank].items():
     peer=by[1-rank].get(key,{})
-    for begin,done in(('rdma_posted','rdma_done'),('tcp_exchange_begin','tcp_exchange_done')):
+    for begin,done in(('rdma_posted','rdma_done'),('tcp_exchange_begin','tcp_exchange_done'),('bulk_ready_posted','bulk_done')):
      if begin not in events or done not in events or begin not in peer:continue
      a,b=events[begin]['ns'],events[done]['ns'];pb=peer[begin]['ns']
      transport.append((max(start,a),min(end,b)))
@@ -145,9 +145,11 @@ def analyze(run):
     'transport_host_interval_union_s':seconds(transport)}
   traffic=collections.defaultdict(lambda:{'count':0,'bytes':0})
   fallbacks={r['seq']for r in host[0]if r['kind']=='tcp_fallback'}
+  staged={r['seq']for r in host[0]if r['kind']=='bulk_stage_queued'}
+  direct={r['seq']for r in host[0]if r['kind']=='bulk_direct'}
   for event in host[0]:
    if event['kind']=='gather_begin'and start<=event['ns']<end:
-    route='tcp_fallback'if event['seq']in fallbacks else'rdma'
+    route='tcp_fallback'if event['seq']in fallbacks else'bulk_dma'if event['seq']in staged else'bulk_dmabuf'if event['seq']in direct else'rdma'
     traffic[route]['count']+=1;traffic[route]['bytes']+=event['bytes']
   out.append({'logical_collective_payload_by_route_rank0':dict(traffic),'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
  result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'cross_rank_midpoint_uncertainty_ns':epsilon,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
