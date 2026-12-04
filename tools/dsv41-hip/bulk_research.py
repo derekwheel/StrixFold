@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Guarded, reproducible bulk-RDMA memory gates and private engine comparisons."""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from research_window import Window, W
+
+
+def pair_probe(binary, prefix):
+    processes = []
+    files = []
+    try:
+        for rank in (0, 1):
+            out = prefix.with_name(prefix.name + f'-rank{rank}.jsonl').open('x')
+            err = prefix.with_name(prefix.name + f'-rank{rank}.stderr').open('x')
+            files += [out, err]
+            device = 'rocep197s0' if rank == 0 else 'rocep195s0'
+            # Independent remote timeout also bounds cleanup if SSH/controller disappears.
+            script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 240 '
+                      'flock -n /var/tmp/halo-gpu.lock '
+                      f'"$HOME/tfp/prefill-optimization/scripts/{binary.name}" {rank} {device} 29840')
+            args = ['ssh', '-o', 'BatchMode=yes', 'node0', 'bash', '-s'] if rank == 0 else ['bash', '-s']
+            proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=out, stderr=err)
+            proc.stdin.write(script.encode())
+            proc.stdin.close()
+            processes.append(proc)
+        for proc in processes:
+            if proc.wait(timeout=255):
+                raise RuntimeError(f'Memory gate failed: exit {proc.returncode}; see {prefix}')
+    finally:
+        for proc in processes:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=15)
+        for file in files:
+            file.close()
+    for rank in (0, 1):
+        rows = [json.loads(line) for line in prefix.with_name(prefix.name + f'-rank{rank}.jsonl').read_text().splitlines()]
+        assert rows[-1] == dict(kind='complete', rank=rank, cases=56, gpu_errors=0), rows[-1]
+        assert len(rows) == 57 and all(r['gpu_errors'] == 0 for r in rows)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('phase', choices=('memory', 'engine', 'pair'))
+    parser.add_argument('--bundle', default='bulk-rdma-v1')
+    parser.add_argument('--modes', default='legacy,rdma_dma')
+    parser.add_argument('--sizes', default='4096,16384,32768,65536')
+    parser.add_argument('--reps', type=int, default=1)
+    parser.add_argument('--chunk-mib', type=int, choices=(2, 4, 8), default=4)
+    parser.add_argument('--window', type=int, choices=(2, 4, 8), default=4)
+    parser.add_argument('--binary', type=Path)
+    parser.add_argument('--prefix', type=Path)
+    args = parser.parse_args()
+    if args.phase == 'pair':
+        pair_probe(args.binary, args.prefix)
+        return
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', args.bundle):
+        raise ValueError('Literal bundle names only')
+    modes = args.modes.split(',')
+    if not all(mode in ('legacy', 'rdma_dma', 'rdma_dmabuf') for mode in modes):
+        raise ValueError('Unknown bulk mode')
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    rid = 'bulk-' + stamp + '-' + args.phase
+    source = W / 'worktree'
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
+    if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source, text=True).strip():
+        raise RuntimeError('Commit source before experiments')
+    with Window(rid) as window:
+        window.sample(rid)
+        if args.phase == 'memory':
+            binary = W / 'scripts' / ('bulk-memory-' + commit[:12])
+            command = ['bash', '-c', 'source "$HOME/tfp/env.sh"; exec systemd-run --user --scope --quiet '
+                       '-p CPUQuota=200% -p MemoryHigh=2G -p MemoryMax=4G '
+                       'taskset -c 8,9 nice -n 19 ionice -c3 "$ROCM_PATH/bin/hipcc" '
+                       '--offload-arch=gfx1151 -O2 -std=c++17 "$1" -libverbs -lhsa-runtime64 -o "$2"',
+                       'compile-probe', str(source / 'tools/dsv41-hip/bulk_memory_probe.hip'), str(binary)]
+            if binary.exists():
+                raise FileExistsError('Preserve immutable probe: ' + str(binary))
+            window.run(command, 'compile-probe', 120, W, minimum=300)
+            window.run(['scp', '-q', str(binary), 'node0:tfp/prefill-optimization/scripts/'], 'copy-probe', 30, W)
+            prefix = W / 'results' / rid
+            window.run([sys.executable, __file__, 'pair', '--binary', str(binary), '--prefix', str(prefix)],
+                       'memory-gate', 270, W, minimum=300)
+            (W / 'results' / (rid + '-identity.json')).write_text(json.dumps(dict(
+                source_commit=commit, binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
+                limits='Visibility gate uses its own single-write QP; not exact engine bulk protocol or engine throughput'), indent=2))
+        else:
+            dest = W / 'deploy' / args.bundle
+            identity = json.loads((dest / 'DEPLOY.json').read_text())
+            for mode in modes:
+                run = rid + '-' + mode
+                base = (W / 'config/slots-4352.conf').read_text()
+                base += f"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/{args.bundle}'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
+                for rank in (0, 1):
+                    wrap = (f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} '
+                            f'TF_COLL_BULK_WINDOW={args.window}')
+                    if rank == 0:
+                        wrap += ' /home/vivian/tfp/bin/enable-dashboard.sh'
+                    base += f'\nWRAP{rank}="{wrap}"\n'
+                config = W / 'config' / (run + '.conf')
+                config.write_text(base)
+                window.run(['scp', '-q', str(config), 'node0:tfp/prefill-optimization/config/'], 'copy-' + mode, 30, W)
+                window.start(config, run)
+                output = W / 'results' / (run + '.jsonl')
+                window.run([sys.executable, str(W / 'scripts/prefill_bench.py'), '--url', 'http://192.168.100.79:8181',
+                            '--inputs', str(W / 'benchmarks/inputs'), '--sizes', args.sizes, '--reps', str(args.reps),
+                            '--max-tokens', '64', '--label', args.bundle + '-' + mode, '--output', str(output)],
+                           'measure-' + mode, 600, W, minimum=180)
+                window.stop(config, run)
+                window.run(['scp', '-q', f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',
+                            str(W / 'profiles' / (run + '-rank0.log'))], 'log-' + mode, 30, W)
+                (W / 'profiles' / (run + '-rank1.log')).write_bytes((W / 'runs' / run / 'rank1.log').read_bytes())
+                rows = [json.loads(line) for line in output.read_text().splitlines()]
+                for row in rows:
+                    row.update(source_commit=identity['commit'], resource_run=rid, mode=mode,
+                               chunk_mib=args.chunk_mib, window=args.window, diagnostic=False,
+                               config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
+                    assert row['cached_tokens'] == 0
+                output.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+    print(json.dumps(dict(run=rid, phase=args.phase, restored=True)), flush=True)
+
+
+if __name__ == '__main__':
+    main()
