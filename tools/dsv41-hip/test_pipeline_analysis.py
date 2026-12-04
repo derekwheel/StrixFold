@@ -1,0 +1,21 @@
+"""Reject incomplete trace files and preserve union/intersection accounting."""
+import tempfile
+from pathlib import Path
+import unittest
+import analyze_pipeline as a
+
+class AnalysisTest(unittest.TestCase):
+ def test_corrupt_or_partial_records_refused(self):
+  with tempfile.TemporaryDirectory()as d:
+   p=Path(d)/'trace'
+   for data in (b'wrong',b'TFPT0001x',b'TFPT0001'+a.LAYOUT.pack(1,0,64,0,0,0,0,1)):
+    p.write_bytes(data)
+    with self.assertRaises(ValueError):a.decode(p,0)
+   p.write_bytes(b'TFPT0001'+a.LAYOUT.pack(100,1,64,0,4,0,0,1))
+   self.assertEqual(a.decode(p,0)[0]['kind'],'gather_begin')
+   with self.assertRaises(ValueError):a.decode(p,1)
+ def test_overlapping_intervals_not_double_counted(self):
+  self.assertEqual(a.merge([(0,10),(5,12),(12,20)]),[(0,20)])
+  self.assertEqual(a.intersect([(0,10),(5,20)],[(3,8),(7,15)]),[(3,15)])
+  self.assertEqual(a.complement([(3,8),(5,10)],0,15),[(0,3),(10,15)])
+if __name__=='__main__':unittest.main()

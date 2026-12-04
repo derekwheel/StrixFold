@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Clock-aligned per-rank interval attribution; never sum overlapping observations."""
+import argparse
+import collections
+import csv
+import json
+from pathlib import Path
+import re
+import struct
+from research_window import W
+
+LAYOUT=struct.Struct('<QQQQIIII')
+KINDS={i+1:k for i,k in enumerate(('gather_begin','rdma_stage_queued','rdma_ready_seen','rdma_posted','rdma_send_done','rdma_recv_done','rdma_done','tcp_fallback','gpu_wait_begin','gpu_ready_seen','tcp_exchange_begin','tcp_exchange_done','upload_queued','consume_queued','tcp_peer_seen'))}
+
+def decode(path,rank):
+ data=path.read_bytes()
+ if data[:8]!=b'TFPT0001' or(len(data)-8)%LAYOUT.size:raise ValueError('Incomplete/unknown host trace')
+ out=[]
+ for raw in LAYOUT.iter_unpack(data[8:]):
+  ns,seq,size,value,site,part,rr,kind=raw
+  if rr!=rank or not seq or kind not in KINDS:raise ValueError('Invalid rank/sequence/kind')
+  out.append(dict(ns=ns,seq=seq,bytes=size,value=value,site=site,part=part,rank=rr,kind=KINDS[kind]))
+ return out
+
+def merge(xs):
+ out=[]
+ for a,b in sorted(xs):
+  if b<=a:continue
+  if out and a<=out[-1][1]:out[-1]=(out[-1][0],max(b,out[-1][1]))
+  else:out.append((a,b))
+ return out
+
+def intersect(a,b):
+ a,b=merge(a),merge(b);out=[];i=j=0
+ while i<len(a)and j<len(b):
+  lo,hi=max(a[i][0],b[j][0]),min(a[i][1],b[j][1])
+  if hi>lo:out.append((lo,hi))
+  if a[i][1]<b[j][1]:i+=1
+  else:j+=1
+ return out
+
+def complement(xs,start,end):
+ out=[];at=start
+ for a,b in merge(xs):
+  a,b=max(a,start),min(b,end)
+  if b<=a:continue
+  if a>at:out.append((at,a))
+  at=max(at,b)
+ if at<end:out.append((at,end))
+ return out
+
+def seconds(xs):return sum(b-a for a,b in merge(xs))/1e9
+
+def category(name):
+ if 'pf_experts_gu'in name:return'expert_gate_up'
+ if 'pf_experts_down'in name:return'expert_down'
+ if 'pf_experts_'in name:return'expert_prepare_combine'
+ if 'exl3_gemm'in name:return'dense_exl3_gemm'
+ if 'index'in name or'topk'in name:return'index_selection'
+ if 'coll_collect'in name:return'collective_consume_including_wait'
+ return'other'
+
+def analyze(run):
+ c0=json.loads((W/'profiles'/(run+'-clock.json')).read_text());c1=json.loads((W/'profiles'/(run+'-clock-end.json')).read_text())
+ d0=c0['monotonic_ns']-c0['local_midpoint_monotonic_ns'];d1=c1['monotonic_ns']-c1['local_midpoint_monotonic_ns']
+ def map_time(ns):return ns+d0+(d1-d0)*(ns-c0['local_midpoint_monotonic_ns'])//(c1['local_midpoint_monotonic_ns']-c0['local_midpoint_monotonic_ns'])
+ host={rank:decode(W/'profiles'/(run+f'-rank{rank}.bin'),rank)for rank in (0,1)}
+ for rank in (0,1):
+  log=(W/'profiles'/(run+f'-rank{rank}.log')).read_text();status=re.findall(r'prefill_trace_status rank=\d+ written=(\d+) dropped=(\d+) failed=(\d+)',log)
+  if not status or any(int(v)for v in status[-1][1:]):raise ValueError('Missing/dropped/failed host trace')
+  for r in host[rank]:
+   if rank==1:r['ns']=map_time(r['ns'])
+ begins=[{r['seq']:(r['site'],r['bytes'])for r in host[rank]if r['kind']=='gather_begin'}for rank in(0,1)]
+ if begins[0]!=begins[1]:raise ValueError('Ranks have different collective identities')
+ by={rank:collections.defaultdict(dict)for rank in(0,1)}
+ for rank in(0,1):
+  for r in host[rank]:by[rank][(r['seq'],r['part'])][r['kind']]=r
+ requests=[]
+ for path in sorted((W/'results').glob(run+'-*.jsonl')):
+  for line in path.read_text().splitlines():
+   r=json.loads(line)
+   if'engine_prefill_seconds'in r:requests.append(r)
+ out=[]
+ for req in requests:
+  local=req['wall_start_ns']-(c0['local_wall_ns']-c0['local_monotonic_ns'])
+  end=map_time(local+int(req['ttft_seconds']*1e9));start=end-int(req['engine_prefill_seconds']*1e9)
+  ranks={}
+  for rank in(0,1):
+   kernels=[];copies=[];cost=collections.defaultdict(float);counters=collections.defaultdict(list)
+   for path in(W/'profiles'/run/f'rank{rank}').rglob('*kernel_trace.csv'):
+    with path.open()as f:
+     for r in csv.DictReader(f):
+      a,b=int(r['Start_Timestamp']),int(r['End_Timestamp'])
+      if rank==1:a,b=map_time(a),map_time(b)
+      a,b=max(start,a),min(end,b)
+      if b>a:kernels.append((a,b));cost[category(r['Kernel_Name'])]+=(b-a)/1e9
+   if not kernels:raise ValueError(f'No rank{rank} GPU kernel timestamps')
+   for path in(W/'profiles'/run/f'rank{rank}').rglob('*memory_copy_trace.csv'):
+    with path.open()as f:
+     for r in csv.DictReader(f):
+      a,b=int(r['Start_Timestamp']),int(r['End_Timestamp'])
+      if rank==1:a,b=map_time(a),map_time(b)
+      a,b=max(start,a),min(end,b)
+      if b>a:copies.append((a,b))
+   idle=complement(kernels+copies,start,end);no_kernel=complement(kernels,start,end)
+   peer_not_submitted=[];both_submitted=[];host_event_waits=[]
+   for key,events in by[rank].items():
+    peer=by[1-rank].get(key,{})
+    for begin,done in(('rdma_posted','rdma_done'),('tcp_exchange_begin','tcp_exchange_done')):
+     if begin not in events or done not in events or begin not in peer:continue
+     a,b=events[begin]['ns'],events[done]['ns'];pb=peer[begin]['ns']
+     peer_not_submitted.append((max(start,a),min(end,b,pb)))
+     both_submitted.append((max(start,a,pb),min(end,b)))
+    if'gpu_wait_begin'in events and'gpu_ready_seen'in events:
+     host_event_waits.append((max(start,events['gpu_wait_begin']['ns']),min(end,events['gpu_ready_seen']['ns'])))
+   ranks[rank]={'kernel_union_s':seconds(kernels),'kernel_and_copy_union_s':seconds(kernels+copies),'idle_s':seconds(idle),
+    'kernel_category_s':dict(cost),'no_kernel_while_copy_s':seconds(intersect(no_kernel,copies)),
+    'idle_before_peer_submission_s':seconds(intersect(idle,peer_not_submitted)),
+    'idle_with_both_ranks_submitted_s':seconds(intersect(idle,both_submitted)),
+    'idle_during_host_gpu_event_wait_s':seconds(intersect(idle,host_event_waits))}
+  out.append({'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
+ result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
+ 'limits':'Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
+ (W/'results'/(run+'-pipeline.json')).write_text(json.dumps(result,indent=2)+'\n');return result
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('run');a=p.parse_args();print(json.dumps(analyze(a.run),indent=2))

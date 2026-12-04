@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Build or profile immutable private bundles in guarded20-minute windows."""
+import argparse
+import datetime
+import json
+import os
+import re
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+from research_window import Window,W
+sys.path.insert(0,str(W/'scripts'))
+from calibrate_clocks import calibrate
+
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');a=p.parse_args()
+ if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
+ stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='research-'+stamp+'-'+a.phase
+ source=W/'worktree'
+ commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
+ if subprocess.check_output(['git','status','--porcelain'],cwd=source,text=True).strip():raise RuntimeError('Commit source before research runs')
+ dest=W/'deploy'/a.label
+ if a.phase=='build'and dest.exists():raise RuntimeError('Preserve existing immutable bundle; choose another label')
+ if a.phase!='build':assert dest.is_dir(),'Build immutable bundle first'
+ with Window(rid)as window:
+  if a.phase=='build':
+   env=os.environ.copy();env.update(TF_RDMA_TEST_DEVICE='rocep195s0',TF_RDMA_GID_INDEX='3')
+   cmd=['bash','-c','source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
+   window.run(cmd,'build',timeout=720,cwd=source,env=env,minimum=300)
+   driver='from compute_trial import bundle;bundle(__import__("sys").argv[1],__import__("sys").argv[2])'
+   env['PYTHONPATH']=str(W/'scripts')
+   window.run([sys.executable,'-c',driver,a.label,commit],'bundle',60,W,env)
+  base=(W/'config/slots-4352.conf').read_text()+"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/"+a.label+"'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
+  trace=a.phase=='timeline'
+  profile=a.phase in('timeline','counters')
+  for rank,home in ((0,'/home/vivian'),(1,'/home/andromeda')):
+   env=f'/usr/bin/env TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
+   if profile:
+    counters=f'--pmc OccupancyPercent L2CacheHit MemUnitBusy --kernel-include-regex {a.kernel}'if a.phase=='counters'else''
+    env+=f' /opt/rocm/10.1.0/bin/rocprofv3 --kernel-trace --memory-copy-trace --stats {counters} --output-format csv -d {home}/tfp/prefill-optimization/profiles/{rid}/rank{rank} --'
+   if rank==0:env+=' /home/vivian/tfp/bin/enable-dashboard.sh'
+   base+=f'\nWRAP{rank}="{env}"\n'
+  config=W/'config'/(rid+'.conf');config.write_text(base)
+  window.run(['scp','-q',str(config),'node0:tfp/prefill-optimization/config/'],'config-copy',30,W)
+  if window.remaining()<180:raise TimeoutError('Build complete; not enough budget to load private model safely')
+  window.start(config,rid);window.sample(rid)
+  clock=calibrate();(W/'profiles'/(rid+'-clock.json')).write_text(json.dumps(clock,indent=2))
+  tests=[('numeric',32768,W/'benchmarks/inputs',64)]
+  if a.phase=='timeline':tests.append(('broad',93335,W/'benchmarks/spark-method',1))
+  result_paths=[]
+  for case,n,inputs,budget in tests:
+   out=W/'results'/(rid+'-'+case+'.jsonl');result_paths.append(out)
+   command=[sys.executable,str(W/'scripts/prefill_bench.py'),'--url','http://192.168.100.79:8181','--inputs',str(inputs),'--sizes',str(n),'--reps',str(3 if a.phase=='control'else 1),'--max-tokens',str(budget),'--label',a.label+'-'+a.phase+'-'+case,'--output',str(out)]
+   window.run(command,'measure-'+case,timeout=420,cwd=W,minimum=120)
+  (W/'profiles'/(rid+'-clock-end.json')).write_text(json.dumps(calibrate(),indent=2))
+  if a.phase=='control':
+   cases='health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,seeded,concurrent,cancel,replay_boundary,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting'
+   window.run([sys.executable,str(source/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-qual.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],'qual',240,W,minimum=180)
+  window.stop(config,rid)
+  window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',str(W/'profiles'/(rid+'-rank0.log'))],'rank0-log',30,W)
+  (W/'profiles'/(rid+'-rank1.log')).write_bytes((W/'runs'/rid/'rank1.log').read_bytes())
+  if profile:
+   (W/'profiles'/rid).mkdir(exist_ok=True)
+   window.run(['scp','-qr',f'node0:tfp/prefill-optimization/profiles/{rid}/rank0',str(W/'profiles'/rid)+'/'],'gpu-trace-copy',60,W)
+  if trace:window.run(['scp','-q',f'node0:tfp/prefill-optimization/profiles/{rid}-rank0.bin',str(W/'profiles'/(rid+'-rank0.bin'))],'host-trace-copy',30,W)
+  for out in result_paths:
+   rows=[json.loads(l)for l in out.read_text().splitlines()]
+   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile
+   out.write_text(''.join(json.dumps(r)+'\n'for r in rows))
+ print(json.dumps({'run':rid,'phase':a.phase,'bundle':a.label,'results':[str(x)for x in result_paths]}),flush=True)
+
+if __name__=='__main__':main()
