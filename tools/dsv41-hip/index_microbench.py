@@ -86,7 +86,7 @@ class Hip:
 def make_inputs(rows,n,seed=404,edges=False):
     rng=random.Random(seed+rows+n)
     # Exactly representable finite BF16 values, mixed signs and zero.
-    values=[0x0000,0x3D80,0x3E00,0x3E80,0x3F00,0x3F40,0x3F80,0xBD80,0xBE80,0xBF00]
+    values=[0x0000,0x3D80,0x3E00,0x3E80,0x3F00,0x3F40,0x3F80,0xBD80,0xBE80,0xBF00,0x3EF3,0x3F35,0xBE4B,0xBF17]
     q=array('H',(rng.choice(values)for _ in range(rows*32*128))).tobytes()
     w=array('H',(rng.choice(values)for _ in range(rows*32))).tobytes()
     codes=rng.randbytes(n*64)

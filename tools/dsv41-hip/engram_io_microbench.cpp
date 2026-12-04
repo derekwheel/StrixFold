@@ -51,12 +51,13 @@ static double cpu_seconds(){rusage u{};getrusage(RUSAGE_SELF,&u);return u.ru_uti
 static uint64_t hash(const std::vector<uint8_t>& w,const std::vector<uint8_t>& s){uint64_t h=14695981039346656037ull;for(auto x:w){h^=x;h*=1099511628211ull;}for(auto x:s){h^=x;h*=1099511628211ull;}return h;}
 int main(int argc,char** argv)try{
     if(argc!=12)throw std::runtime_error("weight_file base_w row_w scale_file base_s row_s table_rows ids_file workers policy modes_csv");
-    int fw=open(argv[1],O_RDONLY|O_CLOEXEC),fs=open(argv[4],O_RDONLY|O_CLOEXEC);if(fw<0||fs<0)throw std::runtime_error("open failed");
+    std::string policy=argv[10];bool separate=policy.find("-separate")!=std::string::npos;
+    int fw=open(argv[1],O_RDONLY|O_CLOEXEC),fs=(!separate&&std::string(argv[1])==argv[4])?fw:open(argv[4],O_RDONLY|O_CLOEXEC);if(fw<0||fs<0)throw std::runtime_error("open failed");
     uint64_t bw=std::stoull(argv[2]),bs=std::stoull(argv[5]),nr=std::stoull(argv[7]);size_t rw=std::stoul(argv[3]),rs=std::stoul(argv[6]),workers=std::stoul(argv[9]);
     if(workers>64||rw>4096||rs>256)throw std::runtime_error("unbounded test");
-    if(std::string(argv[10])=="random"){
+    if(policy=="random"||policy=="random-separate"){
         if(posix_fadvise(fw,0,0,POSIX_FADV_RANDOM)||posix_fadvise(fs,0,0,POSIX_FADV_RANDOM))throw std::runtime_error("fadvise failed");
-    }else if(std::string(argv[10])!="normal")throw std::runtime_error("policy");
+    }else if(policy!="normal"&&policy!="normal-separate")throw std::runtime_error("policy");
     std::ifstream f(argv[8],std::ios::binary|std::ios::ate);size_t bytes=f.tellg();if(bytes==0||bytes%8||bytes>8*200000)throw std::runtime_error("ids size");
     std::vector<int64_t> ids(bytes/8);f.seekg(0);f.read(reinterpret_cast<char*>(ids.data()),bytes);if(!f)throw std::runtime_error("ids read");
     for(auto id:ids)if(id<0||uint64_t(id)>=nr)throw std::runtime_error("id out of bounds");
@@ -89,11 +90,11 @@ int main(int argc,char** argv)try{
         auto end=Clock::now();uint64_t physical=physical_reads()-before;double cpu=cpu_seconds()-cpu0;
         bool equal=trial==0||(w==want_w&&s==want_s);if(!equal)throw std::runtime_error("output mismatch");if(trial==0){want_w=w;want_s=s;}
         auto ms=[](auto a,auto b){return std::chrono::duration<double,std::milli>(b-a).count();};
-        std::cout<<"{\"mode\":\""<<mode<<"\",\"policy\":\""<<argv[10]<<"\",\"trial\":"<<trial++<<",\"workers\":"<<workers
+        std::cout<<"{\"mode\":\""<<mode<<"\",\"policy\":\""<<argv[10]<<"\",\"trial\":"<<trial++<<",\"shared_descriptor\":"<<(fw==fs?"true":"false")<<",\"workers\":"<<workers
           <<",\"rows\":"<<ids.size()<<",\"read_rows\":"<<order.size()<<",\"physical_read_bytes\":"<<physical
           <<",\"logical_read_bytes\":"<<order.size()*(rw+rs)<<",\"prepare_ms\":"<<ms(prep,prepared)
           <<",\"read_ms\":"<<ms(prepared,read_done)<<",\"restore_ms\":"<<ms(read_done,end)<<",\"total_ms\":"<<ms(prep,end)
           <<",\"cpu_seconds\":"<<cpu<<",\"output_fnv64\":"<<hash(w,s)<<",\"exact_within_invocation\":true}"<<std::endl;
     }
-    close(fw);close(fs);return 0;
+    if(fs!=fw)close(fs);close(fw);return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<std::endl;return 1;}
