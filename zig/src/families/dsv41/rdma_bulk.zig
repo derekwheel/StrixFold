@@ -166,7 +166,7 @@ pub const Bulk = struct {
         while (!try event.done()) {
             if (b.core.stop.load(.acquire)) return error.Aborted;
             if (clock() -| start > b.gpu_wait_ns) return error.Timeout;
-            if (b.core.peer_fd >= 0 and protocol.peerGone(b.core.peer_fd)) return error.PeerLost;
+            try b.core.checkPeer(clock());
             std.atomic.spinLoopHint();
         }
     }
@@ -354,7 +354,7 @@ pub const Bulk = struct {
         std.log.info("bulk_rdma_totals rank={d} mode={s} gathers={d} payload_bytes={d} copied_bytes={d} registrations={d}", .{ b.core.rank, @tagName(b.settings.mode), b.gathers, b.bytes, b.copied_bytes, b.registrations });
         // Progress-loop wall overlaps GPU work/copies and peer waiting. These are nested observations,
         // not mutually exclusive critical-path components, and must never be added to GPU trace durations.
-        std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells });
+        std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d} peer_health_checks={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells, b.core.peer_checks });
         const gpa = b.gpa;
         gpa.destroy(b);
     }

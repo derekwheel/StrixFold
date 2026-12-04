@@ -7,6 +7,7 @@ const abi = nic.vabi;
 pub const max_chunks = 64;
 pub const receive_depth = 256;
 pub const control_bytes = 128;
+pub const peer_check_ns = 100 * std.time.ns_per_us;
 const control_id: u64 = 1 << 63;
 const magic: u64 = 0x314b4c5542465453;
 pub const Error = error{ Mismatch, Timeout, PeerLost, Aborted, VerbsFailed } || nic.Error;
@@ -66,6 +67,8 @@ pub const Core = struct {
     started: u64 = 0,
     last_progress: u64 = 0,
     doorbells: u64 = 0,
+    peer_checks: u64 = 0,
+    next_peer_check: u64 = 0,
 
     pub fn begin(k: *Core, seq: u64, site: u32, bytes: usize, chunk: usize, address: u64, rkey: u32) Error!void {
         if (seq == 0 or k.window < 1 or k.window > 8 or chunk == 0 or
@@ -88,6 +91,7 @@ pub const Core = struct {
         k.control_done = false;
         k.started = wire.monotonicNs();
         k.last_progress = k.started;
+        k.next_peer_check = k.started;
         @memcpy(k.control_tx[0..control_bytes], std.mem.asBytes(&k.local));
         try k.nic.postControl(control_bytes, control_id);
     }
@@ -123,7 +127,16 @@ pub const Core = struct {
         } else if (k.outstanding > 0 or k.next == k.local.chunks) {
             if (!k.done() and now -| k.last_progress > k.progress_ns) return error.Timeout;
         }
-        if (k.peer_fd >= 0 and peerGone(k.peer_fd)) return error.PeerLost;
+        try k.checkPeer(now);
+    }
+
+    /// CQ progress stays in userspace; the existing TCP socket is only a bounded-rate health check.
+    /// Atomic cancellation is still checked every iteration and CQ errors still fail immediately.
+    pub fn checkPeer(k: *Core, now: u64) Error!void {
+        if (k.peer_fd < 0 or now < k.next_peer_check) return;
+        k.next_peer_check = now +| peer_check_ns;
+        k.peer_checks += 1;
+        if (peerGone(k.peer_fd)) return error.PeerLost;
     }
 
     fn poll(k: *Core) Error!void {
@@ -224,4 +237,21 @@ test "bulk READY rejects wrong epoch rank site size or generation" {
     b.rank = 1;
     b.epoch[0] += 1;
     try t.expectError(error.Mismatch, validate(a, b));
+}
+
+test "bulk control health checks are bounded-rate and see a closed peer at the next interval" {
+    var pair: [2]std.c.fd_t = undefined;
+    try std.testing.expectEqual(@as(c_int, 0), std.c.socketpair(std.c.AF.UNIX, std.c.SOCK.STREAM, 0, &pair));
+    defer _ = std.c.close(pair[0]);
+    var k: Core = .{ .nic = undefined, .control_tx = &.{}, .control_rx = &.{}, .epoch = @splat(0), .rank = 0, .peer_fd = pair[0] };
+    try k.checkPeer(1000);
+    try std.testing.expectEqual(@as(u64, 1), k.peer_checks);
+    _ = std.c.close(pair[1]);
+    try k.checkPeer(1000 + peer_check_ns - 1);
+    try std.testing.expectEqual(@as(u64, 1), k.peer_checks);
+    try std.testing.expectError(error.PeerLost, k.checkPeer(1000 + peer_check_ns));
+    try std.testing.expectEqual(@as(u64, 2), k.peer_checks);
+    k.peer_fd = -1;
+    try k.checkPeer(std.math.maxInt(u64));
+    try std.testing.expectEqual(@as(u64, 2), k.peer_checks);
 }
