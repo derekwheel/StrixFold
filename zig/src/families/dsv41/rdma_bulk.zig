@@ -240,6 +240,7 @@ pub const Bulk = struct {
         const start = clock();
         const p = b.begun orelse return error.BadSetting;
         b.begun = null;
+        if (b.trace) |tr| tr.record(.bulk_end_enter, p.trace_seq, p.site, p.bytes, 0);
         if (stream.handle != p.stream.handle or b.closed) return error.BadSetting;
         if (b.upload_pending) {
             const wait_start = clock();

@@ -26,6 +26,7 @@ pub const Kind = enum(u32) {
     bulk_send_done,
     bulk_recv_done,
     bulk_done,
+    bulk_end_enter,
 };
 pub const Record = extern struct {
     ns: u64,

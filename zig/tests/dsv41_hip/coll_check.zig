@@ -134,6 +134,12 @@ const Env = struct {
     }
 };
 
+fn cpuNs() u64 {
+    var ts: std.c.timespec = undefined;
+    _ = std.c.clock_gettime(.PROCESS_CPUTIME_ID, &ts);
+    return @as(u64, @intCast(ts.sec)) * std.time.ns_per_s + @as(u64, @intCast(ts.nsec));
+}
+
 fn nowNs() u64 {
     var ts: std.c.timespec = undefined;
     _ = std.c.clock_gettime(.MONOTONIC, &ts);
@@ -226,24 +232,28 @@ fn time(e: *Env, gpa: std.mem.Allocator, name: []const u8, calls: []const Call, 
 
 /// Exact engine collective, isolated from model/Engram work. Both timings include the same payload;
 /// host return may precede H2D completion, so only `wall to consumer` compares complete operations.
-fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, out: *std.ArrayList(u8)) !usize {
+fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, warmups: usize, out: *std.ArrayList(u8)) !usize {
     var bad: usize = 0;
-    for ([_]usize{ 1, 4095, 4096, (4 << 20) - 1, (4 << 20) + 1, 20 << 20, 40 << 20, 80 << 20, 200 << 20 }) |bytes| {
+    for ([_]usize{ 0, 1, 4095, 4096, (4 << 20) - 1, (4 << 20) + 1, (4352 << 10) - 65, (4352 << 10) - 64, (4352 << 10) - 63, 20 << 20, 40 << 20, 50 << 20, 80 << 20, 200 << 20 }) |bytes| {
         const calls = [_]Call{.{ .phase = .test_only, .bytes = bytes, .count = 2 }};
         bad += try validate(e, &calls);
         var host: Stats = .{};
         var wall: Stats = .{};
-        for (0..reps + 3) |rep| {
+        for (0..reps + warmups) |rep| {
             try e.s.synchronize();
+            const cpu_start = cpuNs();
             const start = nowNs();
             const pending = try e.c.gatherBegin(.at(.test_only, 0), try e.source(bytes), try e.recv.at(0), bytes, .u8, e.s);
             try e.c.gatherEnd(pending, e.s);
             const returned = nowNs();
             try e.s.synchronize();
-            if (rep >= 3) {
+            const complete = nowNs();
+            const cpu = cpuNs() - cpu_start;
+            if (rep >= warmups) {
                 try host.ns.append(gpa, returned - start);
-                try wall.ns.append(gpa, nowNs() - start);
+                try wall.ns.append(gpa, complete - start);
             }
+            std.debug.print("{{\"kind\":\"bulk_sample\",\"rank\":{d},\"bytes\":{d},\"inplace\":{},\"iteration\":{d},\"warmup\":{},\"host_ns\":{d},\"consumer_ns\":{d},\"cpu_ns\":{d}}}\n", .{ e.rank, bytes, e.inplace, rep, rep < warmups, returned - start, complete - start, cpu });
         }
         try host.print(try std.fmt.allocPrint(gpa, "bulk {d} B host return", .{bytes}), out, gpa);
         try wall.print(try std.fmt.allocPrint(gpa, "bulk {d} B wall to consumer", .{bytes}), out, gpa);
@@ -671,6 +681,10 @@ pub fn main(init: std.process.Init) !u8 {
     const gpa = init.arena.allocator();
     const io = init.io;
     const args = try init.minimal.args.toSlice(gpa);
+    if (args.len == 2 and std.mem.eql(u8, args[1], "--capabilities")) {
+        std.debug.print("{{\"harness_abi\":2,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":14}}\n", .{});
+        return 0;
+    }
     if (args.len < 4) {
         std.debug.print("usage: tf-dsv41-coll-check RANK MASTER_IP PORT [--rounds N] [--prefill-chunks N] [--receipt PATH]\n", .{});
         return 2;
@@ -690,6 +704,7 @@ pub fn main(init: std.process.Init) !u8 {
     var stress_n: usize = 0;
     var overlap_n: usize = 0;
     var bulk_reps: usize = 0;
+    var warmups: usize = 5;
     var inplace = false;
     var work_mib: usize = 512;
     var work_us: u64 = 0;
@@ -708,6 +723,7 @@ pub fn main(init: std.process.Init) !u8 {
         if (std.mem.eql(u8, args[i], "--prefill-stress")) stress_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--overlap")) overlap_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--bulk-reps")) bulk_reps = try std.fmt.parseInt(usize, args[i + 1], 10);
+        if (std.mem.eql(u8, args[i], "--warmups")) warmups = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--inplace")) inplace = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--work-mib")) work_mib = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--work-us")) work_us = try std.fmt.parseInt(u64, args[i + 1], 10);
@@ -752,7 +768,7 @@ pub fn main(init: std.process.Init) !u8 {
     if (fault != null or peer_mode) return faultRun(&e, fault, fault_at, fault_calls);
     var out: std.ArrayList(u8) = .empty;
     if (bulk_reps > 0) {
-        const bad = try bulkBench(&e, gpa, bulk_reps, &out);
+        const bad = try bulkBench(&e, gpa, bulk_reps, warmups, &out);
         if (receipt) |path| try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = out.items });
         return if (bad == 0) 0 else 1;
     }

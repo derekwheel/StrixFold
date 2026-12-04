@@ -75,7 +75,7 @@ def pair_collective(args):
                 if not re.fullmatch(r'[A-Za-z0-9_-]+', args.binary.name):
                     raise ValueError('Literal isolated binary name only')
                 program = f'"$HOME/tfp/prefill-optimization/scripts/{args.binary.name}"'
-            script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 120 '
+            script = ('set -e; source "$HOME/tfp/env.sh"; ' + program + ' --capabilities; exec timeout --kill-after=10 120 '
                       'flock -E 75 -w 30 /var/tmp/halo-gpu.lock /usr/bin/time -f '
                       "'{\"kind\":\"process_resources\",\"user_s\":%U,\"system_s\":%S,\"wall_s\":%e,\"max_rss_kib\":%M}' "
                       'env TF_COLL_KIND=rdma '
@@ -83,7 +83,7 @@ def pair_collective(args):
                       'TF_COLL_STAGING=dma TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30 TF_COLL_STATS=1 '
                       f'TF_COLL_BULK={args.modes} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
                       f'{program} {rank} 10.44.0.1 29840 '
-                      f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --inplace {int(args.inplace)}')
+                      f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --warmups {args.warmups} --inplace {int(args.inplace)}')
             if args.fault:
                 # Only our unloaded-model harness receives faults; production PIDs are never signaled.
                 script = script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30',
@@ -114,7 +114,18 @@ def pair_collective(args):
                 assert codes[rank] == 0, codes
             continue
         assert 'bulk validation: bad words 0' in text
-        assert text.count(' B wall to consumer:') == 9
+        capabilities = [json.loads(line) for line in text.splitlines() if line.startswith('{"harness_abi"')]
+        assert len(capabilities) == 1 and capabilities[0]['harness_abi'] >= 2
+        assert capabilities[0]['inplace'] and capabilities[0]['bulk_samples']
+        assert text.count(' B wall to consumer:') == capabilities[0]['bulk_cases']
+        samples = [json.loads(line) for line in text.splitlines() if line.startswith('{"kind":"bulk_sample"')]
+        assert len(samples) == capabilities[0]['bulk_cases'] * (args.reps + args.warmups)
+        with args.prefix.with_name(args.prefix.name + f'-rank{rank}.samples.jsonl').open('x') as output:
+            identity = json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text())
+            for sample in samples:
+                sample.update(mode=args.modes, chunk_mib=args.chunk_mib, window=args.window,
+                              bundle=args.bundle, runtime_commit=identity['commit'], harness=capabilities[0])
+                output.write(json.dumps(sample) + '\n')
 
 
 def main():
@@ -124,6 +135,8 @@ def main():
     parser.add_argument('--modes', default='legacy,rdma_dma')
     parser.add_argument('--sizes', default='4096,16384,32768,65536')
     parser.add_argument('--reps', type=int, default=1)
+    parser.add_argument('--warmups', type=int, default=5)
+    parser.add_argument('--layouts', choices=('single', 'both'), default='single')
     parser.add_argument('--chunk-mib', type=int, choices=(2, 4, 8), default=4)
     parser.add_argument('--window', type=int, choices=(2, 4, 8), default=4)
     parser.add_argument('--binary', type=Path)
@@ -143,8 +156,6 @@ def main():
     modes = args.modes.split(',')
     if not all(mode in ('legacy', 'rdma_dma', 'rdma_dmabuf') for mode in modes):
         raise ValueError('Unknown bulk mode')
-    if args.inplace and args.binary is None:
-        raise ValueError('In-place gate requires separately identified new harness')
     if args.phase == 'collective-pair':
         assert len(modes) == 1
         pair_collective(args)
@@ -182,17 +193,18 @@ def main():
                 if args.sweep and mode != 'legacy':
                     settings = [(chunk, depth) for chunk in (2, 4, 8) for depth in (2, 4, 8)]
                 for chunk, depth in settings:
-                    prefix = W / 'results' / f'{rid}-{mode}-c{chunk}-w{depth}'
-                    command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
-                               '--modes', mode, '--chunk-mib', str(chunk), '--window', str(depth),
-                               '--reps', str(args.reps), '--prefix', str(prefix)]
-                    if args.binary:
-                        command += ['--binary', str(args.binary)]
-                    if args.inplace:
-                        command += ['--inplace']
-                    window.run(command,
-                               f'{mode}-c{chunk}-w{depth}', 150, W, minimum=150)
-                    measurements.append(dict(mode=mode, chunk_mib=chunk, window=depth, prefix=str(prefix)))
+                    for inplace in ([False, True] if args.layouts == 'both' else [args.inplace]):
+                        layout = 'inplace' if inplace else 'separate'
+                        prefix = W / 'results' / f'{rid}-{mode}-c{chunk}-w{depth}-{layout}'
+                        command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
+                                   '--modes', mode, '--chunk-mib', str(chunk), '--window', str(depth),
+                                   '--reps', str(args.reps), '--warmups', str(args.warmups), '--prefix', str(prefix)]
+                        if args.binary:
+                            command += ['--binary', str(args.binary)]
+                        if inplace:
+                            command += ['--inplace']
+                        window.run(command, f'{mode}-c{chunk}-w{depth}-{layout}', 150, W, minimum=150)
+                        measurements.append(dict(mode=mode, chunk_mib=chunk, window=depth, inplace=inplace, prefix=str(prefix)))
             (W / 'results' / (rid + '-identity.json')).write_text(json.dumps(dict(
                 bundle=identity, measurements=measurements, diagnostic=False,
                 limits='Exact engine transport without model; producer data populated by CPU/H2D, independent GPU visibility gate required'), indent=2))

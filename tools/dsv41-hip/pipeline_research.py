@@ -16,7 +16,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,131072),default=32768);p.add_argument('--bulk-gates',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,131072),default=32768);p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
  stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='research-'+stamp+'-'+a.phase
  source=W/'worktree'
@@ -45,7 +45,7 @@ def main():
   trace=a.phase=='timeline'
   profile=a.phase in('timeline','counters')
   for rank,home in ((0,'/home/vivian'),(1,'/home/andromeda')):
-   env=f'/usr/bin/env TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
+   env=f'/usr/bin/env TF_COLL_BULK={a.bulk_mode} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window} TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
    if profile:
     counters=f'--pmc OccupancyPercent L2CacheHit MemUnitBusy --kernel-include-regex {a.kernel}'if a.phase=='counters'else''
     env+=f' /opt/rocm/10.1.0/bin/rocprofv3 --kernel-trace --memory-copy-trace --stats {counters} --output-format csv -d {home}/tfp/prefill-optimization/profiles/{rid}/rank{rank} --'
