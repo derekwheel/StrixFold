@@ -231,7 +231,7 @@ fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, out: *std.ArrayList(u
         for (0..reps + 3) |rep| {
             try e.s.synchronize();
             const start = nowNs();
-            try e.c.gatherBegin(.at(.test_only, 0), try e.send.at(0), try e.recv.at(0), bytes, .u8, e.s);
+            _ = try e.c.gatherBegin(.at(.test_only, 0), try e.send.at(0), try e.recv.at(0), bytes, .u8, e.s);
             try e.c.gatherEnd(e.s);
             const returned = nowNs();
             try e.s.synchronize();
