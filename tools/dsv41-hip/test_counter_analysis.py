@@ -25,6 +25,13 @@ class CounterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(self.rows(), 'wrong', 90, 120)
 
+    def test_nonfinite_counter_rejected(self):
+        rows = self.rows()
+        for row in rows:
+            row['Counter_Value'] = 'nan'
+        with self.assertRaises(ValueError):
+            summarize(rows, 'kernel', 90, 120)
+
 
 if __name__ == '__main__':
     unittest.main()

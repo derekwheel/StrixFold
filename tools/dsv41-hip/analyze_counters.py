@@ -4,6 +4,7 @@ import argparse
 import collections
 import csv
 import json
+import math
 from pathlib import Path
 import statistics
 from research_window import W
@@ -25,6 +26,8 @@ def summarize(rows, kernel, start, end, clock=lambda x: x):
         if name not in METRICS:
             continue
         value = float(row['Counter_Value'])
+        if not math.isfinite(value):
+            raise ValueError('Non-finite hardware counter value')
         values[name].append(value)
         grids[row['Grid_Size']][name].append(value)
         dispatch = (row.get('Process_Id'), row['Dispatch_Id'])
