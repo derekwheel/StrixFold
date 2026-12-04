@@ -133,6 +133,7 @@ def main():
     parser.add_argument('--inplace', action='store_true')
     parser.add_argument('--fault', choices=('kill', 'stall', 'site', 'abort', 'close'))
     parser.add_argument('--fault-gate', action='store_true')
+    parser.add_argument('--post-sizes', help='Additional uncached numerical checks after API qualification')
     args = parser.parse_args()
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
@@ -244,6 +245,11 @@ def main():
                         window.run([sys.executable, str(W / 'scripts' / script), '--output',
                                     str(W / 'results' / (run + '-' + name + '.json')), *extra],
                                    name + '-' + mode, 240, W, minimum=180)
+                    if args.post_sizes:
+                        window.run([sys.executable, str(W / 'scripts/prefill_bench.py'), '--url', 'http://192.168.100.79:8181',
+                                    '--inputs', str(W / 'benchmarks/inputs'), '--sizes', args.post_sizes, '--reps', '1',
+                                    '--max-tokens', '64', '--label', args.bundle + '-' + mode + '-post-qual', '--output', str(output)],
+                                   'post-qual-' + mode, 600, W, minimum=240)
                 else:
                     window.run([sys.executable, str(W / 'scripts/prefill_bench.py'), '--url', 'http://192.168.100.79:8181',
                                 '--inputs', str(W / 'benchmarks/inputs'), '--sizes', args.sizes, '--reps', str(args.reps),
