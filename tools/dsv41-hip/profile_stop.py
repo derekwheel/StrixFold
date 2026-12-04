@@ -30,6 +30,15 @@ while time.monotonic_ns()<target:
 assert (proc/'stat').read_text().rsplit(')',1)[1].split()[19]==start, 'PID changed'
 os.kill(pid,signal.SIGTERM)
 print(json.dumps(dict(rank=rank,pid=pid,signaled_ns=time.monotonic_ns())),flush=True)
+end=time.monotonic()+8
+while time.monotonic()<end:
+ try:
+  fields=(proc/'stat').read_text().rsplit(')',1)[1].split()
+  if fields[19]!=start or fields[0]=='Z':break
+ except FileNotFoundError:break
+ time.sleep(.02)
+else:raise RuntimeError('Profiler did not exit before lifecycle cleanup')
+print(json.dumps(dict(rank=rank,pid=pid,exited=True)),flush=True)
 '''
 
 
