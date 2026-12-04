@@ -62,6 +62,7 @@ def category(name):
 
 def analyze(run):
  c0=json.loads((W/'profiles'/(run+'-clock.json')).read_text());c1=json.loads((W/'profiles'/(run+'-clock-end.json')).read_text())
+ epsilon=max(c0['roundtrip_ns'],c1['roundtrip_ns'])//2
  d0=c0['monotonic_ns']-c0['local_midpoint_monotonic_ns'];d1=c1['monotonic_ns']-c1['local_midpoint_monotonic_ns']
  def map_time(ns):return ns+d0+(d1-d0)*(ns-c0['local_midpoint_monotonic_ns'])//(c1['local_midpoint_monotonic_ns']-c0['local_midpoint_monotonic_ns'])
  host={rank:decode(W/'profiles'/(run+f'-rank{rank}.bin'),rank)for rank in (0,1)}
@@ -109,8 +110,8 @@ def analyze(run):
     for begin,done in(('rdma_posted','rdma_done'),('tcp_exchange_begin','tcp_exchange_done')):
      if begin not in events or done not in events or begin not in peer:continue
      a,b=events[begin]['ns'],events[done]['ns'];pb=peer[begin]['ns']
-     peer_not_submitted.append((max(start,a),min(end,b,pb)))
-     both_submitted.append((max(start,a,pb),min(end,b)))
+     peer_not_submitted.append((max(start,a),min(end,b,pb-epsilon)))
+     both_submitted.append((max(start,a,pb+epsilon),min(end,b)))
     if'gpu_wait_begin'in events and'gpu_ready_seen'in events:
      host_event_waits.append((max(start,events['gpu_wait_begin']['ns']),min(end,events['gpu_ready_seen']['ns'])))
    ranks[rank]={'kernel_union_s':seconds(kernels),'kernel_and_copy_union_s':seconds(kernels+copies),'idle_s':seconds(idle),
@@ -119,7 +120,7 @@ def analyze(run):
     'idle_with_both_ranks_submitted_s':seconds(intersect(idle,both_submitted)),
     'idle_during_host_gpu_event_wait_s':seconds(intersect(idle,host_event_waits))}
   out.append({'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
- result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
+ result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'cross_rank_midpoint_uncertainty_ns':epsilon,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
  'limits':'Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
  (W/'results'/(run+'-pipeline.json')).write_text(json.dumps(result,indent=2)+'\n');return result
 
