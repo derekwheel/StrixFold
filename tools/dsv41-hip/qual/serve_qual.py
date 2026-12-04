@@ -9,9 +9,8 @@ Cases (each: ok true / false, or null with a reason when it cannot run in this c
   probe         greedy answer contains "Paris"; token ids returned and their count equals usage.completion_tokens
   repeat        the same greedy request three times: identical token ids and finish reason (repeated-request equivalence)
   stream_equal  the same request streamed: the assembled text equals the non-streamed reply's, usage counts agree
-  short         every prompt size from the shortest chat prompt to 20 rows (upstream #16's class; each row count has
-                its own kernel variants): each completes with a finish reason. The other cases carry a system
-                preamble, so their prompts are longer than 16 rows
+  short         raw prompt rows 1-20 (each row count has its own kernel variants) and a minimal chat prompt; no
+                vacuous success when the chat template itself exceeds 20 rows
   system_multi  a system message and a multi-turn conversation complete; the system instruction is followed
   tools         a tool offered (tool_choice auto) and asked for: finish_reason tool_calls, arguments parse as JSON
   json          response_format json_object: the reply parses as JSON
@@ -206,10 +205,13 @@ def c_short():
         res.append({"prompt_tokens_target": n, "status": st,
                     "prompt_tokens": (obj.get("usage") or {}).get("prompt_tokens"),
                     "finish": choice.get("finish_reason"), "error": obj.get("error")})
-    bad = [x["prompt_tokens_target"] for x in res if not (x["status"] == 200 and x["prompt_tokens"] == x["prompt_tokens_target"] and x["finish"] in ("stop", "length"))]
+    bad = [x["prompt_tokens_target"] for x in res
+           if not (x["status"] == 200 and x["prompt_tokens"] == x["prompt_tokens_target"]
+                   and x["finish"] in ("stop", "length"))]
     minimum_chat = chat(user("x", system=False), max_tokens=8, thinking=False)
     ok = not bad and minimum_chat["status"] == 200 and minimum_chat.get("finish") in ("stop", "length")
-    return ok, f"raw rows 1-20: failed at {bad}; minimum chat {minimum_chat['status']}", {"runs": res, "minimum_chat": brief(minimum_chat)}
+    detail = f"raw rows 1-20: failed at {bad}; minimum chat {minimum_chat['status']}"
+    return ok, detail, {"runs": res, "minimum_chat": brief(minimum_chat)}
 
 
 def c_system_multi():
@@ -501,7 +503,8 @@ def c_drafts_eos():
         return None, "skipped: DSpark is off in this configuration (--drafts 0)", {}
     res = []
     for text in ("Reply with the single word OK.", "What is 2 + 2? Answer with the digit only.", "Say yes or no: is water wet?"):
-        a, b = chat(user(text), max_tokens=32, draft=True, thinking=False), chat(user(text), max_tokens=32, draft=False, thinking=False)
+        a = chat(user(text), max_tokens=32, draft=True, thinking=False)
+        b = chat(user(text), max_tokens=32, draft=False, thinking=False)
         acc_ok, acc = spec_ok(a)
         res.append({"prompt": text, "finish": a.get("finish"), "equal": a.get("ids") == b.get("ids"), "accounting": acc, "accounting_ok": acc_ok,
                     "content": a.get("content")})
