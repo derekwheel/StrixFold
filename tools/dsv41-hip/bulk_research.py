@@ -47,9 +47,45 @@ def pair_probe(binary, prefix):
         assert len(rows) == 57 and all(r['gpu_errors'] == 0 for r in rows)
 
 
+def pair_collective(args):
+    files, processes = [], []
+    try:
+        for rank in (0, 1):
+            output = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').open('x')
+            files.append(output)
+            device = 'rocep197s0' if rank == 0 else 'rocep195s0'
+            root = f'"$HOME/tfp/prefill-optimization/deploy/{args.bundle}/native-hip'
+            script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 120 '
+                      'flock -n /var/tmp/halo-gpu.lock env TF_COLL_KIND=rdma '
+                      f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
+                      'TF_COLL_STAGING=dma TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30 TF_COLL_STATS=1 '
+                      f'TF_COLL_BULK={args.modes} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
+                      f'{root}/test/tf-dsv41-coll-check" {rank} 10.44.0.1 29840 '
+                      f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps}')
+            command = ['ssh', '-o', 'BatchMode=yes', 'node0', 'bash', '-s'] if rank == 0 else ['bash', '-s']
+            proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
+            proc.stdin.write(script.encode())
+            proc.stdin.close()
+            processes.append(proc)
+        for proc in processes:
+            if proc.wait(timeout=135):
+                raise RuntimeError(f'Collective gate exit {proc.returncode}; see {args.prefix}')
+    finally:
+        for proc in processes:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=15)
+        for file in files:
+            file.close()
+    for rank in (0, 1):
+        text = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').read_text()
+        assert 'bulk validation: bad words 0' in text
+        assert text.count(' B wall to consumer:') == 9
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('phase', choices=('memory', 'engine', 'pair'))
+    parser.add_argument('phase', choices=('memory', 'engine', 'pair', 'collective', 'collective-pair'))
     parser.add_argument('--bundle', default='bulk-rdma-v1')
     parser.add_argument('--modes', default='legacy,rdma_dma')
     parser.add_argument('--sizes', default='4096,16384,32768,65536')
@@ -58,6 +94,7 @@ def main():
     parser.add_argument('--window', type=int, choices=(2, 4, 8), default=4)
     parser.add_argument('--binary', type=Path)
     parser.add_argument('--prefix', type=Path)
+    parser.add_argument('--sweep', action='store_true')
     args = parser.parse_args()
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
@@ -67,6 +104,10 @@ def main():
     modes = args.modes.split(',')
     if not all(mode in ('legacy', 'rdma_dma', 'rdma_dmabuf') for mode in modes):
         raise ValueError('Unknown bulk mode')
+    if args.phase == 'collective-pair':
+        assert len(modes) == 1
+        pair_collective(args)
+        return
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     rid = 'bulk-' + stamp + '-' + args.phase
     source = W / 'worktree'
@@ -92,6 +133,23 @@ def main():
             (W / 'results' / (rid + '-identity.json')).write_text(json.dumps(dict(
                 source_commit=commit, binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                 limits='Visibility gate uses its own single-write QP; not exact engine bulk protocol or engine throughput'), indent=2))
+        elif args.phase == 'collective':
+            identity = json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text())
+            measurements = []
+            for mode in modes:
+                settings = [(args.chunk_mib, args.window)]
+                if args.sweep and mode != 'legacy':
+                    settings = [(chunk, depth) for chunk in (2, 4, 8) for depth in (2, 4, 8)]
+                for chunk, depth in settings:
+                    prefix = W / 'results' / f'{rid}-{mode}-c{chunk}-w{depth}'
+                    window.run([sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
+                                '--modes', mode, '--chunk-mib', str(chunk), '--window', str(depth),
+                                '--reps', str(args.reps), '--prefix', str(prefix)],
+                               f'{mode}-c{chunk}-w{depth}', 150, W, minimum=150)
+                    measurements.append(dict(mode=mode, chunk_mib=chunk, window=depth, prefix=str(prefix)))
+            (W / 'results' / (rid + '-identity.json')).write_text(json.dumps(dict(
+                bundle=identity, measurements=measurements, diagnostic=False,
+                limits='Exact engine transport without model; producer data populated by CPU/H2D, independent GPU visibility gate required'), indent=2))
         else:
             dest = W / 'deploy' / args.bundle
             identity = json.loads((dest / 'DEPLOY.json').read_text())
