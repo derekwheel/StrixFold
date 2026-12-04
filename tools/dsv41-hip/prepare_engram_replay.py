@@ -61,8 +61,9 @@ def main():
                 jobs.append({'window':window,'start':start,'prompt_rows':n,'layer':layer,'rank_assignment':rank,
                              'ids_file':filename,'ids_sha256':hashlib.sha256(data).hexdigest(),'rows':len(local),
                              'unique_rows':len(set(local)),'table':tables[layer],
-                             'workers':64 if window%2==0 else 16,'policy':'normal'if window<2 else 'random',
-                             'first_mode':['original','sorted','dedup','striped'][window]})
+                             'workers':64 if (window+layer_index+rank)%2==0 else 16,
+                             'policy':'normal'if (window+layer_index)%2==0 else 'random',
+                             'first_mode':['original','sorted','dedup','striped'][(window+2*layer_index+rank)%4]})
     manifest={'input':str(a.input),'input_sha256':hashlib.sha256(a.input.read_bytes()).hexdigest(),
               'fixtures_checked':len(e['cases']),'jobs':jobs,
               'limits':'No cache eviction. Distinct windows and first-mode rotation do not ensure filesystem-cold or identically pressured runs. Both rank assignments replayed on this host to separate ngram mix from host hardware.'}
