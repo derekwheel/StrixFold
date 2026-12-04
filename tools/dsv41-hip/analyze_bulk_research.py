@@ -17,6 +17,10 @@ def physical_reads(sample):
 def summarize(run):
     rows, groups = [], {}
     expected = {}
+    state = json.loads((W / 'receipts' / (run + '-window.json')).read_text())
+    assert state['restored'] and state['finished'] and state.get('work_error') is None
+    sample_cache = {host: [json.loads(line) for line in (W / 'profiles' / (run + '-' + host + '.jsonl')).read_text().splitlines()]
+                    for host in ('andromeda', 'vivian')}
     for mode in ('legacy', 'rdma_dma', 'rdma_dmabuf'):
         path = W / 'results' / (run + '-' + mode + '.jsonl')
         if not path.exists():
@@ -34,7 +38,7 @@ def summarize(run):
                         decode_tps=row['extras']['tensorfold']['tokens_per_second'],
                         source_commit=row.get('source_commit'), token_ids_sha256=row['token_ids_sha256'], samples={})
             for host in ('andromeda', 'vivian'):
-                samples = [json.loads(line) for line in (W / 'profiles' / (run + '-' + host + '.jsonl')).read_text().splitlines()]
+                samples = sample_cache[host]
                 start = row['wall_start_ns']
                 end = start + int(row['ttft_seconds'] * 1e9)
                 a = min(samples, key=lambda x: abs(x['wall_ns'] - start))
