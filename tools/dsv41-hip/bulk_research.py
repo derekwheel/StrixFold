@@ -107,7 +107,7 @@ def pair_collective(args):
         if args.fault:
             if rank == 1 or args.fault in ('site', 'abort'):
                 assert codes[rank] == 3, (rank, codes)
-                assert re.search(r'fault-result: rank=\d+ calls=\d+ error=CollectiveFailed after_ms=\d+', text), text
+                assert re.search(r'fault-result: rank=\d+ calls=\d+ error=(?:PeerLost|Timeout|Mismatch|Aborted|CollectiveFailed) after_ms=\d+', text), text
             elif args.fault == 'kill':
                 assert codes[rank] == 137, codes
             else:

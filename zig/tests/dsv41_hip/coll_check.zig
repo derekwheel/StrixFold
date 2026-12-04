@@ -301,6 +301,11 @@ fn faultRun(e: *Env, fault: ?Fault, at: usize, round: []const Call) !u8 {
             e.c.allGather(.at(phase, layer), try e.send.at(0), try e.recv.at(0), cl.bytes, .u8, e.s) catch |err| {
                 failed = err;
                 after_ns = nowNs() - t0;
+                if (std.c.getenv("TF_COLL_BULK")) |mode| if (!std.mem.eql(u8, std.mem.span(mode), "legacy")) {
+                    if (e.c.check()) |_| return error.FailedCollectiveBecameHealthy else |sticky| {
+                        if (sticky != err) return error.FirstCollectiveErrorChanged;
+                    }
+                };
                 break :outer;
             };
             layer += 1;

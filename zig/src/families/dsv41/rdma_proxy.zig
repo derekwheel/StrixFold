@@ -107,6 +107,20 @@ pub const RdmaProxy = struct {
         t.host.w.abort();
     }
 
+    fn failBulk(t: *RdmaProxy, cause: anyerror) coll.Error {
+        const code: u32 = switch (cause) {
+            error.PeerLost => 1,
+            error.Timeout => 2,
+            error.Mismatch => 3,
+            error.Aborted => 4,
+            else => 5,
+        };
+        t.poison(code);
+        // A concurrent abort/proxy failure may have poisoned the collective first.
+        // The active operation must report that same first error as every later check/call.
+        return t.status() orelse error.CollectiveFailed;
+    }
+
     fn proxyLoop(t: *RdmaProxy) void {
         tcp_proxy.TcpProxy.pin(t.proxy_cpu);
         var core: Core = .{
@@ -168,8 +182,7 @@ pub const RdmaProxy = struct {
             if (t.bulk) |b| {
                 b.begin(stream, site_word, send, recv, bytes, trace_seq) catch |e| {
                     std.log.err("bulk_rdma begin failed: {s}", .{@errorName(e)});
-                    t.poison(5);
-                    return error.CollectiveFailed;
+                    return t.failBulk(e);
                 };
                 if (t.traffic) |*traffic| traffic.record(site.phase, if (b.settings.mode == .rdma_dma) .bulk_dma else .bulk_dmabuf, bytes);
                 t.begun = .{ .host = false, .bulk = true, .recv = recv, .bytes = bytes, .stream = stream, .trace_seq = trace_seq, .trace_site = site_word };
@@ -206,8 +219,7 @@ pub const RdmaProxy = struct {
         if (b.bulk) {
             t.bulk.?.end(stream) catch |e| {
                 std.log.err("bulk_rdma end failed: {s}", .{@errorName(e)});
-                t.poison(5);
-                return error.CollectiveFailed;
+                return t.failBulk(e);
             };
             return;
         }
