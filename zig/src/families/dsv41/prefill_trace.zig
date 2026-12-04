@@ -36,6 +36,7 @@ pub const Trace = struct {
     slots: []Slot,
     map: []std.atomic.Value(u64),
     next: std.atomic.Value(usize) = .init(0),
+    consumed: std.atomic.Value(usize) = .init(0),
     dropped: std.atomic.Value(usize) = .init(0),
     sequence: u64 = 0,
     written: usize = 0,
@@ -70,13 +71,19 @@ pub const Trace = struct {
     }
 
     pub fn recordAt(t: *Trace, event: Record) void {
-        const at = t.next.fetchAdd(1, .monotonic);
-        if (at >= t.slots.len) {
-            _ = t.dropped.fetchAdd(1, .monotonic);
-            return;
+        var at = t.next.load(.monotonic);
+        while (true) {
+            if (at -| t.consumed.load(.acquire) >= t.slots.len) {
+                _ = t.dropped.fetchAdd(1, .monotonic);
+                return;
+            }
+            if (t.next.cmpxchgWeak(at, at + 1, .monotonic, .monotonic)) |new| {
+                at = new;
+            } else break;
         }
-        t.slots[at].event = event;
-        t.slots[at].ready.store(true, .release);
+        const slot = &t.slots[at % t.slots.len];
+        slot.event = event;
+        slot.ready.store(true, .release);
     }
 
     pub fn bind(t: *Trace, q: u64, seq: u64) void {
@@ -107,17 +114,19 @@ pub const Trace = struct {
 
     pub fn flush(t: *Trace) void {
         var batch: [256]Record = undefined;
-        const end = @min(t.next.load(.acquire), t.slots.len);
+        const end = t.next.load(.acquire);
         while (t.written < end) {
             var n: usize = 0;
             while (n < batch.len and t.written + n < end) : (n += 1) {
-                const slot = &t.slots[t.written + n];
+                const slot = &t.slots[(t.written + n) % t.slots.len];
                 if (!slot.ready.load(.acquire)) break;
                 batch[n] = slot.event;
+                slot.ready.store(false, .release);
             }
             if (n == 0) break;
             t.writeAll(std.mem.sliceAsBytes(batch[0..n]));
             t.written += n;
+            t.consumed.store(t.written, .release);
         }
         std.log.info("prefill_trace_status rank={d} written={d} dropped={d} failed={d}", .{ t.rank, t.written, t.dropped.load(.acquire), @intFromBool(t.io_failed) });
     }
@@ -176,4 +185,21 @@ test "disabled trace does not allocate or open a file" {
     _ = env.setenv("TF_DS_PREFILL_TRACE", "0", 1);
     defer _ = env.unsetenv("TF_DS_PREFILL_TRACE");
     try std.testing.expect((try Trace.init(std.testing.allocator, 0)) == null);
+}
+
+test "drained trace slots can wrap without changing output order" {
+    const gpa = std.testing.allocator;
+    const slots = try gpa.alloc(Slot, 4);
+    defer gpa.free(slots);
+    for (slots) |*s| s.* = .{};
+    var map: [1]std.atomic.Value(u64) = @splat(.init(0));
+    var t: Trace = .{ .gpa = gpa, .rank = 0, .slots = slots, .map = &map };
+    for (0..20) |batch| {
+        for (0..4) |i| t.recordAt(.{ .ns = batch * 4 + i, .seq = batch * 4 + i + 1, .bytes = 64, .site = 1, .rank = 0, .kind = .rdma_done });
+        for (0..4) |i| try std.testing.expectEqual(@as(u64, batch * 4 + i + 1), t.slots[i].event.seq);
+        t.flush();
+        try std.testing.expectEqual(@as(usize, (batch + 1) * 4), t.written);
+        try std.testing.expectEqual(@as(usize, 0), t.dropped.load(.acquire));
+        for (t.slots) |*s| try std.testing.expect(!s.ready.load(.acquire));
+    }
 }
