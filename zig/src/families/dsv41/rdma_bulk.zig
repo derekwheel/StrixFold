@@ -159,7 +159,7 @@ pub const Bulk = struct {
         while (!try event.done()) {
             if (b.core.stop.load(.acquire)) return error.Aborted;
             if (clock() -| start > b.gpu_wait_ns) return error.Timeout;
-            if (protocol.peerGone(b.core.peer_fd)) return error.PeerLost;
+            if (b.core.peer_fd >= 0 and protocol.peerGone(b.core.peer_fd)) return error.PeerLost;
             std.atomic.spinLoopHint();
         }
     }
