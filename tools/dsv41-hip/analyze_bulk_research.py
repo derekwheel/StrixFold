@@ -72,7 +72,8 @@ def summarize(run):
         summaries.append(result)
     result = dict(run=run, requests=rows, summaries=summaries, exact_generated_tokens_equal=True,
                   limits='Engine-cold means cached_tokens=0. OS filesystem caches are not purged. Counter endpoints use nearest 1s samples and may include up to one interval of adjacent work. Read bytes are whole engine process physical I/O, not uniquely attributed to Engram. Host/communication/GPU times may overlap; do not add nested durations. Decode values are per-request 64-output-token tests, not aggregate concurrency throughput.')
-    (W / 'results' / (run + '-summary.json')).write_text(json.dumps(result, indent=2) + '\n')
+    # Cache controllers have their own run-summary.json; keep the performance analysis separate.
+    (W / 'results' / (run + '-performance-summary.json')).write_text(json.dumps(result, indent=2) + '\n')
     with (W / 'results' / (run + '-requests.csv')).open('w') as file:
         keys = [key for key in rows[0] if key != 'samples']
         writer = csv.DictWriter(file, fieldnames=keys)
