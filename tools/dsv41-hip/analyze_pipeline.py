@@ -56,7 +56,9 @@ def category(name):
  if 'pf_experts_down'in name:return'expert_down'
  if 'pf_experts_'in name:return'expert_prepare_combine'
  if 'exl3_gemm'in name:return'dense_exl3_gemm'
- if 'index'in name or'topk'in name:return'index_selection'
+ if any(x in name for x in ('index','topk','candidate')):return'index_selection'
+ if 'coll_stage'in name:return'collective_stage'
+ if any(x in name for x in ('attn','rope','fp4','compress')):return'attention_and_kv'
  if 'coll_collect'in name:return'collective_consume_including_wait'
  return'other'
 
@@ -85,16 +87,29 @@ def analyze(run):
  for req in requests:
   local=req['wall_start_ns']-(c0['local_wall_ns']-c0['local_monotonic_ns'])
   end=map_time(local+int(req['ttft_seconds']*1e9));start=end-int(req['engine_prefill_seconds']*1e9)
+  engram_joins={rank:[]for rank in(0,1)};engram_reads={rank:[]for rank in(0,1)}
+  for rank in(0,1):
+   for line in(W/'profiles'/(run+f'-rank{rank}.log')).read_text().splitlines():
+    if 'prefill_io 'not in line:continue
+    f={k:int(v)for k,v in re.findall(r'(\w+)=(\d+)',line)}
+    a,b=f['begin_ns'],f['end_ns']
+    if rank==1:a,b=map_time(a),map_time(b)
+    pair=(max(start,a),min(end,b))
+    if'prefill_io join 'in line:engram_joins[rank].append(pair)
+    if'prefill_io read 'in line:engram_reads[rank].append(pair)
+  all_joins=engram_joins[0]+engram_joins[1]
   ranks={}
   for rank in(0,1):
-   kernels=[];copies=[];cost=collections.defaultdict(float);counters=collections.defaultdict(list)
+   kernels=[];copies=[];consume=[];cost=collections.defaultdict(float)
    for path in(W/'profiles'/run/f'rank{rank}').rglob('*kernel_trace.csv'):
     with path.open()as f:
      for r in csv.DictReader(f):
       a,b=int(r['Start_Timestamp']),int(r['End_Timestamp'])
       if rank==1:a,b=map_time(a),map_time(b)
       a,b=max(start,a),min(end,b)
-      if b>a:kernels.append((a,b));cost[category(r['Kernel_Name'])]+=(b-a)/1e9
+      if b>a:
+       kernels.append((a,b));cost[category(r['Kernel_Name'])]+=(b-a)/1e9
+       if'coll_collect'in r['Kernel_Name']:consume.append((a,b))
    if not kernels:raise ValueError(f'No rank{rank} GPU kernel timestamps')
    for path in(W/'profiles'/run/f'rank{rank}').rglob('*memory_copy_trace.csv'):
     with path.open()as f:
@@ -104,12 +119,13 @@ def analyze(run):
       a,b=max(start,a),min(end,b)
       if b>a:copies.append((a,b))
    idle=complement(kernels+copies,start,end);no_kernel=complement(kernels,start,end)
-   peer_not_submitted=[];both_submitted=[];host_event_waits=[]
+   peer_not_submitted=[];both_submitted=[];host_event_waits=[];transport=[]
    for key,events in by[rank].items():
     peer=by[1-rank].get(key,{})
     for begin,done in(('rdma_posted','rdma_done'),('tcp_exchange_begin','tcp_exchange_done')):
      if begin not in events or done not in events or begin not in peer:continue
      a,b=events[begin]['ns'],events[done]['ns'];pb=peer[begin]['ns']
+     transport.append((max(start,a),min(end,b)))
      peer_not_submitted.append((max(start,a),min(end,b,pb-epsilon)))
      both_submitted.append((max(start,a,pb+epsilon),min(end,b)))
     if'gpu_wait_begin'in events and'gpu_ready_seen'in events:
@@ -118,8 +134,20 @@ def analyze(run):
     'kernel_category_s':dict(cost),'no_kernel_while_copy_s':seconds(intersect(no_kernel,copies)),
     'idle_before_peer_submission_s':seconds(intersect(idle,peer_not_submitted)),
     'idle_with_both_ranks_submitted_s':seconds(intersect(idle,both_submitted)),
-    'idle_during_host_gpu_event_wait_s':seconds(intersect(idle,host_event_waits))}
-  out.append({'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
+    'idle_during_host_gpu_event_wait_s':seconds(intersect(idle,host_event_waits)),
+    'engram_join_union_s':seconds(engram_joins[rank]),'engram_read_union_s':seconds(engram_reads[rank]),
+    'idle_during_any_rank_engram_join_s':seconds(intersect(idle,all_joins)),
+    'collective_consume_union_s':seconds(consume),
+    'collective_consume_before_peer_submission_s':seconds(intersect(consume,peer_not_submitted)),
+    'collective_consume_with_both_submitted_s':seconds(intersect(consume,both_submitted)),
+    'transport_host_interval_union_s':seconds(transport)}
+  traffic=collections.defaultdict(lambda:{'count':0,'bytes':0})
+  fallbacks={r['seq']for r in host[0]if r['kind']=='tcp_fallback'}
+  for event in host[0]:
+   if event['kind']=='gather_begin'and start<=event['ns']<end:
+    route='tcp_fallback'if event['seq']in fallbacks else'rdma'
+    traffic[route]['count']+=1;traffic[route]['bytes']+=event['bytes']
+  out.append({'logical_collective_payload_by_route_rank0':dict(traffic),'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
  result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'cross_rank_midpoint_uncertainty_ns':epsilon,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
  'limits':'Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
  (W/'results'/(run+'-pipeline.json')).write_text(json.dumps(result,indent=2)+'\n');return result
