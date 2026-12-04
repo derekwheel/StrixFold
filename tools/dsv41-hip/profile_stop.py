@@ -23,6 +23,11 @@ exe=(proc/'exe').resolve(strict=True)
 assert exe.is_relative_to(w/'deploy'), 'Refuse to signal a production executable'
 expected='tensorfold-native' if rank==0 else 'tf-dsv41-lanes'
 assert exe.name==expected, (exe,expected)
+resolved=json.loads((w/'runs'/rid/('resolved-rank'+str(rank)+'.json')).read_text())
+env=dict(item.split(b'=',1)for item in(proc/'environ').read_bytes().split(b'\0')if b'='in item)
+assert env.get(b'TF_DS_CONF')==resolved['config_sha256'].encode(), 'Recorded run configuration differs'
+if rank==1:
+ assert env.get(b'TF_TFP_RUN')==str(w/'runs'/rid).encode(), 'Follower belongs to another run'
 start=(proc/'stat').read_text().rsplit(')',1)[1].split()[19]
 print(json.dumps(dict(rank=rank,pid=pid,armed=True)),flush=True)
 while time.monotonic_ns()<target:
