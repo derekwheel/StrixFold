@@ -68,7 +68,7 @@ pub const RdmaProxy = struct {
     }
     fn releaseDevices(ptr: *anyopaque) void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
-        if (t.bulk) |b| if (b.settings.mode == .rdma_dmabuf) b.quiesce();
+        if (t.bulk) |b| b.quiesce();
     }
 
     fn counts(ptr: *anyopaque) coll.Coll.Counts {

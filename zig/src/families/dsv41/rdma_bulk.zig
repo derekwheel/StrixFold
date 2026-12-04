@@ -316,6 +316,9 @@ pub const Bulk = struct {
         if (b.closed) return;
         b.abort();
         b.n.stopQp();
+        b.copy.synchronizeFor(2 * std.time.ns_per_s) catch {
+            std.log.err("bulk_rdma copy stream did not drain during shutdown", .{});
+        };
         for (b.regions[0..b.region_count]) |r| {
             _ = b.n.api.ibv_dereg_mr(r.mr);
             _ = b.hsa.?.close_buf(r.fd);

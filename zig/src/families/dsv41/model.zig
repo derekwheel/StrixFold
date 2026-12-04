@@ -487,7 +487,7 @@ pub const Model = struct {
         const rope_c: prompt.Rope = .{ .cos = m.rope_buf.ptr + 2 * tbl, .sin = m.rope_buf.ptr + 3 * tbl };
 
         m.arena = try prompt.Arena.init(d, o.arena_bytes);
-        if (m.coll.directBuffers()) m.arena.communication = &m.coll;
+        m.arena.communication = &m.coll; // error-unwind also drains staged DMA before freeing its GPU source/destination
         errdefer m.arena.deinit();
         // world 4 (layer_main's setup): the 2D exchanges' buffers, and with rdma_devices their rings (whose infos go
         // round over NCCL world 4)

@@ -118,6 +118,7 @@ pub const Arena = struct {
     /// GPU-direct buffers have independent ownership/coherence and are never suballocated with unrelated work.
     pub fn takeComm(a: *Arena, bytes: usize) !u64 {
         const comm = a.communication orelse return a.take(bytes);
+        if (!comm.directBuffers()) return a.take(bytes);
         if (bytes == 0) return a.take(0);
         const i = try a.grow(bytes);
         a.used += bytes;
