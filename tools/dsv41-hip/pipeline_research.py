@@ -16,7 +16,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,131072),default=32768);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,131072),default=32768);p.add_argument('--bulk-gates',action='store_true');a=p.parse_args()
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
  stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='research-'+stamp+'-'+a.phase
  source=W/'worktree'
@@ -33,6 +33,14 @@ def main():
    driver='from compute_trial import bundle;bundle(__import__("sys").argv[1],__import__("sys").argv[2])'
    env['PYTHONPATH']=str(W/'scripts')
    window.run([sys.executable,'-c',driver,a.label,commit],'bundle',60,W,env)
+   if a.bulk_gates:
+    for mode in ('rdma_dma','rdma_dmabuf'):
+     prefix=W/'results'/(rid+'-'+mode+'-isolated')
+     command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--reps','20','--prefix',str(prefix)]
+     window.run(command,'bulk-micro-'+mode,150,W,minimum=300)
+     for fault in ('kill','stall','site','abort','close'):
+      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--reps','1','--prefix',str(W/'results'/(rid+'-'+mode+'-fault-'+fault)),'--fault',fault]
+      window.run(command,'bulk-fault-'+mode+'-'+fault,150,W,minimum=180)
   base=(W/'config/slots-4352.conf').read_text()+"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/"+a.label+"'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
   trace=a.phase=='timeline'
   profile=a.phase in('timeline','counters')
