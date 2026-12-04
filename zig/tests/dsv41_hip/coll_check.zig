@@ -219,6 +219,36 @@ fn time(e: *Env, gpa: std.mem.Allocator, name: []const u8, calls: []const Call, 
     try round_ns.print(try std.fmt.allocPrint(gpa, "{s} whole pass, wall to the last upload", .{name}), out, gpa);
 }
 
+/// Exact engine collective, isolated from model/Engram work. Both timings include the same payload;
+/// host return may precede H2D completion, so only `wall to consumer` compares complete operations.
+fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, out: *std.ArrayList(u8)) !usize {
+    var bad: usize = 0;
+    for ([_]usize{ 1, 4095, 4096, (4 << 20) - 1, (4 << 20) + 1, 20 << 20, 40 << 20, 80 << 20, 200 << 20 }) |bytes| {
+        const calls = [_]Call{.{ .phase = .test_only, .bytes = bytes, .count = 2 }};
+        bad += try validate(e, &calls);
+        var host: Stats = .{};
+        var wall: Stats = .{};
+        for (0..reps + 3) |rep| {
+            try e.s.synchronize();
+            const start = nowNs();
+            try e.c.gatherBegin(.at(.test_only, 0), try e.send.at(0), try e.recv.at(0), bytes, .u8, e.s);
+            try e.c.gatherEnd(e.s);
+            const returned = nowNs();
+            try e.s.synchronize();
+            if (rep >= 3) {
+                try host.ns.append(gpa, returned - start);
+                try wall.ns.append(gpa, nowNs() - start);
+            }
+        }
+        try host.print(try std.fmt.allocPrint(gpa, "bulk {d} B host return", .{bytes}), out, gpa);
+        try wall.print(try std.fmt.allocPrint(gpa, "bulk {d} B wall to consumer", .{bytes}), out, gpa);
+    }
+    const line = try std.fmt.allocPrint(gpa, "bulk validation: bad words {d}\n", .{bad});
+    std.debug.print("{s}", .{line});
+    try out.appendSlice(gpa, line);
+    return bad;
+}
+
 const Fault = enum { kill, stall, site, abort, close };
 var peer_mode = false;
 
@@ -553,11 +583,11 @@ fn overlap(e: *Env, gpa: std.mem.Allocator, n: usize, work: Work, what: []const 
         try x.print(name, out, gpa);
         p50[si] = @as(f64, @floatFromInt(x.ns.items[x.ns.items.len / 2])) / 1e6;
     }
-    const w = p50[@intFromEnum(Shape.work)];
-    const g = p50[@intFromEnum(Shape.gather)];
-    const ser = p50[@intFromEnum(Shape.serial)];
-    const ov = p50[@intFromEnum(Shape.overlap)];
-    const line = try std.fmt.allocPrint(gpa, "overlap: p50 work {d:.1} ms, gather {d:.1} ms, halves {d:.1} ms, serial {d:.1} ms, overlap {d:.1} ms: saved {d:.1} ms = {d:.0}% of the smaller\n", .{ w, g, p50[@intFromEnum(Shape.halves)], ser, ov, ser - ov, 100 * (ser - ov) / @min(w, g) });
+    const w = p50[@backingInt(Shape.work)];
+    const g = p50[@backingInt(Shape.gather)];
+    const ser = p50[@backingInt(Shape.serial)];
+    const ov = p50[@backingInt(Shape.overlap)];
+    const line = try std.fmt.allocPrint(gpa, "overlap: p50 work {d:.1} ms, gather {d:.1} ms, halves {d:.1} ms, serial {d:.1} ms, overlap {d:.1} ms: saved {d:.1} ms = {d:.0}% of the smaller\n", .{ w, g, p50[@backingInt(Shape.halves)], ser, ov, ser - ov, 100 * (ser - ov) / @min(w, g) });
     std.debug.print("{s}", .{line});
     try out.appendSlice(gpa, line);
     return if (bad == 0) 0 else 1;
@@ -649,6 +679,7 @@ pub fn main(init: std.process.Init) !u8 {
     var soak_s: u64 = 0;
     var stress_n: usize = 0;
     var overlap_n: usize = 0;
+    var bulk_reps: usize = 0;
     var work_mib: usize = 512;
     var work_us: u64 = 0;
     var i: usize = 4;
@@ -665,6 +696,7 @@ pub fn main(init: std.process.Init) !u8 {
         if (std.mem.eql(u8, args[i], "--soak")) soak_s = try std.fmt.parseInt(u64, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--prefill-stress")) stress_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--overlap")) overlap_n = try std.fmt.parseInt(usize, args[i + 1], 10);
+        if (std.mem.eql(u8, args[i], "--bulk-reps")) bulk_reps = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--work-mib")) work_mib = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--work-us")) work_us = try std.fmt.parseInt(u64, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--corrupt")) {
@@ -695,11 +727,22 @@ pub fn main(init: std.process.Init) !u8 {
     defer send.free();
     var recv = try gpu.DeviceBuffer.alloc(&d, 2 * max);
     defer recv.free();
+    // Communication owners must outlive their NIC registrations, including partial registration failure.
+    defer c.releaseDevices();
+    if (c.directBuffers()) {
+        try c.registerDevice(try send.at(0), max);
+        try c.registerDevice(try recv.at(0), 2 * max);
+    }
     const host = try std.heap.page_allocator.alloc(u32, max / 4 + 1);
     defer std.heap.page_allocator.free(host);
     var e: Env = .{ .d = &d, .s = s, .c = c, .rank = rank, .send = send, .recv = recv, .host = host };
     if (fault != null or peer_mode) return faultRun(&e, fault, fault_at, fault_calls);
     var out: std.ArrayList(u8) = .empty;
+    if (bulk_reps > 0) {
+        const bad = try bulkBench(&e, gpa, bulk_reps, &out);
+        if (receipt) |path| try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = out.items });
+        return if (bad == 0) 0 else 1;
+    }
     if (stress_n > 0) {
         const rc = try prefillStress(&e, gpa, stress_n, &out);
         if (receipt) |path| try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = out.items });
