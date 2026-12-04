@@ -14,14 +14,14 @@ import time
 from research_window import Window, W
 
 
-def wait_pair(processes, seconds):
+def wait_pair(processes, seconds, expected_failure=False):
     deadline = time.monotonic() + seconds
     while True:
         codes = [proc.poll() for proc in processes]
-        if any(code is not None and code != 0 for code in codes):
+        if not expected_failure and any(code is not None and code != 0 for code in codes):
             raise RuntimeError(f'Rank process failure: {codes} (75=GPU lock busy,124=deadline)')
         if all(code is not None for code in codes):
-            return
+            return codes
         if time.monotonic() >= deadline:
             raise TimeoutError('Rank pair deadline')
         time.sleep(.05)
@@ -84,12 +84,17 @@ def pair_collective(args):
                       f'TF_COLL_BULK={args.modes} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
                       f'{program} {rank} 10.44.0.1 29840 '
                       f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --inplace {int(args.inplace)}')
+            if args.fault:
+                # Only our unloaded-model harness receives faults; production PIDs are never signaled.
+                script = script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30',
+                                        'TF_COLL_PROGRESS_MS=500 TF_COLL_GPU_WAIT_S=1')
+                script += f' --fault-calls prefill --at 1 --fault {args.fault}' if rank == 0 else ' --fault-calls prefill --peer-faults 1'
             command = ['ssh', '-o', 'BatchMode=yes', 'node0', 'bash', '-s'] if rank == 0 else ['bash', '-s']
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             proc.stdin.write(script.encode())
             proc.stdin.close()
             processes.append(proc)
-        wait_pair(processes, 135)
+        codes = wait_pair(processes, 135, expected_failure=bool(args.fault))
     finally:
         for proc in processes:
             if proc.poll() is None:
@@ -99,6 +104,15 @@ def pair_collective(args):
             file.close()
     for rank in (0, 1):
         text = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').read_text()
+        if args.fault:
+            if rank == 1 or args.fault in ('site', 'abort'):
+                assert codes[rank] == 3, (rank, codes)
+                assert re.search(r'fault-result: rank=\d+ calls=\d+ error=CollectiveFailed after_ms=\d+', text), text
+            elif args.fault == 'kill':
+                assert codes[rank] == 137, codes
+            else:
+                assert codes[rank] == 0, codes
+            continue
         assert 'bulk validation: bad words 0' in text
         assert text.count(' B wall to consumer:') == 9
 
@@ -117,6 +131,8 @@ def main():
     parser.add_argument('--sweep', action='store_true')
     parser.add_argument('--reference-results', type=Path)
     parser.add_argument('--inplace', action='store_true')
+    parser.add_argument('--fault', choices=('kill', 'stall', 'site', 'abort', 'close'))
+    parser.add_argument('--fault-gate', action='store_true')
     args = parser.parse_args()
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
@@ -184,6 +200,14 @@ def main():
             identity = json.loads((dest / 'DEPLOY.json').read_text())
             for mode in modes:
                 run = rid + '-' + mode
+                if args.fault_gate:
+                    for fault in ('kill', 'stall', 'site', 'abort', 'close'):
+                        command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
+                                   '--modes', mode, '--chunk-mib', str(args.chunk_mib), '--window', str(args.window),
+                                   '--reps', '1', '--prefix', str(W / 'results' / (run + '-fault-' + fault)), '--fault', fault]
+                        if args.binary:
+                            command += ['--binary', str(args.binary)]
+                        window.run(command, 'fault-' + mode + '-' + fault, 150, W, minimum=300)
                 if args.binary:
                     # This phase runs before loading the private model, under the same watchdog and GPU locks.
                     command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
