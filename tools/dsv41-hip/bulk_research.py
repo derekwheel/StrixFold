@@ -56,7 +56,9 @@ def pair_collective(args):
             device = 'rocep197s0' if rank == 0 else 'rocep195s0'
             root = f'"$HOME/tfp/prefill-optimization/deploy/{args.bundle}/native-hip'
             script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 120 '
-                      'flock -n /var/tmp/halo-gpu.lock env TF_COLL_KIND=rdma '
+                      'flock -n /var/tmp/halo-gpu.lock /usr/bin/time -f '
+                      "'{\"kind\":\"process_resources\",\"user_s\":%U,\"system_s\":%S,\"wall_s\":%e,\"max_rss_kib\":%M}' "
+                      'env TF_COLL_KIND=rdma '
                       f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
                       'TF_COLL_STAGING=dma TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30 TF_COLL_STATS=1 '
                       f'TF_COLL_BULK={args.modes} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
@@ -85,7 +87,7 @@ def pair_collective(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('phase', choices=('memory', 'engine', 'pair', 'collective', 'collective-pair'))
+    parser.add_argument('phase', choices=('memory', 'engine', 'qual', 'pair', 'collective', 'collective-pair'))
     parser.add_argument('--bundle', default='bulk-rdma-v1')
     parser.add_argument('--modes', default='legacy,rdma_dma')
     parser.add_argument('--sizes', default='4096,16384,32768,65536')
@@ -95,6 +97,7 @@ def main():
     parser.add_argument('--binary', type=Path)
     parser.add_argument('--prefix', type=Path)
     parser.add_argument('--sweep', action='store_true')
+    parser.add_argument('--reference-results', type=Path)
     args = parser.parse_args()
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
@@ -168,21 +171,42 @@ def main():
                 window.run(['scp', '-q', str(config), 'node0:tfp/prefill-optimization/config/'], 'copy-' + mode, 30, W)
                 window.start(config, run)
                 output = W / 'results' / (run + '.jsonl')
-                window.run([sys.executable, str(W / 'scripts/prefill_bench.py'), '--url', 'http://192.168.100.79:8181',
-                            '--inputs', str(W / 'benchmarks/inputs'), '--sizes', args.sizes, '--reps', str(args.reps),
-                            '--max-tokens', '64', '--label', args.bundle + '-' + mode, '--output', str(output)],
-                           'measure-' + mode, 600, W, minimum=180)
+                if args.phase == 'qual':
+                    cases = ('health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,'
+                             'seeded,concurrent,cancel,replay_boundary,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting')
+                    window.run([sys.executable, str(source / 'tools/dsv41-hip/qual/serve_qual.py'),
+                                'http://192.168.100.79:8181', str(W / 'results' / (run + '-qual.json')),
+                                '--model', 'DeepSeek V4.1 Flash', '--context', '1046510', '--drafts', '1', '--long', '1',
+                                '--cases', cases], 'qual-' + mode, 240, W, minimum=180)
+                    for script, extra in [('mixed_check.py', []), ('multi_prefill_check.py', []),
+                                          ('vision_check.py', ['--boundary']),
+                                          ('boundary_check.py', ['--reference', str(W / 'results/extended-20261204T053057Z-traffic-baseline-boundary.json')])]:
+                        name = script.removesuffix('.py')
+                        window.run([sys.executable, str(W / 'scripts' / script), '--output',
+                                    str(W / 'results' / (run + '-' + name + '.json')), *extra],
+                                   name + '-' + mode, 240, W, minimum=180)
+                else:
+                    window.run([sys.executable, str(W / 'scripts/prefill_bench.py'), '--url', 'http://192.168.100.79:8181',
+                                '--inputs', str(W / 'benchmarks/inputs'), '--sizes', args.sizes, '--reps', str(args.reps),
+                                '--max-tokens', '64', '--label', args.bundle + '-' + mode, '--output', str(output)],
+                               'measure-' + mode, 600, W, minimum=180)
                 window.stop(config, run)
                 window.run(['scp', '-q', f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',
                             str(W / 'profiles' / (run + '-rank0.log'))], 'log-' + mode, 30, W)
                 (W / 'profiles' / (run + '-rank1.log')).write_bytes((W / 'runs' / run / 'rank1.log').read_bytes())
-                rows = [json.loads(line) for line in output.read_text().splitlines()]
+                rows = [json.loads(line) for line in output.read_text().splitlines()] if output.exists() else []
+                reference = {r['prompt_tokens']: r for r in (json.loads(line) for line in args.reference_results.read_text().splitlines())} if args.reference_results else {}
                 for row in rows:
                     row.update(source_commit=identity['commit'], resource_run=rid, mode=mode,
                                chunk_mib=args.chunk_mib, window=args.window, diagnostic=False,
                                config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
                     assert row['cached_tokens'] == 0
-                output.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+                    if row['prompt_tokens'] in reference:
+                        expected = reference[row['prompt_tokens']]
+                        assert row['input_sha256'] == expected['input_sha256']
+                        assert row['token_ids_sha256'] == expected['token_ids_sha256']
+                if rows:
+                    output.write_text(''.join(json.dumps(row) + '\n' for row in rows))
     print(json.dumps(dict(run=rid, phase=args.phase, restored=True)), flush=True)
 
 
