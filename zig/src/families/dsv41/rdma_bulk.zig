@@ -97,6 +97,13 @@ pub const Bulk = struct {
     const Begun = struct { stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
     pub fn open(gpa: std.mem.Allocator, d: *const gpu.Driver, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
+        // This data socket carries only liveness in bulk mode. Its legacy SO_BUSY_POLL=50
+        // would run the TCP/NAPI busy loop inside every empty health peek, despite RDMA payloads.
+        if (peer_fd >= 0) {
+            const disabled: c_int = 0;
+            if (std.c.setsockopt(peer_fd, std.c.SOL.SOCKET, std.os.linux.SO.BUSY_POLL, std.mem.asBytes(&disabled), @sizeOf(c_int)) != 0)
+                return error.HealthSocketOption;
+        }
         const b = try gpa.create(Bulk);
         errdefer gpa.destroy(b);
         var verbs = try nic.Verbs.open(null);
@@ -133,7 +140,7 @@ pub const Bulk = struct {
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
-        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d}", .{ @tagName(settings.mode), settings.chunk, settings.window, rank });
+        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d} peer_health_us={d} tcp_busy_poll=0", .{ @tagName(settings.mode), settings.chunk, settings.window, rank, protocol.peer_check_ns / std.time.ns_per_us });
         return b;
     }
 
