@@ -25,6 +25,17 @@ class CounterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(self.rows(), 'wrong', 90, 120)
 
+    def test_invalid_normalization_excludes_the_whole_dispatch(self):
+        rows = self.rows()
+        for row in rows:
+            if row['Dispatch_Id'] == '2' and row['Counter_Name'] == 'OccupancyPercent':
+                row['Counter_Value'] = '1400'
+        out = summarize(rows, 'kernel', 90, 220)
+        self.assertEqual(out['captured_dispatches'], 2)
+        self.assertEqual(out['dispatches'], 1)
+        self.assertEqual(out['metrics']['MemUnitBusy']['n'], 1)
+        self.assertEqual(out['rejected_normalization_dispatches'][0]['dispatch'], '2')
+
     def test_nonfinite_counter_rejected(self):
         rows = self.rows()
         for row in rows:

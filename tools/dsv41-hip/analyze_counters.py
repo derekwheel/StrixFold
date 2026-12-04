@@ -13,11 +13,8 @@ METRICS = {'OccupancyPercent', 'L2CacheHit', 'MemUnitBusy'}
 
 
 def summarize(rows, kernel, start, end, clock=lambda x: x):
-    values = collections.defaultdict(list)
-    grids = collections.defaultdict(lambda: collections.defaultdict(list))
-    resources = set()
-    dispatches = set()
-    seen = collections.defaultdict(set)
+    captured = collections.defaultdict(dict)
+    metadata = {}
     for row in rows:
         a, b = clock(int(row['Start_Timestamp'])), clock(int(row['End_Timestamp']))
         if row['Kernel_Name'] != kernel or not start <= a < b <= end:
@@ -25,26 +22,40 @@ def summarize(rows, kernel, start, end, clock=lambda x: x):
         name = row['Counter_Name']
         if name not in METRICS:
             continue
-        value = float(row['Counter_Value'])
-        if not math.isfinite(value):
-            raise ValueError('Non-finite hardware counter value')
-        values[name].append(value)
-        grids[row['Grid_Size']][name].append(value)
         dispatch = (row.get('Process_Id'), row['Dispatch_Id'])
-        if name in seen[dispatch]:
+        if name in captured[dispatch]:
             raise ValueError('Duplicated counter for one dispatch')
-        seen[dispatch].add(name)
-        dispatches.add(dispatch)
+        captured[dispatch][name] = float(row['Counter_Value'])
+        metadata[dispatch] = row
+    if not captured or any(set(v) != METRICS for v in captured.values()):
+        raise ValueError('Missing complete matched counter group; inspect filter and timestamps')
+    values = collections.defaultdict(list)
+    grids = collections.defaultdict(lambda: collections.defaultdict(list))
+    resources = set()
+    rejected = []
+    accepted = 0
+    for dispatch, metrics in captured.items():
+        row = metadata[dispatch]
+        bad = {k: (v if math.isfinite(v) else str(v)) for k, v in metrics.items()
+               if not math.isfinite(v) or not 0 <= v <= 100}
+        if bad:
+            rejected.append({'process': dispatch[0], 'dispatch': dispatch[1],
+                             'grid_threads': row['Grid_Size'], 'invalid_percentages': bad})
+            continue
+        accepted += 1
+        for name, value in metrics.items():
+            values[name].append(value)
+            grids[row['Grid_Size']][name].append(value)
         resources.add(tuple(row[k] for k in ('VGPR_Count', 'LDS_Block_Size', 'Scratch_Size')))
-    if set(values) != METRICS:
-        raise ValueError('No complete matched counter group; inspect filter and timestamps')
-    if any(names != METRICS for names in seen.values()):
-        raise ValueError('Missing or duplicated counter values per dispatch')
+    if not accepted:
+        raise ValueError('Every matched dispatch contains invalid normalized percentages')
 
     def stats(v):
         return {'n': len(v), 'mean': statistics.mean(v), 'median': statistics.median(v),
                 'min': min(v), 'max': max(v)}
-    return {'dispatches': len(dispatches), 'metrics': {k: stats(v) for k, v in values.items()},
+    return {'dispatches': accepted, 'captured_dispatches': len(captured),
+            'rejected_normalization_dispatches': rejected,
+            'metrics': {k: stats(v) for k, v in values.items()},
             'by_grid_threads': {g: {k: stats(v) for k, v in group.items()}
                                 for g, group in grids.items()},
             'vgpr_lds_scratch': sorted(resources)}
@@ -84,7 +95,10 @@ def analyze(run, kernel):
               'clock_midpoint_uncertainty_ns': max(c['roundtrip_ns'] for c in clocks) // 2,
               'limits': 'Unweighted dispatch metrics from a single compatible counter group. '
                         'Only fully contained prefill dispatches are included; client/SSE boundary '
-                        'uncertainty remains. Counter collection perturbs execution; these are '
+                        'uncertainty remains. Whole dispatch groups with any percentage outside '
+                        '[0,100] or non-finite are listed and excluded; this can bias the surviving '
+                        'shape mix. Memory-unit busy is not measured DRAM bandwidth. '
+                        'Counter collection perturbs execution; these are '
                         'diagnostic measurements, not throughput acceptance.'}
     (W / 'results' / (run + '-counters-summary.json')).write_text(json.dumps(result, indent=2) + '\n')
     return result
