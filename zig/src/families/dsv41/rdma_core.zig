@@ -64,8 +64,8 @@ pub const Core = struct {
             if (k.trace) |tr| tr.record(.rdma_ready_seen, tr.global(q), site, bytes, 0);
             const base: usize = slot * @as(usize, @intCast(k.slot_bytes));
             const at: usize = @intCast(nic.trailerAt(bytes));
-            const tr: *nic.Trailer = @ptrCast(@alignCast(k.tx[base + at ..].ptr));
-            tr.* = .{ .magic = nic.trailer_magic, .epoch = k.epoch, .q = q, .bytes = bytes, .site = site, .rank = k.rank };
+            const trailer: *nic.Trailer = @ptrCast(@alignCast(k.tx[base + at ..].ptr));
+            trailer.* = .{ .magic = nic.trailer_magic, .epoch = k.epoch, .q = q, .bytes = bytes, .site = site, .rank = k.rank };
             const len: usize = @intCast(nic.wireLen(bytes));
             const t0 = wire.monotonicNs();
             k.nic.postWrite(k.tx[base..][0..len], k.peer_rx + base, k.peer_rkey, q) catch {
