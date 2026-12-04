@@ -24,7 +24,7 @@ def pair_probe(binary, prefix):
             device = 'rocep197s0' if rank == 0 else 'rocep195s0'
             # Independent remote timeout also bounds cleanup if SSH/controller disappears.
             script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 240 '
-                      'flock -n /var/tmp/halo-gpu.lock '
+                      'flock -w 30 /var/tmp/halo-gpu.lock '
                       f'"$HOME/tfp/prefill-optimization/scripts/{binary.name}" {rank} {device} 29840')
             args = ['ssh', '-o', 'BatchMode=yes', 'node0', 'bash', '-s'] if rank == 0 else ['bash', '-s']
             proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=out, stderr=err)
@@ -56,7 +56,7 @@ def pair_collective(args):
             device = 'rocep197s0' if rank == 0 else 'rocep195s0'
             root = f'"$HOME/tfp/prefill-optimization/deploy/{args.bundle}/native-hip'
             script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 120 '
-                      'flock -n /var/tmp/halo-gpu.lock /usr/bin/time -f '
+                      'flock -w 30 /var/tmp/halo-gpu.lock /usr/bin/time -f '
                       "'{\"kind\":\"process_resources\",\"user_s\":%U,\"system_s\":%S,\"wall_s\":%e,\"max_rss_kib\":%M}' "
                       'env TF_COLL_KIND=rdma '
                       f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
