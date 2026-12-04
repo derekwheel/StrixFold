@@ -28,7 +28,7 @@ def main():
  with Window(rid)as window:
   if a.phase=='build':
    env=os.environ.copy();env.update(TF_RDMA_TEST_DEVICE='rocep195s0',TF_RDMA_GID_INDEX='3')
-   cmd=['bash','-c','source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
+   cmd=['bash','-c','source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip dsv41-hip-coll-build -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
    window.run(cmd,'build',timeout=720,cwd=source,env=env,minimum=300)
    driver='from compute_trial import bundle;bundle(__import__("sys").argv[1],__import__("sys").argv[2])'
    env['PYTHONPATH']=str(W/'scripts')
