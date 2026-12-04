@@ -69,12 +69,14 @@ def run(url, ids, label, max_tokens=64, draft=True):
         raise ValueError('Prompt plus output exceeds advertised context')
     payload = {'model': health['model'], 'prompt': ids, 'max_tokens': max_tokens,
                'temperature': 0, 'thinking': False, 'draft': draft,
+               'return_token_ids': True,
                'stream': True, 'stream_options': {'include_usage': True}}
     first = None
     usage = {}
     extras = {}
     text = []
     events = []
+    wall_start_ns = time.time_ns()
     started = time.monotonic()
     with post(url, '/v1/completions', payload) as r:
         for line in r:
@@ -121,8 +123,11 @@ def run(url, ids, label, max_tokens=64, draft=True):
         raise RuntimeError(f'Request and aggregate prefill timers differ: {direct} vs {prefill}')
     uncached = total - cached
     completion = ''.join(text)
+    token_ids = extras.get('tensorfold', {}).get('token_ids')
     return {'schema': 'strixfold-prefill-bench/1', 'label': label,
-            'wall_time': time.time(), 'input_sha256': hashlib.sha256(json.dumps(ids).encode()).hexdigest(),
+            'wall_time': time.time(), 'wall_start_ns': wall_start_ns,
+            'token_ids_sha256': hashlib.sha256(json.dumps(token_ids).encode()).hexdigest() if token_ids is not None else None,
+            'input_sha256': hashlib.sha256(json.dumps(ids).encode()).hexdigest(),
             'prompt_tokens': total, 'cached_tokens': cached, 'uncached_tokens': uncached,
             'engine_prefill_seconds': prefill, 'engine_prefill_tps': uncached / prefill if prefill > 0 else None,
             'ttft_seconds': first, 'ttft_derived_tps': uncached / first, 'wall_seconds': wall,
