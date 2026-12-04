@@ -68,11 +68,13 @@ def analyze(run):
  d0=c0['monotonic_ns']-c0['local_midpoint_monotonic_ns'];d1=c1['monotonic_ns']-c1['local_midpoint_monotonic_ns']
  def map_time(ns):return ns+d0+(d1-d0)*(ns-c0['local_midpoint_monotonic_ns'])//(c1['local_midpoint_monotonic_ns']-c0['local_midpoint_monotonic_ns'])
  host={rank:decode(W/'profiles'/(run+f'-rank{rank}.bin'),rank)for rank in (0,1)}
+ cutoff=map_time(json.loads((W/'profiles'/(run+'-trace-cutoff.json')).read_text())['local_monotonic_ns'])
  for rank in (0,1):
   log=(W/'profiles'/(run+f'-rank{rank}.log')).read_text();status=re.findall(r'prefill_trace_status rank=\d+ written=(\d+) dropped=(\d+) failed=(\d+)',log)
-  if not status or any(int(v)for v in status[-1][1:]):raise ValueError('Missing/dropped/failed host trace')
+  if not status or int(status[-1][0])!=len(host[rank]) or any(int(v)for v in status[-1][1:]):raise ValueError('Missing/dropped/failed host trace')
   for r in host[rank]:
    if rank==1:r['ns']=map_time(r['ns'])
+  host[rank]=[r for r in host[rank]if r['ns']<cutoff]
  begins=[{r['seq']:(r['site'],r['bytes'])for r in host[rank]if r['kind']=='gather_begin'}for rank in(0,1)]
  if begins[0]!=begins[1]:raise ValueError('Ranks have different collective identities')
  by={rank:collections.defaultdict(dict)for rank in(0,1)}

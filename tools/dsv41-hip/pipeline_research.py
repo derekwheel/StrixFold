@@ -9,6 +9,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+import time
 from research_window import Window,W
 sys.path.insert(0,str(W/'scripts'))
 from calibrate_clocks import calibrate
@@ -55,12 +56,18 @@ def main():
    command=[sys.executable,str(W/'scripts/prefill_bench.py'),'--url','http://192.168.100.79:8181','--inputs',str(inputs),'--sizes',str(n),'--reps',str(3 if a.phase in('control','reference')else 1),'--max-tokens',str(budget),'--label',a.label+'-'+a.phase+'-'+case,'--output',str(out)]
    window.run(command,'measure-'+case,timeout=420,cwd=W,minimum=120)
   (W/'profiles'/(rid+'-clock-end.json')).write_text(json.dumps(calibrate(),indent=2))
+  if trace:
+   (W/'profiles'/(rid+'-trace-cutoff.json')).write_text(json.dumps({'local_monotonic_ns':time.monotonic_ns()}))
+   env=os.environ.copy();env['PYTHONPATH']=str(W/'scripts')
+   probe="import json;from prefill_bench import run;from pathlib import Path;print(json.dumps(run('http://192.168.100.79:8181',json.loads((Path.home()/'tfp/prefill-optimization/benchmarks/inputs/4096.json').read_text())[:128],'trace-flush',max_tokens=1)))"
+   window.run([sys.executable,'-c',probe],'trace-flush',30,W,env)
   if a.phase=='control':
    cases='health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,seeded,concurrent,cancel,replay_boundary,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting'
    window.run([sys.executable,str(source/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-qual.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],'qual',240,W,minimum=180)
    for script,extra in (('mixed_check.py',[]),('multi_prefill_check.py',[]),('vision_check.py',['--boundary']),('boundary_check.py',['--reference',str(W/'results/extended-20261204T053057Z-traffic-baseline-boundary.json')])):
     name=script.removesuffix('.py')
     window.run([sys.executable,str(W/'scripts'/script),'--output',str(W/'results'/(rid+'-'+name+'.json')),*extra],name,240,W,minimum=180)
+  if profile:window.run([sys.executable,str(source/'tools/dsv41-hip/profile_stop.py'),rid],'profiler-finalize',30,W)
   window.stop(config,rid)
   window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',str(W/'profiles'/(rid+'-rank0.log'))],'rank0-log',30,W)
   (W/'profiles'/(rid+'-rank1.log')).write_bytes((W/'runs'/rid/'rank1.log').read_bytes())
