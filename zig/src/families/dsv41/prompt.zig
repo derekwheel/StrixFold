@@ -70,6 +70,7 @@ pub const Arena = struct {
     at: usize = 0, // its next free byte
     used: usize = 0,
     reserved: usize = 0,
+    communication: ?*const coll.Coll = null,
 
     const max_blocks = 1024;
     const block: usize = 256 << 20;
@@ -93,6 +94,7 @@ pub const Arena = struct {
     }
 
     pub fn deinit(a: *Arena) void {
+        if (a.communication) |comm| comm.releaseDevices();
         for (a.blocks[0..a.n]) |*b| b.free();
         a.n = 0;
     }
@@ -111,6 +113,16 @@ pub const Arena = struct {
         a.at = at + bytes;
         a.used += bytes;
         return a.blocks[a.cur.?].ptr + at;
+    }
+
+    /// GPU-direct buffers have independent ownership/coherence and are never suballocated with unrelated work.
+    pub fn takeComm(a: *Arena, bytes: usize) !u64 {
+        const comm = a.communication orelse return a.take(bytes);
+        if (bytes == 0) return a.take(0);
+        const i = try a.grow(bytes);
+        a.used += bytes;
+        try comm.registerDevice(a.blocks[i].ptr, bytes);
+        return a.blocks[i].ptr;
     }
 };
 
@@ -370,7 +382,7 @@ pub const Chunk = struct {
         ch.o = if (shared) |other| other.o else try a.take(cap * hl * hd * 2);
         ch.u = if (shared) |other| other.u else try a.take(cap * groups * o_lora * 2);
         ch.pa = if (gpu.backend == .hip and two2d(e) == null) 0 else try a.take(cap * d * 4);
-        ch.ga = try a.take(e.world * cap * d * 4);
+        ch.ga = try a.takeComm(e.world * cap * d * 4);
         ch.neg = try a.take(cap * 8);
         ch.ring_idx = try a.take((c.window + ring_extra) * 8);
         ch.rslot = try a.take(ring_extra * 8);
@@ -463,7 +475,7 @@ pub const Chunk = struct {
             const en = if (two2d(e)) |t| t.engramWidth() else ew.n; // the summed projection's width (2D: both pairs')
             ch.eb = try a.take(cap * ew.k * 2);
             ch.ek = try a.take(cap * ew.n * (if (gpu.backend == .hip and two2d(e) == null) @as(usize, 2) else 4));
-            ch.ekg = try a.take(e.world * cap * en * 4);
+            ch.ekg = try a.takeComm(e.world * cap * en * 4);
             ch.kv = if (shared) |other| other.kv else try a.take(cap * en * 2);
             break;
         }
@@ -519,7 +531,7 @@ pub const Chunk = struct {
             ch.head_x = try a.take(d * 2);
             ch.head_l = try a.take(l.n * 4);
             const hn = if (two2d(e)) |t| t.hw[0] + t.hw[1] else l.n; // a rank's vocabulary half (2D: both pairs' parts)
-            ch.head_g = try a.take(e.world * hn * 4);
+            ch.head_g = try a.takeComm(e.world * hn * 4);
         }
         if (e.w.dspark) |ds| {
             // the drafter (draft.zig): its stages' linears as a layer's, main_proj, and the stages' wkv as one group
@@ -1603,7 +1615,7 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena) !void {
         // a row's rows (world x K bf16) and peer projection (en / 2 fp32) within phase 0's en fp32, the alignment's 256
         // bytes spare
         if (2 * @as(usize, ew.k) * 2 + @as(usize, ew.n) / 2 * 4 + 256 > @as(usize, ew.n) * 4) continue;
-        const buf = try a.take(2 * bytes);
+        const buf = try a.takeComm(2 * bytes);
         const own = buf + r * bytes;
         try gpu.copyD2DAsync(e.d, e.s.handle, own, hbuf + r * hb, hb);
         try gpu.copyD2DAsync(e.d, e.s.handle, own + hb, mine.words, (mine.n / 128) * @as(usize, @intCast(st[1])) * 4);

@@ -1,0 +1,322 @@
+//! Opt-in eager bulk collectives. The small-message proxy remains unchanged.
+const std = @import("std");
+const gpu = @import("gpu");
+const nic = @import("rdma_nic.zig");
+const protocol = @import("rdma_bulk_core.zig");
+const coll = @import("coll.zig");
+const Fan = @import("fan.zig").Fan;
+const clock = @import("tcp_wire.zig").monotonicNs;
+const Trace = @import("prefill_trace.zig").Trace;
+const abi = nic.vabi;
+
+pub const Mode = enum { legacy, rdma_dma, rdma_dmabuf };
+pub const Settings = struct {
+    mode: Mode = .legacy,
+    chunk: usize = 4 << 20,
+    window: usize = 4,
+    pub fn fromEnv() !Settings {
+        var s: Settings = .{};
+        if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
+        if (std.c.getenv("TF_COLL_BULK_CHUNK_MIB")) |v| {
+            const n = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+            if (n < 1 or n > 64) return error.BadSetting;
+            s.chunk = n << 20;
+        }
+        if (std.c.getenv("TF_COLL_BULK_WINDOW")) |v| s.window = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+        if (s.window < 1 or s.window > 8) return error.BadSetting;
+        return s;
+    }
+};
+
+const Pinned = struct {
+    backing: []u8,
+    host: gpu.HostBuffer,
+    fn init(d: *const gpu.Driver, bytes: usize) !Pinned {
+        const mem = try std.heap.page_allocator.alloc(u8, std.mem.alignForward(usize, bytes, 4096));
+        errdefer std.heap.page_allocator.free(mem);
+        const host = try gpu.HostBuffer.register(d, @alignCast(mem));
+        return .{ .backing = mem, .host = host };
+    }
+    fn deinit(p: *Pinned) void {
+        p.host.free();
+        std.heap.page_allocator.free(p.backing);
+    }
+};
+
+const Export = *const fn (?*const anyopaque, usize, *c_int, *u64) callconv(.c) u32;
+const ExportClose = *const fn (c_int) callconv(.c) u32;
+const DmabufMr = *const fn (*abi.Pd, u64, usize, u64, c_int, c_int) callconv(.c) ?*abi.Mr;
+const Hsa = struct {
+    lib: std.DynLib,
+    export_buf: Export,
+    close_buf: ExportClose,
+    fn open() !Hsa {
+        var lib = try std.DynLib.open("libhsa-runtime64.so.1");
+        errdefer lib.close();
+        return .{ .lib = lib, .export_buf = lib.lookup(Export, "hsa_amd_portable_export_dmabuf") orelse return error.NoDmabuf, .close_buf = lib.lookup(ExportClose, "hsa_amd_portable_close_dmabuf") orelse return error.NoDmabuf };
+    }
+};
+const Region = struct { base: u64, bytes: usize, mr: *abi.Mr, fd: c_int };
+
+pub const Bulk = struct {
+    gpa: std.mem.Allocator,
+    d: *const gpu.Driver,
+    settings: Settings,
+    verbs: nic.Verbs,
+    n: nic.Nic,
+    control_tx: Pinned,
+    control_rx: Pinned,
+    core: protocol.Core,
+    hsa: ?Hsa = null,
+    reg_dmabuf: ?DmabufMr = null,
+    regions: [128]Region = undefined,
+    region_count: usize = 0,
+    tx: ?Pinned = null,
+    rx: ?Pinned = null,
+    tx_mr: ?*abi.Mr = null,
+    rx_mr: ?*abi.Mr = null,
+    producer: gpu.Event,
+    uploaded: gpu.Event,
+    ready: [protocol.max_chunks]gpu.Event,
+    copy: gpu.Stream,
+    upload_pending: bool = false,
+    begun: ?Begun = null,
+    sequence: u64 = 0,
+    closed: bool = false,
+    gpu_wait_ns: u64,
+    trace: ?*Trace = null,
+    gathers: u64 = 0,
+    bytes: u64 = 0,
+    copied_bytes: u64 = 0,
+    registrations: u64 = 0,
+    const Begun = struct { stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
+
+    pub fn open(gpa: std.mem.Allocator, d: *const gpu.Driver, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
+        const b = try gpa.create(Bulk);
+        errdefer gpa.destroy(b);
+        var verbs = try nic.Verbs.open(null);
+        errdefer verbs.close();
+        var tx = try Pinned.init(d, protocol.control_bytes);
+        errdefer tx.deinit();
+        var rx = try Pinned.init(d, protocol.receive_depth * protocol.control_bytes);
+        errdefer rx.deinit();
+        var n = try nic.Nic.openBulk(&verbs, device, gid, tx.host.bytes, rx.host.bytes, protocol.control_bytes);
+        errdefer n.close();
+        var copy = try gpu.Stream.init(d, true);
+        errdefer copy.deinit();
+        var event_handle: gpu.abi.Event = null;
+        // The installed HIP header defines bit31 as a system-scope release on event record.
+        try d.check(d.api.hipEventCreateWithFlags(&event_handle, gpu.abi.event_disable_timing | @as(c_uint, 0x80000000)), "hipEventCreateWithFlags(system release)");
+        var producer: gpu.Event = .{ .d = d, .handle = event_handle };
+        errdefer producer.deinit();
+        var uploaded = try gpu.Event.init(d, false);
+        errdefer uploaded.deinit();
+        var ready: [protocol.max_chunks]gpu.Event = undefined;
+        var made: usize = 0;
+        errdefer for (ready[0..made]) |*e| e.deinit();
+        for (&ready) |*e| {
+            e.* = try gpu.Event.init(d, false);
+            made += 1;
+        }
+        var hsa: ?Hsa = null;
+        errdefer if (hsa) |*h| h.lib.close();
+        const reg_dmabuf = if (settings.mode == .rdma_dmabuf) blk: {
+            hsa = try Hsa.open();
+            break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
+        } else null;
+        b.* = .{ .gpa = gpa, .d = d, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
+        const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
+        try b.n.connect(peer);
+        try nic.startBarrier(fan);
+        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d}", .{ @tagName(settings.mode), settings.chunk, settings.window, rank });
+        return b;
+    }
+
+    pub fn registerDevice(b: *Bulk, address: u64, bytes: usize) !void {
+        if (b.settings.mode != .rdma_dmabuf or b.closed or bytes == 0 or b.region_count == b.regions.len) return error.BadSetting;
+        for (b.regions[0..b.region_count]) |r| if (r.base == address and r.bytes == bytes) return;
+        var fd: c_int = -1;
+        var off: u64 = 0;
+        const h = &b.hsa.?;
+        if (h.export_buf(@ptrFromInt(address), bytes, &fd, &off) != 0) return error.NoDmabuf;
+        errdefer _ = h.close_buf(fd);
+        const mr = b.reg_dmabuf.?(b.n.pd, off, bytes, address, fd, abi.access_local_write | abi.access_remote_write) orelse return error.VerbsFailed;
+        b.regions[b.region_count] = .{ .base = address, .bytes = bytes, .fd = fd, .mr = mr };
+        b.region_count += 1;
+        b.registrations += 1;
+    }
+
+    fn region(b: *Bulk, address: u64, bytes: usize) !Region {
+        for (b.regions[0..b.region_count]) |r| {
+            if (address >= r.base and address - r.base <= r.bytes and bytes <= r.bytes - (address - r.base)) return r;
+        }
+        std.log.err("bulk_rdma unregistered communication span address={x} bytes={d}", .{ address, bytes });
+        return error.UnregisteredCommunicationBuffer;
+    }
+
+    fn wait(b: *Bulk, event: gpu.Event) !void {
+        const start = clock();
+        while (!try event.done()) {
+            if (b.core.stop.load(.acquire)) return error.Aborted;
+            if (clock() -| start > b.gpu_wait_ns) return error.Timeout;
+            if (protocol.peerGone(b.core.peer_fd)) return error.PeerLost;
+            std.atomic.spinLoopHint();
+        }
+    }
+
+    fn ensure(b: *Bulk, bytes: usize) !void {
+        if (b.tx) |p| if (p.host.bytes.len >= bytes) return;
+        if (b.upload_pending) {
+            try b.wait(b.uploaded);
+            b.upload_pending = false;
+        }
+        try b.copy.synchronizeFor(b.gpu_wait_ns);
+        if (b.tx_mr) |mr| {
+            _ = b.n.api.ibv_dereg_mr(mr);
+            b.tx_mr = null;
+        }
+        if (b.rx_mr) |mr| {
+            _ = b.n.api.ibv_dereg_mr(mr);
+            b.rx_mr = null;
+        }
+        if (b.tx) |*p| {
+            p.deinit();
+            b.tx = null;
+        }
+        if (b.rx) |*p| {
+            p.deinit();
+            b.rx = null;
+        }
+        b.tx = try Pinned.init(b.d, bytes);
+        b.rx = try Pinned.init(b.d, bytes);
+        b.tx_mr = b.n.api.ibv_reg_mr(b.n.pd, b.tx.?.host.bytes.ptr, b.tx.?.host.bytes.len, abi.access_local_write) orelse return error.VerbsFailed;
+        b.rx_mr = b.n.api.ibv_reg_mr(b.n.pd, b.rx.?.host.bytes.ptr, b.rx.?.host.bytes.len, abi.access_local_write | abi.access_remote_write) orelse return error.VerbsFailed;
+        b.registrations += 2;
+    }
+
+    pub fn begin(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !void {
+        if (b.closed or b.begun != null or bytes == 0) return error.BadSetting;
+        const ch = protocol.chunksFor(bytes, b.settings.chunk);
+        if (b.settings.mode == .rdma_dma) {
+            try b.ensure(bytes);
+            try b.producer.record(stream);
+            try b.copy.wait(b.producer);
+            for (0..ch.n) |k| {
+                const off = k * ch.chunk;
+                const len = @min(ch.chunk, bytes - off);
+                try b.d.check(b.d.api.hipMemcpyDtoHAsync(b.tx.?.host.bytes.ptr + off, gpu.abi.ptr(send + off), len, b.copy.handle), "bulk hipMemcpyDtoHAsync");
+                try b.ready[k].record(b.copy);
+            }
+            const own = recv + @as(u64, b.core.rank) * bytes;
+            if (own != send) try gpu.copyD2DAsync(b.d, b.copy.handle, own, send, bytes);
+        } else {
+            _ = try b.region(send, bytes);
+            _ = try b.region(recv + @as(u64, 1 - b.core.rank) * bytes, bytes);
+            const own = recv + @as(u64, b.core.rank) * bytes;
+            if (own != send) try gpu.copyD2DAsync(b.d, stream.handle, own, send, bytes);
+            try b.producer.record(stream);
+        }
+        b.begun = .{ .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
+    }
+
+    pub fn end(b: *Bulk, stream: gpu.Stream) !void {
+        const p = b.begun orelse return error.BadSetting;
+        b.begun = null;
+        if (stream.handle != p.stream.handle or b.closed) return error.BadSetting;
+        if (b.upload_pending) {
+            try b.wait(b.uploaded);
+            b.upload_pending = false;
+        }
+        const direct = b.settings.mode == .rdma_dmabuf;
+        if (direct) try b.wait(b.producer);
+        const tx = if (direct) p.send else @intFromPtr(b.tx.?.host.bytes.ptr);
+        const tx_key = if (direct) (try b.region(p.send, p.bytes)).mr.lkey else b.tx_mr.?.lkey;
+        const dst = p.recv + @as(u64, 1 - b.core.rank) * p.bytes;
+        const rx = if (direct) dst else @intFromPtr(b.rx.?.host.bytes.ptr);
+        const rx_key = if (direct) (try b.region(dst, p.bytes)).mr.rkey else b.rx_mr.?.rkey;
+        b.sequence += 1;
+        try b.core.begin(b.sequence, p.site, p.bytes, p.chunk, rx, rx_key);
+        var ready: usize = if (direct) p.chunks else 0;
+        var uploaded: u64 = 0;
+        var last_ready = clock();
+        while (!b.core.done()) {
+            if (!direct) while (ready < p.chunks and try b.ready[ready].done()) {
+                ready += 1;
+                last_ready = clock();
+            };
+            try b.core.progress(ready, tx, tx_key);
+            if (!direct) {
+                for (0..p.chunks) |k| {
+                    const bit = @as(u64, 1) << @as(u6, @intCast(k));
+                    if (b.core.received & bit != 0 and uploaded & bit == 0) {
+                        const off = k * p.chunk;
+                        const len = @min(p.chunk, p.bytes - off);
+                        try gpu.uploadPinned(b.d, b.copy, dst + off, b.rx.?.host.bytes[off..][0..len]);
+                        uploaded |= bit;
+                    }
+                }
+                if (ready < p.chunks and clock() -| last_ready > b.gpu_wait_ns) return error.Timeout;
+            }
+            std.atomic.spinLoopHint();
+        }
+        if (!direct) {
+            try b.uploaded.record(b.copy);
+            b.upload_pending = true;
+            try stream.wait(b.uploaded);
+            b.copied_bytes += 2 * p.bytes;
+        }
+        b.gathers += 1;
+        b.bytes += p.bytes;
+    }
+
+    pub fn abort(b: *Bulk) void {
+        b.core.stop.store(true, .release);
+    }
+
+    /// Called before the first communication allocation is freed, including initialization failure.
+    pub fn quiesce(b: *Bulk) void {
+        if (b.closed) return;
+        b.abort();
+        b.n.stopQp();
+        for (b.regions[0..b.region_count]) |r| {
+            _ = b.n.api.ibv_dereg_mr(r.mr);
+            _ = b.hsa.?.close_buf(r.fd);
+        }
+        b.region_count = 0;
+        if (b.tx_mr) |mr| {
+            _ = b.n.api.ibv_dereg_mr(mr);
+            b.tx_mr = null;
+        }
+        if (b.rx_mr) |mr| {
+            _ = b.n.api.ibv_dereg_mr(mr);
+            b.rx_mr = null;
+        }
+        b.n.close();
+        b.closed = true;
+    }
+
+    pub fn close(b: *Bulk) void {
+        b.quiesce();
+        const idle = if (b.copy.synchronizeFor(2 * std.time.ns_per_s)) |_| true else |_| false;
+        if (idle) {
+            if (b.tx) |*p| p.deinit();
+            if (b.rx) |*p| p.deinit();
+        } // never free a pinned region still referenced by a GPU DMA
+        b.producer.deinit();
+        b.uploaded.deinit();
+        for (&b.ready) |*e| e.deinit();
+        b.copy.deinit();
+        b.control_tx.deinit();
+        b.control_rx.deinit();
+        if (b.hsa) |*h| h.lib.close();
+        b.verbs.close();
+        std.log.info("bulk_rdma_totals rank={d} mode={s} gathers={d} payload_bytes={d} copied_bytes={d} registrations={d}", .{ b.core.rank, @tagName(b.settings.mode), b.gathers, b.bytes, b.copied_bytes, b.registrations });
+        const gpa = b.gpa;
+        gpa.destroy(b);
+    }
+};
+
+test {
+    _ = @import("rdma_bulk_core.zig");
+    _ = @import("rdma_bulk_test.zig");
+}

@@ -6,6 +6,7 @@ const Fan = @import("fan.zig").Fan;
 const tcp_coll = @import("tcp_coll.zig");
 const tcp_proxy = @import("tcp_proxy.zig");
 const Trace = @import("prefill_trace.zig").Trace;
+const bulk_mod = @import("rdma_bulk.zig");
 const Traffic = @import("rdma_traffic.zig").Traffic;
 pub const nic = @import("rdma_nic.zig");
 pub const Core = @import("rdma_core.zig").Core;
@@ -51,10 +52,24 @@ pub const RdmaProxy = struct {
     traffic: ?Traffic = null,
     trace: ?*Trace = null,
     trace_rdma_seq: u64 = 0,
+    bulk: ?*bulk_mod.Bulk = null,
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
-    const Begun = struct { host: bool, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
-    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts };
+    const Begun = struct { host: bool, bulk: bool = false, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
+    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices };
+
+    fn directBuffers(ptr: *anyopaque) bool {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        return if (t.bulk) |b| b.settings.mode == .rdma_dmabuf else false;
+    }
+    fn registerDevice(ptr: *anyopaque, address: u64, bytes: usize) !void {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        try (t.bulk orelse return error.Unsupported).registerDevice(address, bytes);
+    }
+    fn releaseDevices(ptr: *anyopaque) void {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.bulk) |b| if (b.settings.mode == .rdma_dmabuf) b.quiesce();
+    }
 
     fn counts(ptr: *anyopaque) coll.Coll.Counts {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
@@ -88,6 +103,7 @@ pub const RdmaProxy = struct {
         _ = t.failed.cmpxchgStrong(0, code, .acq_rel, .acquire);
         tcp_proxy.raiseAbort(t.shared);
         t.nic.toErr();
+        if (t.bulk) |b| b.abort();
         t.host.w.abort();
     }
 
@@ -149,6 +165,16 @@ pub const RdmaProxy = struct {
                 t.poison(5);
                 return error.CollectiveFailed;
             }
+            if (t.bulk) |b| {
+                b.begin(stream, site_word, send, recv, bytes, trace_seq) catch |e| {
+                    std.log.err("bulk_rdma begin failed: {s}", .{@errorName(e)});
+                    t.poison(5);
+                    return error.CollectiveFailed;
+                };
+                if (t.traffic) |*traffic| traffic.record(site.phase, .rdma, bytes);
+                t.begun = .{ .host = false, .bulk = true, .recv = recv, .bytes = bytes, .stream = stream, .trace_seq = trace_seq, .trace_site = site_word };
+                return;
+            }
             if (t.trace) |tr| tr.record(.tcp_fallback, trace_seq, site_word, bytes, 0);
             try t.host.coll_().vtable.gather_begin.?(t.host, stream, site, send, recv, bytes);
             if (t.traffic) |*traffic| traffic.record(site.phase, .tcp_fallback, bytes);
@@ -177,6 +203,14 @@ pub const RdmaProxy = struct {
         t.begun = null;
         // RX[s] reuse needs collect(q) ahead of stage(q + nslot - 1) in stream order (COLLECTIVES-DESIGN 3.6)
         if (b.stream.handle != stream.handle) return t.misuse("a gather ended on a different stream from its begin");
+        if (b.bulk) {
+            t.bulk.?.end(stream) catch |e| {
+                std.log.err("bulk_rdma end failed: {s}", .{@errorName(e)});
+                t.poison(5);
+                return error.CollectiveFailed;
+            };
+            return;
+        }
         if (b.host) {
             try t.host.coll_().vtable.gather_end.?(t.host, stream);
             if (t.trace) |tr| tr.record(.consume_queued, b.trace_seq, b.trace_site, b.bytes, 0);
@@ -206,6 +240,7 @@ pub const RdmaProxy = struct {
         @atomicStore(u32, &t.shared.abort, 1, .release); // ends any device wait
         t.nic.toErr(); // posted work flushes; the loop leaves
         if (t.thread) |th| th.join();
+        if (t.bulk) |b| b.close();
         // queued kernels see the abort word and leave the slab alone; the MRs go after they drained and the QP is gone
         _ = t.d.api.hipDeviceSynchronize();
         if (t.traffic) |*traffic| traffic.log(t.rank);
@@ -223,6 +258,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     _ = io;
     const d = ctx.d;
     const stats = try tcp_proxy.envU("TF_COLL_STATS", 0);
+    const bulk_settings = try bulk_mod.Settings.fromEnv();
     if (stats > 1) return error.BadSetting;
     const nslot: u32 = @intCast(try tcp_proxy.envU("TF_COLL_SLOTS", 8));
     if (nslot < 2 or nslot > max_slots) {
@@ -246,8 +282,8 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     var name_buf: [64]u8 = undefined;
     const dev_name = try nic.deviceName(&vb, &name_buf, id.rank);
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
-    var extra_buf: [128]u8 = undefined;
-    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0", .{ gid_index, nslot, slot_kib });
+    var extra_buf: [256]u8 = undefined;
+    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto=1 bulk_chunk={d} bulk_window={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), bulk_settings.chunk, bulk_settings.window });
     const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);
@@ -292,6 +328,12 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     t.peer = try nic.exchangeInfo(fan, t.nic.info(nslot, slot_bytes));
     try t.nic.connect(t.peer);
     try nic.startBarrier(fan);
+    if (bulk_settings.mode != .legacy) {
+        if (se.settings.staging != .dma) return error.BadSetting;
+        t.bulk = try bulk_mod.Bulk.open(gpa, d, bulk_settings, fan, id.rank, se.epoch, dev_name, gid_index, host.w.fds[0], se.settings.gpu_wait_ns, se.settings.opt.progress_ns);
+        t.bulk.?.trace = t.trace;
+    }
+    errdefer if (t.bulk) |b| b.close();
     t.thread = try std.Thread.spawn(.{}, RdmaProxy.proxyLoop, .{t});
     std.log.info("collectives: rdma_proxy on {s} gid={d} (mtu {d}, qp {d} -> peer qp {d}, rkey {x}) with {d} slots of {d} KiB (coherent slab {d} MiB, {d}-byte trailer), proxy thread on CPU {d}, progress deadline {d} ms; larger gathers through tcp_host", .{
         dev_name, gid_index, t.nic.active_mtu, t.nic.qp.qp_num, t.peer.qpn, t.peer.rkey, nslot, slot_bytes >> 10, slab.bytes.len >> 20, nic.trailer_bytes, proxy_cpu, t.progress_ns / std.time.ns_per_ms,

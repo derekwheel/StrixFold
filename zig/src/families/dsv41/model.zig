@@ -487,6 +487,7 @@ pub const Model = struct {
         const rope_c: prompt.Rope = .{ .cos = m.rope_buf.ptr + 2 * tbl, .sin = m.rope_buf.ptr + 3 * tbl };
 
         m.arena = try prompt.Arena.init(d, o.arena_bytes);
+        if (m.coll.directBuffers()) m.arena.communication = &m.coll;
         errdefer m.arena.deinit();
         // world 4 (layer_main's setup): the 2D exchanges' buffers, and with rdma_devices their rings (whose infos go
         // round over NCCL world 4)
@@ -594,6 +595,7 @@ pub const Model = struct {
     pub fn close(m: *Model) void {
         m.joinAhead();
         m.stream.synchronize() catch {};
+        m.coll.releaseDevices(); // QPs/MRs must stop before any device allocation can be freed.
         if (m.img_buf) |*b| b.free();
         if (m.window_l) |*b| b.free();
         if (m.window_g) |*b| b.free();

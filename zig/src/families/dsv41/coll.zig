@@ -117,6 +117,9 @@ pub const Coll = struct {
         check: ?*const fn (ptr: *anyopaque) Error!void = null,
         /// How many gathers this rank's transport has moved so far (diagnostics; null: it does not count).
         counts: ?*const fn (ptr: *anyopaque) Counts = null,
+        direct_buffers: ?*const fn (ptr: *anyopaque) bool = null,
+        register_device: ?*const fn (ptr: *anyopaque, address: u64, bytes: usize) anyerror!void = null,
+        release_devices: ?*const fn (ptr: *anyopaque) void = null,
     };
 
     /// A transport's running totals, equal on both ranks whenever their streams stand at the same point: device-proxy
@@ -188,6 +191,19 @@ pub const Coll = struct {
     pub fn close(c: Coll) void {
         c.vtable.close(c.ptr);
     }
+
+    pub fn directBuffers(c: Coll) bool {
+        return if (c.vtable.direct_buffers) |f| f(c.ptr) else false;
+    }
+
+    pub fn registerDevice(c: Coll, address: u64, bytes: usize) !void {
+        const f = c.vtable.register_device orelse return error.Unsupported;
+        try f(c.ptr, address, bytes);
+    }
+
+    pub fn releaseDevices(c: Coll) void {
+        if (c.vtable.release_devices) |f| f(c.ptr);
+    }
 };
 
 /// TF_DS_COLL_TIME (off by default, rank 0 only): host wall time in each collective call, by kind, pass and rounds.
@@ -244,8 +260,8 @@ pub const Timer = struct {
     fn stop(t: *Timer, stream: gpu.Stream, kind: Kind, t0: u64) Error!void {
         if (t.mode == .sync) try t.drain(stream);
         const s = if (t.in_pass) &t.pass else &t.rounds;
-        s.calls[@intFromEnum(kind)] += 1;
-        s.ns[@intFromEnum(kind)] += nowNs() -| t0 + t.begun_ns;
+        s.calls[@backingInt(kind)] += 1;
+        s.ns[@backingInt(kind)] += nowNs() -| t0 + t.begun_ns;
         t.begun_ns = 0;
     }
 
@@ -266,11 +282,11 @@ pub const Timer = struct {
         const r = t.rounds;
         const per = if (t.round_count == 0) 0 else ms(r.totalNs()) / @as(f64, @floatFromInt(t.round_count));
         return std.fmt.bufPrint(buf, "lanes: step {d} rank {d} coll time ({s}, {s}): pass {d:.3} ms (all_gather {d} {d:.3}, exchange {d} {d:.3}, prompt_gather {d} {d:.3}); rounds {d} {d:.3} ms (all_gather {d} {d:.3}, exchange {d} {d:.3}, prompt_gather {d} {d:.3}), {d:.3} ms a round", .{
-            step,                     rank,       at,          if (t.mode == .sync) "sync" else "call",
-            ms(p.totalNs()),          p.calls[0], ms(p.ns[0]), p.calls[1],
-            ms(p.ns[1]),              p.calls[2], ms(p.ns[2]), t.round_count,
-            ms(r.totalNs()),          r.calls[0], ms(r.ns[0]), r.calls[1],
-            ms(r.ns[1]),              r.calls[2], ms(r.ns[2]), per,
+            step,            rank,       at,          if (t.mode == .sync) "sync" else "call",
+            ms(p.totalNs()), p.calls[0], ms(p.ns[0]), p.calls[1],
+            ms(p.ns[1]),     p.calls[2], ms(p.ns[2]), t.round_count,
+            ms(r.totalNs()), r.calls[0], ms(r.ns[0]), r.calls[1],
+            ms(r.ns[1]),     r.calls[2], ms(r.ns[2]), per,
         }) catch buf[0..0];
     }
 
@@ -331,7 +347,6 @@ test "a collective counts bytes by element type, passes its site, and refuses an
     try std.testing.expectEqual(@as(usize, 40), f.bytes);
     try std.testing.expectEqual(Phase.prompt_moe, f.site.phase);
 }
-
 
 test "TF_DS_COLL_TIME: unset, empty or 0 is off; 1 is call, sync is sync; anything else is refused" {
     try std.testing.expectEqual(@as(?Timer.Mode, null), try Timer.parseMode(null));
