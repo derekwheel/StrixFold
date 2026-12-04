@@ -136,6 +136,7 @@ pub const RdmaProxy = struct {
         const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
         var trace_seq: u64 = 0;
         if (t.trace) |tr| {
+            tr.checkpoint();
             tr.sequence += 1;
             trace_seq = tr.sequence;
             tr.record(.gather_begin, trace_seq, site_word, bytes, 0);

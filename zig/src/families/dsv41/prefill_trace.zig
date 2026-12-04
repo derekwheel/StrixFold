@@ -98,6 +98,11 @@ pub const Trace = struct {
         return if (q == 0 or q > t.map.len) 0 else t.map[@intCast(q - 1)].load(.acquire);
     }
 
+    /// Scheduler-thread safe point; proxy writers only publish in memory.
+    pub fn checkpoint(t: *Trace) void {
+        if (t.next.load(.acquire) - t.consumed.load(.acquire) >= t.slots.len / 4) t.flush();
+    }
+
     fn writeAll(t: *Trace, data: []const u8) void {
         if (t.io_failed or t.fd < 0) return;
         var off: usize = 0;
