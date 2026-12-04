@@ -5,6 +5,7 @@ const coll = @import("coll.zig");
 const Fan = @import("fan.zig").Fan;
 const tcp_coll = @import("tcp_coll.zig");
 const tcp_proxy = @import("tcp_proxy.zig");
+const Traffic = @import("rdma_traffic.zig").Traffic;
 pub const nic = @import("rdma_nic.zig");
 pub const Core = @import("rdma_core.zig").Core;
 
@@ -46,6 +47,7 @@ pub const RdmaProxy = struct {
     /// gathers the proxy has completed (diagnostics)
     exchanged: std.atomic.Value(u64) = .init(0),
     begun: ?Begun = null,
+    traffic: ?Traffic = null,
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
     const Begun = struct { host: bool, recv: u64, bytes: usize, stream: gpu.Stream };
@@ -134,17 +136,19 @@ pub const RdmaProxy = struct {
                 return error.CollectiveFailed;
             }
             try t.host.coll_().vtable.gather_begin.?(t.host, stream, site, send, recv, bytes);
+            if (t.traffic) |*traffic| traffic.record(site.phase, .tcp_fallback, bytes);
             t.begun = .{ .host = true, .recv = recv, .bytes = bytes, .stream = stream };
             return;
         }
         t.begun = .{ .host = false, .recv = recv, .bytes = bytes, .stream = stream };
         if (bytes == 0) return;
-        const site_word = (@as(u32, @intFromEnum(site.phase)) << 16) | site.layer;
+        const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
         const cfg: gpu.Config = .{ .grid = .{ .x = tcp_proxy.TcpProxy.blocks(bytes), .y = 1, .z = 1 }, .block = .{ .x = 256, .y = 1, .z = 1 } };
         t.stage.launch(stream, cfg, .{ .s = t.dev, .send = send, .tx = t.dev + t.tx_off, .own = recv + @as(u64, t.rank) * bytes, .bytes = bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .site = site_word, .deadline = t.deadline_ticks }) catch {
             t.poison(5);
             return error.CollectiveFailed;
         };
+        if (t.traffic) |*traffic| traffic.record(site.phase, .rdma, bytes);
     }
 
     /// The collect kernel (waits for the proxy, then the peer's block into `recv`), or tcp_host's end.
@@ -180,6 +184,7 @@ pub const RdmaProxy = struct {
         if (t.thread) |th| th.join();
         // queued kernels see the abort word and leave the slab alone; the MRs go after they drained and the QP is gone
         _ = t.d.api.hipDeviceSynchronize();
+        if (t.traffic) |*traffic| traffic.log(t.rank);
         t.nic.close();
         t.verbs.close();
         t.slab.free();
@@ -192,6 +197,8 @@ pub const RdmaProxy = struct {
 pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *const gpu.Kit, fan: *const Fan, id: *const coll.Identity) anyerror!coll.Coll {
     _ = io;
     const d = ctx.d;
+    const stats = try tcp_proxy.envU("TF_COLL_STATS", 0);
+    if (stats > 1) return error.BadSetting;
     const nslot: u32 = @intCast(try tcp_proxy.envU("TF_COLL_SLOTS", 8));
     if (nslot < 2 or nslot > max_slots) {
         std.log.err("collectives: TF_COLL_SLOTS={d}: kind=rdma needs 2 to {d} slots (receive-slot reuse is safe only transitively)", .{ nslot, max_slots });
@@ -250,6 +257,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
         .stage = stage,
         .collect = collect,
         .proxy_cpu = proxy_cpu,
+        .traffic = if (stats == 1) .{} else null,
     };
     t.nic = try Nic.open(&t.verbs, dev_name, gid_index, slab.bytes[tx_off..][0 .. nslot * slot_bytes], slab.bytes[rx_off..][0 .. nslot * slot_bytes]);
     errdefer t.nic.close();
@@ -265,4 +273,5 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
 
 test {
     _ = @import("rdma_proxy_test.zig");
+    _ = @import("rdma_traffic.zig");
 }
