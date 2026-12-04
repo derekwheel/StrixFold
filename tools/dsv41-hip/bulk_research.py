@@ -9,8 +9,22 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 from research_window import Window, W
+
+
+def wait_pair(processes, seconds):
+    deadline = time.monotonic() + seconds
+    while True:
+        codes = [proc.poll() for proc in processes]
+        if any(code is not None and code != 0 for code in codes):
+            raise RuntimeError(f'Rank process failure: {codes} (75=GPU lock busy,124=deadline)')
+        if all(code is not None for code in codes):
+            return
+        if time.monotonic() >= deadline:
+            raise TimeoutError('Rank pair deadline')
+        time.sleep(.05)
 
 
 def pair_probe(binary, prefix):
@@ -31,9 +45,7 @@ def pair_probe(binary, prefix):
             proc.stdin.write(script.encode())
             proc.stdin.close()
             processes.append(proc)
-        for proc in processes:
-            if proc.wait(timeout=255):
-                raise RuntimeError(f'Memory gate failed: exit {proc.returncode}; see {prefix}')
+        wait_pair(processes, 255)
     finally:
         for proc in processes:
             if proc.poll() is None:
@@ -52,11 +64,14 @@ def pair_collective(args):
     try:
         for rank in (0, 1):
             output = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').open('x')
+            output.write(json.dumps(dict(kind='launch', rank=rank, mode=args.modes, chunk_mib=args.chunk_mib,
+                                         window=args.window, bundle=args.bundle)) + '\n')
+            output.flush()
             files.append(output)
             device = 'rocep197s0' if rank == 0 else 'rocep195s0'
             root = f'"$HOME/tfp/prefill-optimization/deploy/{args.bundle}/native-hip'
             script = ('source "$HOME/tfp/env.sh"; exec timeout --kill-after=10 120 '
-                      'flock -w 30 /var/tmp/halo-gpu.lock /usr/bin/time -f '
+                      'flock -E 75 -w 30 /var/tmp/halo-gpu.lock /usr/bin/time -f '
                       "'{\"kind\":\"process_resources\",\"user_s\":%U,\"system_s\":%S,\"wall_s\":%e,\"max_rss_kib\":%M}' "
                       'env TF_COLL_KIND=rdma '
                       f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
@@ -69,9 +84,7 @@ def pair_collective(args):
             proc.stdin.write(script.encode())
             proc.stdin.close()
             processes.append(proc)
-        for proc in processes:
-            if proc.wait(timeout=135):
-                raise RuntimeError(f'Collective gate exit {proc.returncode}; see {args.prefix}')
+        wait_pair(processes, 135)
     finally:
         for proc in processes:
             if proc.poll() is None:
