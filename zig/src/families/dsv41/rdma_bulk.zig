@@ -238,6 +238,13 @@ pub const Bulk = struct {
         }
     }
 
+    /// Published by the only progress owner before its release-store of completion/failure.
+    /// Reading success state2 in one-ticket mode is harmless: worker_error remains null.
+    pub fn failure(b: *Bulk) ?anyerror {
+        if (b.settings.progress == .worker and b.worker_state.load(.acquire) == 2) return b.worker_error;
+        return null;
+    }
+
     fn notify(b: *Bulk) void {
         _ = b.notification.fetchAdd(1, .release);
         _ = std.os.linux.futex_3arg(&b.notification.raw, .{ .cmd = .WAKE, .private = true }, std.math.maxInt(u32));
@@ -250,6 +257,7 @@ pub const Bulk = struct {
         return if (index == 0) b.producer else b.producer2.?;
     }
     pub fn submit(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !u64 {
+        if (b.failure()) |e| return e;
         if (b.settings.inflight != 2 or b.closed or bytes == 0 or bytes > std.math.maxInt(usize) / 2 or b.core.stop.load(.acquire)) return error.BadSetting;
         var index: ?usize = null;
         for (&b.tickets, 0..) |*t, i| {
@@ -289,11 +297,12 @@ pub const Bulk = struct {
         if (b.trace) |tr| tr.record(.bulk_end_enter, p.trace_seq, p.site, p.bytes, 0);
         while (true) {
             const stamp = b.notification.load(.acquire);
+            if (b.failure()) |e| return e;
             if (t.state.load(.acquire) == 3) break;
-            if (b.worker_state.load(.acquire) == 2) if (b.worker_error) |e| return e;
             if (b.core.stop.load(.acquire)) return error.Aborted;
             b.parkNotification(stamp);
         }
+        if (b.failure()) |e| return e;
         t.state.store(0, .release);
         b.notify();
         b.end_ns += clock() -| start;
@@ -465,6 +474,7 @@ pub const Bulk = struct {
         b.begun = .{ .tx_key = if (b.settings.mode == .rdma_dmabuf) (try b.region(send, bytes)).mr.lkey else 0, .rx_key = if (b.settings.mode == .rdma_dmabuf) (try b.region(recv + @as(u64, 1 - b.core.rank) * bytes, bytes)).mr.rkey else 0, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
         if (b.trace) |tr| tr.record(if (b.settings.mode == .rdma_dma) .bulk_stage_queued else .bulk_direct, trace_seq, site, bytes, 0);
         if (b.settings.progress == .worker) {
+            if (b.failure()) |e| return e;
             if (b.worker_state.load(.acquire) != 0 or b.core.stop.load(.acquire)) return error.Aborted;
             b.worker_command = b.begun.?;
             b.worker_state.store(1, .release);
@@ -658,4 +668,19 @@ test "two pending bulk gathers require direct worker and reject unsupported sett
 test "oldest-first scheduling is isolated to the two-ticket direct worker" {
     try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .schedule = .oldest_first }).validate();
     try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .schedule = .oldest_first }).validate());
+}
+
+test "background worker failure is published independently of which ticket the caller finishes" {
+    var b: Bulk = undefined;
+    b.settings = .{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2 };
+    b.worker_error = error.Mismatch;
+    b.worker_state = .init(1);
+    try std.testing.expect(b.failure() == null);
+    b.worker_state.store(2, .release);
+    try std.testing.expectEqual(error.Mismatch, b.failure().?);
+    b.worker_error = null; // one-ticket success uses state2 too
+    try std.testing.expect(b.failure() == null);
+    b.settings.progress = .@"inline";
+    b.worker_error = error.Timeout;
+    try std.testing.expect(b.failure() == null);
 }

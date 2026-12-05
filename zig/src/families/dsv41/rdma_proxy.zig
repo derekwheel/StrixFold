@@ -120,6 +120,16 @@ pub const RdmaProxy = struct {
         return .{ .ptr = t, .vtable = &vtable, .rank = t.rank, .world = 2, .capturable = true };
     }
 
+    fn bulkCode(cause: anyerror) u32 {
+        return switch (cause) {
+            error.PeerLost => 1,
+            error.Timeout => 2,
+            error.Mismatch => 3,
+            error.Aborted => 4,
+            else => 5,
+        };
+    }
+
     fn status(t: *RdmaProxy) ?coll.Error {
         const f = t.failed.load(.acquire);
         if (f != 0) return switch (f) {
@@ -129,12 +139,20 @@ pub const RdmaProxy = struct {
             4 => error.Aborted,
             else => error.CollectiveFailed,
         };
+        if (t.bulk) |b| if (b.failure()) |cause| {
+            t.poison(bulkCode(cause));
+            return t.status(); // poison published a nonzero first-error code
+        };
         if (@atomicLoad(u32, &t.shared.abort, .acquire) != 0) return error.Timeout; // a device wait gave up
         return null;
     }
 
     fn poison(t: *RdmaProxy, code: u32) void {
-        _ = t.failed.cmpxchgStrong(0, code, .acq_rel, .acquire);
+        var first = code;
+        if (t.bulk) |b| if (b.failure()) |cause| {
+            first = bulkCode(cause);
+        };
+        _ = t.failed.cmpxchgStrong(0, first, .acq_rel, .acquire);
         tcp_proxy.raiseAbort(t.shared);
         t.nic.toErr();
         if (t.bulk) |b| b.abort();
@@ -142,14 +160,7 @@ pub const RdmaProxy = struct {
     }
 
     fn failBulk(t: *RdmaProxy, cause: anyerror) coll.Error {
-        const code: u32 = switch (cause) {
-            error.PeerLost => 1,
-            error.Timeout => 2,
-            error.Mismatch => 3,
-            error.Aborted => 4,
-            else => 5,
-        };
-        t.poison(code);
+        t.poison(bulkCode(cause));
         // A concurrent abort/proxy failure may have poisoned the collective first.
         // The active operation must report that same first error as every later check/call.
         return t.status() orelse error.CollectiveFailed;
