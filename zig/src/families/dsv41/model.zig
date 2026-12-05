@@ -830,6 +830,16 @@ pub const Model = struct {
 
     /// A stream's prompt is about to fill pool slot `slot`, its compressed rows in its extent from position `base`.
     /// Wait for the next chunk's Engram read-ahead, if one runs (before the prompt it reads changes or goes).
+    fn spawnEngram(m: *Model, comptime function: anytype, args: anytype) !?std.Thread {
+        return std.Thread.spawn(.{}, function, args) catch |err| {
+            if (m.engram_helper) |h| {
+                h.channel.fail();
+                return err;
+            }
+            return null;
+        };
+    }
+
     pub fn joinAhead(m: *Model) void {
         if (m.ahead) |th| m.joinEngram(th);
         m.ahead = null;
@@ -1043,7 +1053,7 @@ pub const Model = struct {
                 eh.ahead_n = n;
                 eh.ahead_ready = .{ false, false };
                 eh.ahead_err = null;
-                ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
+                ahead = try m.spawnEngram(prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) });
             }
         }
         for (0..c.layers) |li| {
@@ -1072,7 +1082,7 @@ pub const Model = struct {
                 const ne = @min(2, c.engram_layers.slice().len);
                 if (j + 1 < ne) {
                     if (!eh.ahead_ready[j + 1])
-                        ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
+                        ahead = try m.spawnEngram(prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 });
                 } else if (m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
                     // the next chunk's rows while this one's layers run
                     const nn = @min(n, m.fill_seq.len - start - n);
@@ -1081,7 +1091,7 @@ pub const Model = struct {
                     eh.ahead_ready = .{ false, false };
                     eh.ahead_err = null;
                     m.ahead_planned = true;
-                    m.ahead = std.Thread.spawn(.{}, prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn }) catch null;
+                    m.ahead = try m.spawnEngram(prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn });
                 }
                 if (pt) |t| try t.mark(m.stream, .engram);
             }
@@ -1132,7 +1142,7 @@ pub const Model = struct {
         const ne = @min(2, c.engram_layers.slice().len);
         if (j + 1 < ne) {
             if (!eh.ahead_ready[j + 1])
-                ahead.* = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
+                ahead.* = try m.spawnEngram(prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 });
         } else if (m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
             const nn = @min(n, m.fill_seq.len - start - n);
             eh.ahead_start = start + n;
@@ -1140,7 +1150,7 @@ pub const Model = struct {
             eh.ahead_ready = .{ false, false };
             eh.ahead_err = null;
             m.ahead_planned = true;
-            m.ahead = std.Thread.spawn(.{}, prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn }) catch null;
+            m.ahead = try m.spawnEngram(prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn });
         }
     }
 
@@ -1180,7 +1190,7 @@ pub const Model = struct {
                 eh.ahead_n = n;
                 eh.ahead_ready = .{ false, false };
                 eh.ahead_err = null;
-                ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
+                ahead = try m.spawnEngram(prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) });
             }
         }
         // the one begun gather: the half queued last's

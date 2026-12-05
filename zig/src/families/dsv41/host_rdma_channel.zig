@@ -18,7 +18,7 @@ const Hello = extern struct {
     nonce: [16]u8,
 };
 
-pub const Channel = if (@import("gpu").features.verbs_rdma) struct {
+pub const Channel = if (@import("gpu").backend == .hip and @import("gpu").features.verbs_rdma) struct {
     gpa: std.mem.Allocator,
     fan: Fan,
     verbs: nic_mod.Verbs,
