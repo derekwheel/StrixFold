@@ -199,3 +199,58 @@ pub const Queue = struct {
         try q.health.checkPeer(now);
     }
 };
+
+test "queue rejects duplicate stale out-of-window and wrong-version READY" {
+    var health: p.Core = .{ .nic = undefined, .control_tx = &.{}, .control_rx = &.{}, .epoch = @splat(3), .rank = 0 };
+    var q: Queue = .{ .health = &health, .last_seq = 9 };
+    q.slots[0] = .{ .active = true, .local = .{ .epoch = health.epoch, .seq = 9, .bytes = 4097, .chunk = 4096, .address = 4096, .site = 41, .rank = 0, .rkey = 1, .chunks = 2, .reserved = version } };
+    var peer = q.slots[0].local;
+    peer.rank = 1;
+    try q.acceptReady(peer);
+    try std.testing.expectError(error.Mismatch, q.acceptReady(peer));
+    peer.seq = 8;
+    try std.testing.expectError(error.Mismatch, q.acceptReady(peer));
+    peer.seq = 12;
+    try std.testing.expectError(error.Mismatch, q.acceptReady(peer));
+    peer.seq = 10;
+    peer.reserved[0] = 1;
+    try std.testing.expectError(error.Mismatch, q.acceptReady(peer));
+    peer.reserved = version;
+    peer.epoch[0] ^= 1;
+    try std.testing.expectError(error.Mismatch, q.acceptReady(peer));
+    peer.epoch = health.epoch;
+    try q.acceptReady(peer);
+    try std.testing.expectError(error.Mismatch, q.acceptReady(peer));
+    peer.seq = 11;
+    try q.acceptReady(peer);
+    try std.testing.expect(q.future[0] != null and q.future[1] != null);
+}
+
+test "queue watermark retires only preceding unsignaled writes and preserves per-ticket ownership" {
+    var q: Queue = .{ .health = undefined, .serial = 3, .outstanding = 3 };
+    q.slots[0].active = true;
+    q.slots[1].active = true;
+    q.ledger[1] = .{ .serial = 1, .slot = 0, .part = 0 };
+    q.ledger[2] = .{ .serial = 2, .slot = 1, .part = 0 };
+    q.ledger[3] = .{ .serial = 3, .slot = 0, .part = 1, .signaled = true };
+    try q.retire(3);
+    try std.testing.expectEqual(@as(u64, 3), q.retired);
+    try std.testing.expectEqual(@as(usize, 0), q.outstanding);
+    try std.testing.expectEqual(@as(u64, 3), q.slots[0].sent);
+    try std.testing.expectEqual(@as(u64, 1), q.slots[1].sent);
+    try std.testing.expectError(error.Mismatch, q.retire(3));
+    q.slots[0].active = false;
+    q.serial = 4;
+    q.outstanding = 1;
+    q.ledger[4] = .{ .serial = 4, .slot = 0, .part = 2, .signaled = true };
+    try std.testing.expectError(error.Mismatch, q.retire(4));
+    q.retired = 0;
+    q.serial = 2;
+    q.outstanding = 2;
+    q.slots[0].active = true;
+    q.slots[0].sent = 0;
+    q.ledger[1].signaled = true;
+    q.ledger[2].signaled = true;
+    try std.testing.expectError(error.Mismatch, q.retire(2));
+    try std.testing.expectEqual(@as(u64, 0), q.retired);
+}

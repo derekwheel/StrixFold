@@ -23,7 +23,7 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--bundle',required=True);p.add_argument('--a',choices=PRESETS,default='legacy');p.add_argument('--b',choices=PRESETS,default='direct_worker');p.add_argument('--order',choices=('AB','BA'),required=True);p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);p.add_argument('--signal-every',type=int,choices=(1,4,8),default=1);p.add_argument('--sizes',default='32768,65536');a=p.parse_args()
  if not re.fullmatch('[A-Za-z0-9_-]+',a.bundle):raise ValueError('Literal bundle name only')
  sizes=[int(x)for x in a.sizes.split(',')]
- if any(x not in(32768,65536,93335,131072,262144)for x in sizes):raise ValueError('Unsupported sizes')
+ if any(x not in(32768,65536)for x in sizes):raise ValueError('Unsupported sizes')
  if sum(sizes)*4/1400*2>620:raise ValueError('Split larger benchmarks across guarded windows')
  stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='overlap-'+stamp+'-'+a.order.lower()
  identity=json.loads((W/'deploy'/a.bundle/'DEPLOY.json').read_text())
