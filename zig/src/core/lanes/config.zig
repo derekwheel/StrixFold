@@ -16,6 +16,7 @@ pub const Model = struct {
     first_copy_rows: u32 = 0, // a lone stream's first copy window (0: the exact width)
     gpu_tokens: bool = false, // one-token rounds may run a step ahead (pipelined)
     mtp: bool = false, // a draft head is loaded
+    defer_initial_draft: bool = false, // backend retains each stream's prompt taps until its next round
     speculate: bool = false, // the head can draft from a verify's rows
     speculate_early: bool = true, // draft every row's first draft behind the verify
     draft_prior: []const f64 = &.{}, // the head's acceptance by depth until a stream has its own
@@ -40,6 +41,7 @@ pub const Config = struct {
     first_copy: u32,
     base_width: u32,
     family_mtp: bool,
+    defer_initial_draft: bool = false,
     speculate_early: bool,
     pipelined: bool,
     plain_guard: bool,
@@ -105,6 +107,7 @@ pub const Config = struct {
             .first_copy = first_copy,
             .base_width = @min(width, first_copy + 1),
             .family_mtp = m.mtp and width >= 2 and m.speculate,
+            .defer_initial_draft = m.defer_initial_draft,
             .speculate_early = m.speculate_early,
             .pipelined = m.gpu_tokens,
             .plain_guard = m.plain_guard,

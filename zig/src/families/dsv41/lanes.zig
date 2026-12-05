@@ -843,6 +843,7 @@ pub const Lanes = struct {
             .exact_width = window_rows,
             .gpu_tokens = false,
             .mtp = drafting,
+            .defer_initial_draft = if (std.c.getenv("TF_DS_DEFER_INITIAL_DRAFT")) |v| std.mem.eql(u8, std.mem.span(v), "1") else false,
             .speculate = drafting,
             .speculate_early = false,
             .drafts = if (self.m.dr) |dr| @intCast(dr.n) else 1,

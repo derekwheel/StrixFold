@@ -201,6 +201,7 @@ pub const Stream = struct {
     reuse_failed: bool = false, // the backend's restore of `reuse` failed: it prefilled from 0
     context: std.ArrayList(u32) = .empty,
     pending: ?u32 = null,
+    initial_draft: ?u32 = null, // frozen admission depth; first token delivered before this optional head pass
     force: std.ArrayList(u32) = .empty,
     cache_len: u64 = 0,
     finished: bool = false,
