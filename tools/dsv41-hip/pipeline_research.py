@@ -16,7 +16,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--sweep-base',help='Immutable baseline bundle for full in-place transport sweep before build');p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--schedule',choices=('round_robin','oldest_first'),default='round_robin');p.add_argument('--inflight',type=int,choices=(1,2),default=1);p.add_argument('--signal-every',type=int,choices=(1,4,8),default=1);p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--sweep-base',help='Immutable baseline bundle for full in-place transport sweep before build');p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--inline-reference',action='store_true',help='Before worker control, measure same-build inline direct baseline');p.add_argument('--schedule',choices=('round_robin','oldest_first'),default='round_robin');p.add_argument('--inflight',type=int,choices=(1,2),default=1);p.add_argument('--signal-every',type=int,choices=(1,4,8),default=1);p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
  sizes=[int(n)for n in a.numeric_sizes.split(',')]if a.numeric_sizes else[a.size]
  if not sizes or any(n not in(32768,65536,131072)for n in sizes) or len(set(sizes))!=len(sizes):raise ValueError('Invalid numeric sizes')
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
@@ -25,6 +25,7 @@ def main():
  commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
  if subprocess.check_output(['git','status','--porcelain'],cwd=source,text=True).strip():raise RuntimeError('Commit source before research runs')
  dest=W/'deploy'/a.label
+ if a.inline_reference and(a.phase!='control'or a.bulk_mode!='rdma_dmabuf'or a.bulk_progress!='worker'or a.inflight!=1):raise ValueError('Inline reference requires direct single-worker control')
  if a.sweep_base and (a.phase!='build' or not re.fullmatch(r'[A-Za-z0-9_-]+',a.sweep_base)):raise ValueError('Sweep base requires build and a literal bundle')
  if a.phase=='build'and dest.exists():raise RuntimeError('Preserve existing immutable bundle; choose another label')
  if a.phase!='build':assert dest.is_dir(),'Build immutable bundle first'
@@ -68,11 +69,23 @@ def main():
   config=W/'config'/(rid+'.conf');config.write_text(base)
   window.run(['scp','-q',str(config),'node0:tfp/prefill-optimization/config/'],'config-copy',30,W)
   if window.remaining()<180:raise TimeoutError('Build complete; not enough budget to load private model safely')
-  window.start(config,rid);window.sample(rid)
+  window.sample(rid)
+  extra_paths=[]
+  if a.inline_reference:
+   ref_run=rid+'-inline-reference';ref_config=W/'config'/(ref_run+'.conf')
+   ref_config.write_text(base.replace('TF_COLL_BULK_PROGRESS=worker','TF_COLL_BULK_PROGRESS=inline'))
+   window.run(['scp','-q',str(ref_config),'node0:tfp/prefill-optimization/config/'],'inline-config-copy',30,W)
+   window.start(ref_config,ref_run)
+   ref_out=W/'results'/(rid+'-inline-reference.jsonl');extra_paths.append(ref_out)
+   window.run([sys.executable,str(W/'scripts/prefill_bench.py'),'--url','http://192.168.100.79:8181','--inputs',str(W/'benchmarks/inputs'),'--sizes',','.join(map(str,sizes)),'--reps','4','--max-tokens','64','--label',a.label+'-inline-reference','--output',str(ref_out)],'inline-reference-measure',360,W,minimum=450)
+   window.stop(ref_config,ref_run)
+   window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{ref_run}/rank0.log',str(W/'profiles'/(ref_run+'-rank0.log'))],'inline-rank0-log',30,W)
+   (W/'profiles'/(ref_run+'-rank1.log')).write_bytes((W/'runs'/ref_run/'rank1.log').read_bytes())
+  window.start(config,rid)
   clock=calibrate();(W/'profiles'/(rid+'-clock.json')).write_text(json.dumps(clock,indent=2))
   tests=[('numeric'+(str(n)if a.numeric_sizes else''),n,W/'benchmarks/inputs',64)for n in sizes]
   if a.phase=='timeline' and not a.numeric_only:tests.append(('broad',93335,W/'benchmarks/spark-method',1))
-  result_paths=[]
+  result_paths=list(extra_paths)
   for case,n,inputs,budget in tests:
    out=W/'results'/(rid+'-'+case+'.jsonl');result_paths.append(out)
    command=[sys.executable,str(W/'scripts/prefill_bench.py'),'--url','http://192.168.100.79:8181','--inputs',str(inputs),'--sizes',str(n),'--reps',str(3 if a.phase in('control','reference')else 1),'--max-tokens',str(budget),'--label',a.label+'-'+a.phase+'-'+case,'--output',str(out)]
@@ -100,8 +113,9 @@ def main():
     if not list((W/'profiles'/rid/f'rank{rank}').rglob('*kernel_trace.csv')):raise RuntimeError(f'Missing finalized rank{rank} GPU trace')
   if trace:window.run(['scp','-q',f'node0:tfp/prefill-optimization/profiles/{rid}-rank0.bin',str(W/'profiles'/(rid+'-rank0.bin'))],'host-trace-copy',30,W)
   for out in result_paths:
+   is_inline=out.name.endswith('-inline-reference.jsonl')
    rows=[json.loads(l)for l in out.read_text().splitlines()]
-   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile;r['bulk_mode']=a.bulk_mode;r['bulk_progress']=a.bulk_progress if a.bulk_mode=='rdma_dmabuf'else'inline';r['inflight']=a.inflight if a.bulk_mode=='rdma_dmabuf'else 1;r['schedule']=a.schedule if a.bulk_mode=='rdma_dmabuf'and a.inflight==2 else'round_robin';r['signal_every']=a.signal_every if a.bulk_mode!='legacy'else 1
+   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile;r['bulk_mode']=a.bulk_mode;r['bulk_progress']='inline'if is_inline else a.bulk_progress if a.bulk_mode=='rdma_dmabuf'else'inline';r['warmup']=is_inline and r['repetition']==0;r['inflight']=a.inflight if a.bulk_mode=='rdma_dmabuf'else 1;r['schedule']=a.schedule if a.bulk_mode=='rdma_dmabuf'and a.inflight==2 else'round_robin';r['signal_every']=a.signal_every if a.bulk_mode!='legacy'else 1
    out.write_text(''.join(json.dumps(r)+'\n'for r in rows))
  print(json.dumps({'run':rid,'phase':a.phase,'bundle':a.label,'results':[str(x)for x in result_paths]}),flush=True)
 
