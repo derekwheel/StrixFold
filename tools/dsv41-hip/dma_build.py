@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Build frozen source on Andromeda while offline; copy immutable artifacts to Vivian."""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from dma_research import SOURCE, identity
+from research_window import Window, W
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--label', required=True)
+    a = p.parse_args()
+    if not re.fullmatch(r'[a-zA-Z0-9_-]+', a.label):
+        raise ValueError('Literal label required')
+    dest = W/'deploy'/a.label
+    if dest.exists():
+        raise FileExistsError('Do not overwrite immutable artifacts: ' + str(dest))
+    commit = identity()
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    rid = 'dma-build-' + stamp + '-' + a.label
+    with Window(rid) as window:
+        env = os.environ.copy()
+        env.update(TF_RDMA_TEST_DEVICE='rocep195s0', TF_RDMA_GID_INDEX='3')
+        command = ['bash', '-c', 'source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip dsv41-hip-coll-build -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
+        window.run(command, 'compile-and-test', 780, cwd=SOURCE, env=env, minimum=300)
+        if identity() != commit:
+            raise RuntimeError('Source changed during compilation')
+        dest.mkdir()
+        shutil.copytree(SOURCE/'tools', dest/'tools')
+        shutil.copytree(SOURCE/'zig-out/native-hip', dest/'native-hip')
+        if identity() != commit:
+            raise RuntimeError('Source changed during bundle creation')
+        record = dict(schema='tf-port-deploy/1', commit=commit, bin_commit=commit, clean=True,
+                      tree=subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], cwd=SOURCE, text=True).strip(),
+                      purpose='isolated DMA-on critical-path candidate ' + a.label)
+        (dest/'DEPLOY.json').write_text(json.dumps(record, indent=2))
+        files = {str(path.relative_to(dest)): hashlib.sha256(path.read_bytes()).hexdigest()
+                 for path in (dest/'native-hip').rglob('*') if path.is_file()}
+        (dest/'NATIVE-SHA256.json').write_text(json.dumps(files, indent=2))
+        window.run(['scp', '-qr', str(dest), 'node0:tfp/prefill-optimization/deploy/'], 'bundle-copy', 75, minimum=90)
+        check = ('import hashlib,json;from pathlib import Path;p=Path.home()/"tfp/prefill-optimization/deploy"/'
+                 + repr(a.label) + ';d=json.loads((p/"NATIVE-SHA256.json").read_text());'
+                 'assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in d.items());'
+                 'print("Verified",len(d),"immutable native files")')
+        window.run(['ssh', '-o', 'BatchMode=yes', 'node0', 'python3 -c ' + __import__('shlex').quote(check)],
+                   'remote-native-verify', 45)
+    print(json.dumps(dict(bundle=a.label, commit=commit, restored=True)), flush=True)
+
+
+if __name__ == '__main__':
+    main()
