@@ -64,7 +64,7 @@ def main():
     if n in hashes and hashes[n]!=value:raise AssertionError('Generated tokens changed')
     hashes[n]=value
     if row['cached_tokens']!=0:raise AssertionError('Cached prompt')
-    row.update(warmup=row['repetition']==0,preset=preset,source_commit=identity['commit'],resource_run=rid,bundle=a.bundle,config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),bulk_progress=progress,inflight=inflight,schedule=a.schedule if inflight==2 else "round_robin",signal_every=a.signal_every,chunk_mib=a.chunk_mib,window=a.window,diagnostic=False)
+    row.update(warmup=row['repetition']==0,preset=preset,source_commit=identity['commit'],resource_run=rid,bundle=a.bundle,config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),bulk_progress=progress,inflight=inflight,schedule=a.schedule if inflight==2 else "round_robin",signal_every=a.signal_every if mode!="legacy"else 1,chunk_mib=a.chunk_mib,window=a.window,diagnostic=False)
    out.write_text(''.join(json.dumps(row)+'\n'for row in rows))
    blocks.append(dict(preset=preset,run=run,results=str(out),full_logits=full))
   (W/'results'/(rid+'-identity.json')).write_text(json.dumps(dict(bundle=identity,order=a.order,a=a.a,b=a.b,blocks=blocks),indent=2))

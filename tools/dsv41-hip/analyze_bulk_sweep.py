@@ -37,6 +37,10 @@ def summarize(runs):
                 if not rows or any(r['rank'] != rank or r['inplace'] != measurement['inplace'] or
                                    r['runtime_commit'] != identity['bundle']['commit'] for r in rows):
                     raise ValueError('Sample identity mismatch')
+                for row in rows:
+                    for key in ('mode','chunk_mib','window','inflight','signal_every','schedule'):
+                        if key in measurement and row.get(key)!=measurement[key]:raise ValueError('Changed sample settings: '+key)
+                    if 'progress'in measurement and row.get('bulk_progress')!=measurement['progress']:raise ValueError('Changed progress mode')
                 by = {}
                 for r in rows:
                     if r['warmup']:
