@@ -11,7 +11,6 @@ pub const Schedule = enum { round_robin, oldest_first };
 
 pub const Slot = struct {
     active: bool = false,
-    tx_ready: bool = true,
     local: p.Ready = undefined,
     peer: ?p.Ready = null,
     tx: u64 = 0,
@@ -163,7 +162,7 @@ pub const Queue = struct {
         if (q.health.stop.load(.acquire)) return error.Aborted;
         try q.poll();
         var available: usize = 0;
-        for (q.slots) |s| if (s.active and s.tx_ready and s.peer != null) {
+        for (q.slots) |s| if (s.active and s.peer != null) {
             available += s.local.chunks - s.next;
         };
         const count = @min(available, q.health.window - q.outstanding);
@@ -173,7 +172,7 @@ pub const Queue = struct {
             for (0..2) |offset| {
                 const index = (q.cursor + offset) % 2;
                 const s = &q.slots[index];
-                if (!s.active or !s.tx_ready or s.peer == null or s.next == s.local.chunks) continue;
+                if (!s.active or s.peer == null or s.next == s.local.chunks) continue;
                 if (selected == null or (q.schedule == .oldest_first and s.local.seq < q.slots[selected.?].local.seq)) selected = index;
             }
             const index = selected orelse return error.Mismatch;
@@ -199,7 +198,7 @@ pub const Queue = struct {
         for (q.slots) |s| if (s.active and !s.done()) {
             if (s.peer == null) {
                 if (now -| s.started > q.health.arrival_ns) return error.Timeout;
-            } else if (now -| s.last_progress > (if (s.tx_ready) q.health.progress_ns else q.health.arrival_ns)) return error.Timeout;
+            } else if (now -| s.last_progress > q.health.progress_ns) return error.Timeout;
         };
         try q.health.checkPeer(now);
     }

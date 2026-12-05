@@ -64,8 +64,6 @@ pub const Bulk = struct {
     rx_mr: ?*abi.Mr = null,
     producer: gpu.Event,
     producer2: ?gpu.Event = null,
-    receive_reuse: [2]?gpu.Event = .{ null, null },
-    prepared: ?struct { index: usize, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize } = null,
     uploaded: gpu.Event,
     ready: [protocol.max_chunks]gpu.Event,
     copy: gpu.Stream,
@@ -98,7 +96,7 @@ pub const Bulk = struct {
     ticket_next: u64 = 0,
     compat_ticket: ?u64 = null,
     const Ticket = struct { state: std.atomic.Value(u32) = .init(0), command: Begun = undefined, next_query_ns: u64 = 0 };
-    const Begun = struct { ticket: u64 = 0, queued_ns: u64 = 0, early_rx: bool = false, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
+    const Begun = struct { ticket: u64 = 0, queued_ns: u64 = 0, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
     pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
         const d = ctx.d;
@@ -133,13 +131,6 @@ pub const Bulk = struct {
             producer2 = .{ .d = d, .handle = second };
         }
         errdefer if (producer2) |*e| e.deinit();
-        var receive_reuse: [2]?gpu.Event = .{ null, null };
-        errdefer for (&receive_reuse) |*optional| if (optional.*) |*event| event.deinit();
-        if (settings.early_rx) for (&receive_reuse) |*event| {
-            var handle: gpu.abi.Event = null;
-            try d.check(d.api.hipEventCreateWithFlags(&handle, gpu.abi.event_disable_timing | @as(c_uint, 0x80000000)), "bulk receive reuse system release event");
-            event.* = .{ .d = d, .handle = handle };
-        };
         var uploaded = try gpu.Event.init(d, false);
         errdefer uploaded.deinit();
         var ready: [protocol.max_chunks]gpu.Event = undefined;
@@ -156,8 +147,6 @@ pub const Bulk = struct {
             break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
         } else null;
         b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
-        b.receive_reuse = receive_reuse;
-        if (settings.early_rx) std.log.info("bulk_rdma early_rx=1 separate receive-reuse and producer fences; TX remains producer-gated", .{});
         b.queue = .{ .health = &b.core, .signal_every = settings.signal_every, .schedule = settings.schedule };
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
@@ -247,22 +236,6 @@ pub const Bulk = struct {
     pub fn producerAt(b: *Bulk, index: usize) gpu.Event {
         return if (index == 0) b.producer else b.producer2.?;
     }
-    /// Capture the last prior receive-buffer consumer before queuing its next producer.
-    /// This is not a producer fence and must never authorize local TX.
-    pub fn prepareReceive(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize) !void {
-        if (!b.settings.early_rx) return;
-        if (b.failure()) |e| return e;
-        if (b.prepared != null or b.closed or b.core.stop.load(.acquire)) return error.BadSetting;
-        var index: ?usize = null;
-        for (&b.tickets, 0..) |*t, i| {
-            if (t.state.load(.acquire) == 0) {
-                if (index == null) index = i;
-            } else if (t.command.stream.handle != stream.handle or !coll.disjointGathers(t.command.send, t.command.recv, t.command.bytes, send, recv, bytes)) return error.BadSetting;
-        }
-        const i = index orelse return error.BadSetting;
-        try b.receive_reuse[i].?.record(stream);
-        b.prepared = .{ .index = i, .stream = stream, .site = site, .send = send, .recv = recv, .bytes = bytes };
-    }
     pub fn submit(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !u64 {
         if (b.failure()) |e| return e;
         if (b.settings.inflight != 2 or b.closed or bytes == 0 or bytes > std.math.maxInt(usize) / 2 or b.core.stop.load(.acquire)) return error.BadSetting;
@@ -272,10 +245,7 @@ pub const Bulk = struct {
                 if (index == null) index = i;
             } else if (t.command.stream.handle != stream.handle or !coll.disjointGathers(t.command.send, t.command.recv, t.command.bytes, send, recv, bytes)) return error.BadSetting;
         }
-        const i = if (b.prepared) |p| blk: {
-            if (p.stream.handle != stream.handle or p.site != site or p.send != send or p.recv != recv or p.bytes != bytes or b.tickets[p.index].state.load(.acquire) != 0) return error.BadSetting;
-            break :blk p.index;
-        } else index orelse return error.BadSetting;
+        const i = index orelse return error.BadSetting;
         const tx_key = (try b.region(send, bytes)).mr.lkey;
         const dst = recv + @as(u64, 1 - b.core.rank) * bytes;
         const rx_key = (try b.region(dst, bytes)).mr.rkey;
@@ -287,8 +257,6 @@ pub const Bulk = struct {
         const t = &b.tickets[i];
         t.next_query_ns = 0;
         t.command = .{ .ticket = b.ticket_next, .queued_ns = clock(), .tx_key = tx_key, .rx_key = rx_key, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
-        t.command.early_rx = b.prepared != null;
-        b.prepared = null;
         if (b.trace) |tr| {
             tr.record(.bulk_direct, trace_seq, site, bytes, 0);
             tr.record(.gpu_wait_begin, trace_seq, site, bytes, 0);
@@ -571,7 +539,6 @@ pub const Bulk = struct {
         } // never free a pinned region still referenced by a GPU DMA
         b.producer.deinit();
         if (b.producer2) |*e| e.deinit();
-        for (&b.receive_reuse) |*optional| if (optional.*) |*event| event.deinit();
         b.uploaded.deinit();
         for (&b.ready) |*e| e.deinit();
         b.copy.deinit();

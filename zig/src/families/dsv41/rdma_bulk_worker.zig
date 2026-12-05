@@ -21,18 +21,6 @@ pub fn runQueue(b: anytype) !void {
             const i = next orelse break;
             active = true;
             const p = b.tickets[i].command;
-            if (p.early_rx) {
-                if (!try b.receive_reuse[i].?.done()) {
-                    producer_waiting = true;
-                    if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
-                    break;
-                }
-                try b.queue.start(i, p.ticket, p.site, p.bytes, p.chunk, p.recv + @as(u64, 1 - b.core.rank) * p.bytes, p.rx_key, p.send, p.tx_key);
-                b.queue.slots[i].tx_ready = false;
-                if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
-                b.tickets[i].state.store(4, .release); // RX safe, local producer still pending
-                continue;
-            }
             if (b.settings.producer_poll_us != 0) {
                 const now = clock();
                 if (now < b.tickets[i].next_query_ns) {
@@ -53,20 +41,6 @@ pub fn runQueue(b: anytype) !void {
             if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
             b.tickets[i].state.store(2, .release);
         }
-        for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 4) {
-            active = true;
-            const p = t.command;
-            b.gpu_wait_queries += 1;
-            if (try b.producerAt(i).done()) {
-                b.producer_wait_ns += clock() -| p.queued_ns;
-                if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
-                b.queue.slots[i].tx_ready = true;
-                t.state.store(2, .release);
-            } else {
-                producer_waiting = true;
-                if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
-            }
-        };
         var before: [2]Snapshot = undefined;
         if (b.trace != null) for (b.queue.slots, 0..) |s, i| {
             before[i] = .{ .next = s.next, .sent = s.sent, .received = s.received, .peer = s.peer != null };
@@ -84,7 +58,7 @@ pub fn runQueue(b: anytype) !void {
         }
         if (busy_since == 0) busy_since = clock();
         try b.queue.progress();
-        for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 2 or t.state.load(.acquire) == 4) {
+        for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 2) {
             const p = t.command;
             const s = &b.queue.slots[i];
             if (b.trace) |tr| {

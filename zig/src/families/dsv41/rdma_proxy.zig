@@ -57,17 +57,7 @@ pub const RdmaProxy = struct {
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
     const Begun = struct { host: bool, bulk: bool = false, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
-    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue, .receive_fence = receiveFence };
-
-    fn receiveFence(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!void {
-        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
-        if (t.status()) |e| return e;
-        const b = t.bulk orelse return;
-        if (!b.settings.early_rx or bytes <= nic.capacity(t.slot_bytes)) return;
-        if (stream.capturing() catch return error.CollectiveFailed) return t.misuse("receive reuse fence inside graph capture");
-        const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
-        b.prepareReceive(stream, site_word, send, recv, bytes) catch |e| return t.failBulk(e);
-    }
+    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue };
 
     fn canQueue(ptr: *anyopaque, previous: coll.Coll.Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
@@ -352,12 +342,9 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     var name_buf: [64]u8 = undefined;
     const dev_name = try nic.deviceName(&vb, &name_buf, id.rank);
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
-    var extra_buf: [320]u8 = undefined;
+    var extra_buf: [256]u8 = undefined;
     const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto={d} bulk_chunk={d} bulk_window={d} bulk_progress={s} bulk_signal={d} bulk_inflight={d} bulk_sched={s} bulk_poll_us={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), if (bulk_settings.inflight == 2) @as(u32, 2) else @as(u32, 1), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress), bulk_settings.signal_every, bulk_settings.inflight, @tagName(bulk_settings.schedule), bulk_settings.producer_poll_us });
-    // Keep the disabled contract byte-identical to existing deployments.
-    var contract_buf: [352]u8 = undefined;
-    const contract = if (bulk_settings.early_rx) try std.fmt.bufPrint(&contract_buf, "{s} bulk_early_rx=1", .{extra}) else extra;
-    const se = try tcp_coll.handshake(fan, id, contract);
+    const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);
     const stage = try StageK.bind(kit, &.{});

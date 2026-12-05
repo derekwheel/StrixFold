@@ -124,8 +124,6 @@ pub const Coll = struct {
         direct_buffers: ?*const fn (ptr: *anyopaque) bool = null,
         register_device: ?*const fn (ptr: *anyopaque, address: u64, bytes: usize) anyerror!void = null,
         release_devices: ?*const fn (ptr: *anyopaque) void = null,
-        /// Optional receive-reuse fence. Prior stream work may read recv; subsequent work may write only send/own rank's recv block until gatherBegin.
-        receive_fence: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize) Error!void = null,
     };
 
     /// A transport's running totals, equal on both ranks whenever their streams stand at the same point: device-proxy
@@ -152,11 +150,6 @@ pub const Coll = struct {
 
     /// A begun all-gather (gatherBegin), finished by gatherEnd.
     pub const Pending = struct { site: Site, send: u64, recv: u64, bytes: usize, stream: ?gpu.Stream = null, ticket: ?u64 = null };
-
-    pub fn receiveFence(c: Coll, site: Site, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) Error!void {
-        if (c.timer != null) return;
-        if (c.vtable.receive_fence) |f| try f(c.ptr, stream, site, send, recv, count * dtype.size());
-    }
 
     /// Begin without waiting; work until end cannot modify send/access recv. A second ticket requires canQueue.
     pub fn gatherBegin(c: Coll, site: Site, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) Error!Pending {

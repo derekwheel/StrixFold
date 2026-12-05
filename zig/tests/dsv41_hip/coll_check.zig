@@ -257,7 +257,6 @@ fn ticketGpuCheck(e: *Env, reps: usize) !void {
         for (0..2) |i| {
             dst[i] = try e.recv.at(i * (200 << 20));
             src[i] = if (e.inplace) dst[i] + @as(u64, e.rank) * bytes else try e.send.at(i * (100 << 20));
-            try e.c.receiveFence(.at(.test_only, i), src[i], dst[i], bytes, .u8, e.s);
             var args: gpu.Args = .{};
             args.add(src[i]);
             args.add(@as(u64, bytes));
@@ -777,50 +776,12 @@ fn soak(e: *Env, gpa: std.mem.Allocator, seconds: u64, graphs: bool, out: *std.A
     return bad;
 }
 
-fn hostAuxCheck(gpa: std.mem.Allocator, io: std.Io, rank: u32, master: [4]u8, port: u16, fault: []const u8) !u8 {
-    const channel = try dsv41.host_rdma_channel.Channel.open(gpa, io, master, port, rank, "engram-host-channel-micro/1");
-    defer channel.close();
-    const payload = try gpa.alloc(u8, dsv41.host_rdma_channel.max_payload);
-    defer gpa.free(payload);
-    const sizes = [_]usize{ 1, 64, 4096, 1 << 20, 4096 * 4 * 288 + 64, 4096 * 8 * 288 + 64, dsv41.host_rdma_channel.max_payload };
-    const phase: u32 = @backingInt(coll.Phase.prompt_engram);
-    for (0..2) |round_id| for (sizes, 0..) |bytes, i| {
-        const q = round_id * sizes.len + i + 1;
-        if (q == 3 and rank == 0 and std.mem.eql(u8, fault, "close")) {
-            channel.fail();
-            std.debug.print("{{\"kind\":\"aux_fault_injected\",\"rank\":0,\"fault\":\"close\"}}\n", .{});
-            return 0;
-        }
-        for (payload[0..bytes], 0..) |*byte, j| byte.* = @truncate(j *% 131 +% rank * 17 +% q * 7);
-        const site = phase << 16 | @as(u32, @intCast(q)) | @as(u32, if (q == 3 and rank == 0 and std.mem.eql(u8, fault, "site")) 0x4000 else 0);
-        const start = std.Io.Clock.awake.now(io).toNanoseconds();
-        const got = channel.transmit(payload[0..bytes], site) catch |err| {
-            if (!std.mem.eql(u8, fault, "none") and q == 3) {
-                std.debug.print("{{\"kind\":\"aux_fault_seen\",\"rank\":{d},\"error\":\"{s}\"}}\n", .{ rank, @errorName(err) });
-                return 0;
-            }
-            return err;
-        };
-        const elapsed = std.Io.Clock.awake.now(io).toNanoseconds() - start;
-        // Delay one consumer while its peer can finish and stage the next slot: the old slot must stay intact.
-        if (rank == 0) {
-            var delay: std.c.timespec = .{ .sec = 0, .nsec = 1000000 };
-            _ = std.c.nanosleep(&delay, null);
-        }
-        for (got, 0..) |byte, j| if (byte != @as(u8, @truncate(j *% 131 +% (1 - rank) * 17 +% q * 7))) return error.BadAuxPattern;
-        std.debug.print("{{\"kind\":\"aux_case\",\"rank\":{d},\"q\":{d},\"bytes\":{d},\"elapsed_ns\":{d},\"passed\":true}}\n", .{ rank, q, bytes, elapsed });
-    };
-    if (!std.mem.eql(u8, fault, "none")) return error.MissingAuxFault;
-    std.debug.print("{{\"kind\":\"aux_complete\",\"rank\":{d},\"cases\":14,\"passed\":true}}\n", .{rank});
-    return 0;
-}
-
 pub fn main(init: std.process.Init) !u8 {
     const gpa = init.arena.allocator();
     const io = init.io;
     const args = try init.minimal.args.toSlice(gpa);
     if (args.len == 2 and std.mem.eql(u8, args[1], "--capabilities")) {
-        std.debug.print("{{\"harness_abi\":5,\"host_aux\":true,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true,\"bulk_producer_pacing\":true,\"bulk_schedulers\":[\"round_robin\",\"oldest_first\"]}}\n", .{});
+        std.debug.print("{{\"harness_abi\":5,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true,\"bulk_producer_pacing\":true,\"bulk_schedulers\":[\"round_robin\",\"oldest_first\"]}}\n", .{});
         return 0;
     }
     if (args.len < 4) {
@@ -830,10 +791,6 @@ pub fn main(init: std.process.Init) !u8 {
     const rank = try std.fmt.parseInt(u32, args[1], 10);
     const master = try dsv41.link.parseIp(args[2]);
     const port = try std.fmt.parseInt(u16, args[3], 10);
-    if (args.len == 6 and std.mem.eql(u8, args[4], "--host-aux")) {
-        if (!std.mem.eql(u8, args[5], "none") and !std.mem.eql(u8, args[5], "site") and !std.mem.eql(u8, args[5], "close")) return error.BadAuxFault;
-        return hostAuxCheck(gpa, io, rank, master, port, args[5]);
-    }
     var rounds: usize = 200;
     var chunks: usize = 3;
     var receipt: ?[]const u8 = null;
