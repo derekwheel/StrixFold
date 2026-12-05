@@ -843,7 +843,6 @@ pub const Lanes = struct {
             .exact_width = window_rows,
             .gpu_tokens = false,
             .mtp = drafting,
-            .defer_initial_draft = @import("initial_draft_control.zig").enabled(),
             .speculate = drafting,
             .speculate_early = false,
             .drafts = if (self.m.dr) |dr| @intCast(dr.n) else 1,
@@ -913,8 +912,6 @@ pub const Lanes = struct {
     }
 
     fn prefillSlice(self: *Lanes, s: *lanes.Stream, budget_ns: u64) !bool {
-        // Read before setting a paused pass aside: a bad control file leaves that pass untouched.
-        if (self.fill == null or self.fill.?.s != s) s.defer_initial_draft = try @import("initial_draft_control.zig").preference();
         const t0 = self.m.now();
         if (self.m.coll.timer) |t| t.in_pass = true; // TF_DS_COLL_TIME: this slice's collectives are the pass's
         defer if (self.m.coll.timer) |t| {

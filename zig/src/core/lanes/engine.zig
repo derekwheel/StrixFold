@@ -115,15 +115,9 @@ pub const Engine = struct {
             const bypassed = e.cfg.draft_bypass_at != 0 and e.activeCount() + 1 >= e.cfg.draft_bypass_at;
             const d: u32 = if (bypassed) 0 else @intCast(try e.rule.depth(win.who(s)));
             asked = d;
-            if (e.cfg.defer_initial_draft and s.defer_initial_draft) {
-                // Preserve the depth decision at admission, but deliver the first token before the head pass.
-                // Only backends with per-stream absorbed prompt state may advertise this capability.
-                s.initial_draft = d;
-            } else {
-                try e.backend.draft(&.{.{ .stream = s, .follow = &.{}, .first = feed, .rows = null, .start = s.prompt_len, .position = position + 1, .depth = d }});
-                s.dropHeld(e.gpa);
-                s.next = .{ .count = d };
-            }
+            try e.backend.draft(&.{.{ .stream = s, .follow = &.{}, .first = feed, .rows = null, .start = s.prompt_len, .position = position + 1, .depth = d }});
+            s.dropHeld(e.gpa);
+            s.next = .{ .count = d };
         } else if (e.cfg.pipelined) {
             try e.queueNext(s, feed);
         }
@@ -170,17 +164,7 @@ pub const Engine = struct {
         e.steps += 1;
         var live: std.ArrayList(*Stream) = .empty;
         for (e.live.items) |s| {
-            if (!s.finished and !s.paused) {
-                if (s.initial_draft) |d| {
-                    // Admission order, one request per call: keep the original draft arithmetic and sampling key.
-                    // Use the committed value, never a backend draw handle that another admission may recycle.
-                    try e.backend.draft(&.{.{ .stream = s, .follow = &.{}, .first = .{ .value = s.pending.? }, .rows = null, .start = s.prompt_len, .position = s.prompt_len + 1, .depth = d }});
-                    s.dropHeld(e.gpa);
-                    s.next = .{ .count = d };
-                    s.initial_draft = null;
-                }
-                try live.append(a, s);
-            }
+            if (!s.finished and !s.paused) try live.append(a, s);
         }
         if (live.items.len > 1 and e.cfg.family_streams) {
             // a shared round is synchronous: a stream that ran a step ahead lands its queued token first
@@ -628,7 +612,6 @@ pub const Engine = struct {
     }
 
     fn release(e: *Engine, s: *Stream) void {
-        s.initial_draft = null;
         s.dropRoundState(e.gpa);
         e.backend.release(s);
     }
