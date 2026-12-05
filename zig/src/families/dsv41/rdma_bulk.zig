@@ -10,48 +10,10 @@ const clock = @import("tcp_wire.zig").monotonicNs;
 const Trace = @import("prefill_trace.zig").Trace;
 const abi = nic.vabi;
 
-pub const Mode = enum { legacy, rdma_dma, rdma_dmabuf };
-pub const Progress = enum { @"inline", worker };
-pub const Settings = struct {
-    mode: Mode = .legacy,
-    chunk: usize = 4 << 20,
-    window: usize = 4,
-    inflight: usize = 1,
-    schedule: queue_mod.Schedule = .round_robin,
-    signal_every: usize = 1,
-    progress: Progress = .@"inline",
-    cpu: i32 = 7,
-    producer_poll_us: usize = 0,
-    pub fn fromEnv() !Settings {
-        var s: Settings = .{};
-        if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
-        if (std.c.getenv("TF_COLL_BULK_CHUNK_MIB")) |v| {
-            const n = try std.fmt.parseInt(usize, std.mem.span(v), 10);
-            if (n < 1 or n > 64) return error.BadSetting;
-            s.chunk = n << 20;
-        }
-        if (std.c.getenv("TF_COLL_BULK_WINDOW")) |v| s.window = try std.fmt.parseInt(usize, std.mem.span(v), 10);
-        if (s.window < 1 or s.window > 8) return error.BadSetting;
-        if (std.c.getenv("TF_COLL_BULK_PROGRESS")) |v| s.progress = std.meta.stringToEnum(Progress, std.mem.span(v)) orelse return error.BadSetting;
-        if (std.c.getenv("TF_COLL_BULK_CPU")) |v| s.cpu = try std.fmt.parseInt(i32, std.mem.span(v), 10);
-        if (std.c.getenv("TF_COLL_BULK_SIGNAL_EVERY")) |v| s.signal_every = try std.fmt.parseInt(usize, std.mem.span(v), 10);
-        if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
-        if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
-        if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_US")) |v| s.producer_poll_us = try std.fmt.parseInt(usize, std.mem.span(v), 10);
-        try s.validate();
-        return s;
-    }
-    pub fn validate(s: Settings) !void {
-        if (s.producer_poll_us > 100 or (s.producer_poll_us != 0 and s.progress != .worker)) return error.BadSetting;
-        if (s.schedule != .round_robin and s.inflight != 2) return error.BadSetting;
-        if (s.inflight != 1 and s.inflight != 2) return error.BadSetting;
-        if (s.inflight == 2 and (s.mode != .rdma_dmabuf or s.progress != .worker)) return error.BadSetting;
-        if (s.signal_every != 1 and s.signal_every != 4 and s.signal_every != 8) return error.BadSetting;
-        if (s.mode == .legacy and s.signal_every != 1) return error.BadSetting;
-        if (s.cpu < 0 or s.cpu >= @bitSizeOf(std.os.linux.cpu_set_t)) return error.BadSetting;
-        if (s.progress == .worker and s.mode != .rdma_dmabuf) return error.BadSetting;
-    }
-};
+const options = @import("rdma_bulk_settings.zig");
+pub const Mode = options.Mode;
+pub const Progress = options.Progress;
+pub const Settings = options.Settings;
 
 const Pinned = struct {
     backing: []u8,
@@ -222,7 +184,7 @@ pub const Bulk = struct {
         b.worker_state.store(0, .release);
         b.wake();
         if (b.settings.inflight == 2) {
-            b.workerQueueLoop() catch |e| {
+            @import("rdma_bulk_worker.zig").runQueue(b) catch |e| {
                 b.setFailure(e);
                 b.worker_state.store(2, .release);
                 b.notify();
@@ -256,7 +218,7 @@ pub const Bulk = struct {
 
     // Only called while waiting for a producer and with no locally READY gather.
     // CQ progress remains a tight poll whenever a registered receive region is offered.
-    fn pauseProducer(b: *Bulk) void {
+    pub fn pauseProducer(b: *Bulk) void {
         if (b.settings.producer_poll_us == 0) {
             std.atomic.spinLoopHint();
             return;
@@ -266,15 +228,15 @@ pub const Bulk = struct {
         _ = std.c.nanosleep(&ts, null);
     }
 
-    fn notify(b: *Bulk) void {
+    pub fn notify(b: *Bulk) void {
         _ = b.notification.fetchAdd(1, .release);
         _ = std.os.linux.futex_3arg(&b.notification.raw, .{ .cmd = .WAKE, .private = true }, std.math.maxInt(u32));
     }
-    fn parkNotification(b: *Bulk, expected: u32) void {
+    pub fn parkNotification(b: *Bulk, expected: u32) void {
         const timeout: std.os.linux.timespec = .{ .sec = 0, .nsec = 10 * std.time.ns_per_ms };
         _ = std.os.linux.futex_4arg(&b.notification.raw, .{ .cmd = .WAIT, .private = true }, expected, &timeout);
     }
-    fn producerAt(b: *Bulk, index: usize) gpu.Event {
+    pub fn producerAt(b: *Bulk, index: usize) gpu.Event {
         return if (index == 0) b.producer else b.producer2.?;
     }
     pub fn submit(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !u64 {
@@ -328,89 +290,6 @@ pub const Bulk = struct {
         t.state.store(0, .release);
         b.notify();
         b.end_ns += clock() -| start;
-    }
-    fn workerQueueLoop(b: *Bulk) !void {
-        const Snapshot = struct { next: usize, sent: u64, received: u64, peer: bool };
-        var busy_since: u64 = 0;
-        defer if (busy_since != 0) {
-            b.progress_loop_ns += clock() -| busy_since;
-        };
-        while (!b.core.stop.load(.acquire)) {
-            const stamp = b.notification.load(.acquire);
-            var active = false;
-            var producer_waiting = false;
-            // Start producers in full-generation order, independent of the rotating local slot.
-            for (0..2) |_| {
-                var next: ?usize = null;
-                for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 1) {
-                    if (next == null or t.command.ticket < b.tickets[next.?].command.ticket) next = i;
-                };
-                const i = next orelse break;
-                active = true;
-                const p = b.tickets[i].command;
-                if (b.settings.producer_poll_us != 0) {
-                    const now = clock();
-                    if (now < b.tickets[i].next_query_ns) {
-                        producer_waiting = true;
-                        break; // only the event query waits; CQs below are still polled now
-                    }
-                    b.tickets[i].next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
-                }
-                b.gpu_wait_queries += 1;
-                if (!try b.producerAt(i).done()) {
-                    producer_waiting = true;
-                    if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
-                    break;
-                }
-                b.producer_wait_ns += clock() -| p.queued_ns;
-                if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
-                try b.queue.start(i, p.ticket, p.site, p.bytes, p.chunk, p.recv + @as(u64, 1 - b.core.rank) * p.bytes, p.rx_key, p.send, p.tx_key);
-                if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
-                b.tickets[i].state.store(2, .release);
-            }
-            var before: [2]Snapshot = undefined;
-            if (b.trace != null) for (b.queue.slots, 0..) |s, i| {
-                before[i] = .{ .next = s.next, .sent = s.sent, .received = s.received, .peer = s.peer != null };
-            };
-            for (&b.tickets) |*t| if (t.state.load(.acquire) == 2) {
-                active = true;
-            };
-            if (!active) {
-                if (busy_since != 0) {
-                    b.progress_loop_ns += clock() -| busy_since;
-                    busy_since = 0;
-                }
-                b.parkNotification(stamp);
-                continue;
-            }
-            if (busy_since == 0) busy_since = clock();
-            try b.queue.progress();
-            for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 2) {
-                const p = t.command;
-                const s = &b.queue.slots[i];
-                if (b.trace) |tr| {
-                    if (!before[i].peer and s.peer != null) tr.record(.bulk_peer_ready, p.trace_seq, p.site, p.bytes, 0);
-                    for (before[i].next..s.next) |k| tr.record(.bulk_write_posted, p.trace_seq, p.site, @min(p.chunk, p.bytes - k * p.chunk), @intCast(k));
-                    for (0..p.chunks) |k| {
-                        const bit = @as(u64, 1) << @as(u6, @intCast(k));
-                        const len = @min(p.chunk, p.bytes - k * p.chunk);
-                        if ((s.sent & ~before[i].sent) & bit != 0) tr.record(.bulk_send_done, p.trace_seq, p.site, len, @intCast(k));
-                        if ((s.received & ~before[i].received) & bit != 0) tr.record(.bulk_recv_done, p.trace_seq, p.site, len, @intCast(k));
-                    }
-                }
-                if (s.done()) {
-                    try b.queue.release(i);
-                    b.gathers += 1;
-                    b.bytes += p.bytes;
-                    if (b.trace) |tr| tr.record(.bulk_done, p.trace_seq, p.site, p.bytes, 0);
-                    t.state.store(3, .release); // consumer may now launch, allocation remains owned until finish
-                    b.notify();
-                }
-            };
-            var locally_ready = false;
-            for (b.queue.slots) |slot| locally_ready = locally_ready or slot.active;
-            if (producer_waiting and !locally_ready) b.pauseProducer() else std.atomic.spinLoopHint();
-        }
     }
 
     pub fn registerDevice(b: *Bulk, address: u64, bytes: usize) !void {
