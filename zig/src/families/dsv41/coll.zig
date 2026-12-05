@@ -155,7 +155,9 @@ pub const Coll = struct {
     /// queued on `stream` so far leaves it and returns without waiting for it; work queued between the two calls must
     /// neither write `send` nor touch `recv`; gatherEnd completes the gather (a host-staged transport blocks there
     /// while the bytes move), and work queued on `stream` after it sees `recv`. One begun gather at a time per Coll and
-    /// no other call on it in between; both ranks pair them alike. A transport without the split gathers at the end
+    /// no other call on it in between; both ranks pair them alike. An optional ticket transport may allow a second
+    /// begun gather after canQueue confirms same-stream and disjoint-buffer ownership. End each returned ticket
+    /// exactly once before reusing its spans. A transport without the split gathers at the end
     /// (the same bytes, no overlap).
     pub fn gatherBegin(c: Coll, site: Site, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) Error!Pending {
         var p: Pending = .{ .site = site, .send = send, .recv = recv, .bytes = count * dtype.size(), .stream = stream };

@@ -296,6 +296,11 @@ pub const Bulk = struct {
         b.end_ns += clock() -| start;
     }
     fn workerQueueLoop(b: *Bulk) !void {
+        const Snapshot = struct { next: usize, sent: u64, received: u64, peer: bool };
+        var busy_since: u64 = 0;
+        defer if (busy_since != 0) {
+            b.progress_loop_ns += clock() -| busy_since;
+        };
         while (!b.core.stop.load(.acquire)) {
             const stamp = b.notification.load(.acquire);
             var active = false;
@@ -318,22 +323,28 @@ pub const Bulk = struct {
                 if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
                 b.tickets[i].state.store(2, .release);
             }
-            const before = b.queue.slots;
+            var before: [2]Snapshot = undefined;
+            if (b.trace != null) for (b.queue.slots, 0..) |s, i| {
+                before[i] = .{ .next = s.next, .sent = s.sent, .received = s.received, .peer = s.peer != null };
+            };
             for (&b.tickets) |*t| if (t.state.load(.acquire) == 2) {
                 active = true;
             };
             if (!active) {
+                if (busy_since != 0) {
+                    b.progress_loop_ns += clock() -| busy_since;
+                    busy_since = 0;
+                }
                 b.parkNotification(stamp);
                 continue;
             }
-            const progress_start = clock();
+            if (busy_since == 0) busy_since = clock();
             try b.queue.progress();
-            b.progress_loop_ns += clock() -| progress_start;
             for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 2) {
                 const p = t.command;
                 const s = &b.queue.slots[i];
                 if (b.trace) |tr| {
-                    if (before[i].peer == null and s.peer != null) tr.record(.bulk_peer_ready, p.trace_seq, p.site, p.bytes, 0);
+                    if (!before[i].peer and s.peer != null) tr.record(.bulk_peer_ready, p.trace_seq, p.site, p.bytes, 0);
                     for (before[i].next..s.next) |k| tr.record(.bulk_write_posted, p.trace_seq, p.site, @min(p.chunk, p.bytes - k * p.chunk), @intCast(k));
                     for (0..p.chunks) |k| {
                         const bit = @as(u64, 1) << @as(u6, @intCast(k));
