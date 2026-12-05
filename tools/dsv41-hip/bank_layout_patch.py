@@ -36,7 +36,17 @@ def generate(text):
             if len(ops)!=2:raise RuntimeError('Unexpected VOPD syntax')
             destinations=[re.match(r'v_dual_\w+\s+v(\d+)',op)for op in ops]
             if any(m is None for m in destinations):raise RuntimeError('Unexpected VOPD destination')
-            if int(destinations[0][1])%2==int(destinations[1][1])%2:
+            invalid = int(destinations[0][1])%2==int(destinations[1][1])%2
+            original_ops=instruction.strip().split(' :: ')
+            source_operands=[[op.split(None,1)[1].split(',')[1:] for op in packet] for packet in (original_ops,ops)]
+            # Preserve source-bank/parity constraints, including gfx11 forwarding interlocks.
+            for source_index in range(min(map(len,source_operands[1]))):
+                old_regs=[re.search(r'\bv(\d+)\b',side[source_index])for side in source_operands[0]]
+                new_regs=[re.search(r'\bv(\d+)\b',side[source_index])for side in source_operands[1]]
+                if all(old_regs) and all(new_regs):
+                    before=[int(m[1])for m in old_regs];after=[int(m[1])for m in new_regs]
+                    invalid |= any(before[0]%banks!=before[1]%banks and after[0]%banks==after[1]%banks for banks in (2,4))
+            if invalid:
                 allowed={'mov_b32','and_b32','add_f32','fmac_f32','cndmask_b32','mul_f32','lshlrev_b32','sub_f32','min_f32','add_nc_u32'}
                 names=[op.split()[0].removeprefix('v_dual_')for op in ops]
                 if any(name not in allowed for name in names):
