@@ -209,6 +209,12 @@ class Window:
         try:
             fcntl.flock(self.lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             if self.check:
+                now = time.monotonic()
+                for prior in (self.root/'receipts').glob('*-window.json'):
+                    state = json.loads(prior.read_text())
+                    end = state.get('recovery_finished')
+                    if state.get('restored') and end is not None and 0 <= now-end < 60:
+                        raise RuntimeError('Keep the restored active service available for at least 60 seconds between windows')
                 snapshot = self.path.with_suffix('.baseline.json')
                 invoke([sys.executable, str(Path(__file__).with_name('live_state.py')), '--capture', str(snapshot)],
                        self.path.with_suffix('.preflight.log'),45,self.root)
