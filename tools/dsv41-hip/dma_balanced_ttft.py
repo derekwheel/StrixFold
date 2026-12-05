@@ -18,6 +18,7 @@ def main():
     p.add_argument('--sizes', default='512')
     p.add_argument('--qual', action='store_true')
     p.add_argument('--qual-reference', type=Path)
+    p.add_argument('--bank-scan', type=Path)
     a = p.parse_args()
     if not a.qual and not a.qual_reference:
         raise ValueError('Run qualification or supply its passing receipt')
@@ -29,6 +30,9 @@ def main():
     relative = 'tfp/prefill-optimization/config/'+rid+'.flag'
     outputs = []
     with Window(rid) as window:
+        if a.bank_scan:
+            window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/bank_layout_scan.py'), '--output', str(a.bank_scan)],
+                       'bank-layout-scan', 110, minimum=500)
         baseline = json.loads(window.path.read_text())['recovery_config']
         # The flag has no production reader. Never replace its inode while the engine is using it.
         flag = Path.home()/relative
