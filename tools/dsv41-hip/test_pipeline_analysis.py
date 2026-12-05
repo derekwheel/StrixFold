@@ -19,3 +19,10 @@ class AnalysisTest(unittest.TestCase):
   self.assertEqual(a.intersect([(0,10),(5,20)],[(3,8),(7,15)]),[(3,15)])
   self.assertEqual(a.complement([(3,8),(5,10)],0,15),[(0,3),(10,15)])
 if __name__=='__main__':unittest.main()
+
+
+class QueueIntervals(unittest.TestCase):
+ def test_overlap_excludes_touching_ends_and_merges_shared_spans(self):
+  from analyze_pipeline import overlapping
+  self.assertEqual(overlapping([(0,10),(10,20)]),([],1))
+  self.assertEqual(overlapping([(0,10),(2,6),(4,12)]),([(2,10)],3))

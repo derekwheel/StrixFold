@@ -52,6 +52,14 @@ def complement(xs,start,end):
 
 def seconds(xs):return sum(b-a for a,b in merge(xs))/1e9
 
+def overlapping(xs):
+ events=sorted([(a,1)for a,b in xs if b>a]+[(b,-1)for a,b in xs if b>a])
+ active=peak=0;last=None;out=[]
+ for at,delta in events:
+  if last is not None and active>=2 and at>last:out.append((last,at))
+  active+=delta;peak=max(peak,active);last=at
+ return merge(out),peak
+
 def category(name):
  if 'pf_experts_gu'in name:return'expert_gate_up'
  if 'pf_experts_down'in name:return'expert_down'
@@ -133,7 +141,13 @@ def analyze(run):
      both_submitted.append((max(start,a,pb+epsilon),min(end,b)))
     if'gpu_wait_begin'in events and'gpu_ready_seen'in events:
      host_event_waits.append((max(start,events['gpu_wait_begin']['ns']),min(end,events['gpu_ready_seen']['ns'])))
-   ranks[rank]={'kernel_union_s':seconds(kernels),'kernel_and_copy_union_s':seconds(kernels+copies),'idle_s':seconds(idle),
+   bulk_intervals=[]
+   for events in by[rank].values():
+    if 'bulk_ready_posted'in events and 'bulk_done'in events:
+     a,b=max(start,events['bulk_ready_posted']['ns']),min(end,events['bulk_done']['ns'])
+     if b>a:bulk_intervals.append((a,b))
+   overlap,peak=overlapping(bulk_intervals)
+   ranks[rank]={'two_bulk_ready_union_s':seconds(overlap),'idle_with_two_bulk_ready_s':seconds(intersect(idle,overlap)),'peak_bulk_ready':peak,'kernel_union_s':seconds(kernels),'kernel_and_copy_union_s':seconds(kernels+copies),'idle_s':seconds(idle),
     'kernel_category_s':dict(cost),'no_kernel_while_copy_s':seconds(intersect(no_kernel,copies)),
     'idle_before_peer_submission_s':seconds(intersect(idle,peer_not_submitted)),
     'idle_with_both_ranks_submitted_s':seconds(intersect(idle,both_submitted)),
@@ -153,7 +167,7 @@ def analyze(run):
     if not start<=begin['ns']<end or not('bulk_direct'in events or 'bulk_stage_queued'in events):continue
     if rank==0:payloads[begin['bytes']]+=1
     for lo,hi,name in(('gather_begin','bulk_end_enter','begin_to_end_enter_s'),('bulk_ready_posted','bulk_write_posted','ready_to_first_write_s'),('bulk_end_enter','bulk_done','end_enter_to_done_s')):
-     if lo in events and hi in events:gaps[name].append((events[hi]['ns']-events[lo]['ns'])/1e9)
+     if lo in events and hi in events:gaps[name].append(max(0,events[hi]['ns']-events[lo]['ns'])/1e9)
    bulk_latency[rank]={name:dict(count=len(values),sum=sum(values),median=statistics.median(values),max=max(values))for name,values in gaps.items()}
   traffic=collections.defaultdict(lambda:{'count':0,'bytes':0})
   fallbacks={r['seq']for r in host[0]if r['kind']=='tcp_fallback'}
@@ -165,7 +179,7 @@ def analyze(run):
     traffic[route]['count']+=1;traffic[route]['bytes']+=event['bytes']
   out.append({'bulk_payload_histogram_rank0':dict(payloads),'bulk_host_timing':bulk_latency,'logical_collective_payload_by_route_rank0':dict(traffic),'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
  result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'cross_rank_midpoint_uncertainty_ns':epsilon,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
- 'limits':'Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
+ 'limits':'End-entry to done waits are clamped to zero when a worker finishes before end entry. Two-bulk-ready overlap counts local READY-to-done intervals, not wire activity. Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
  (W/'results'/(run+'-pipeline.json')).write_text(json.dumps(result,indent=2)+'\n');return result
 
 if __name__=='__main__':
