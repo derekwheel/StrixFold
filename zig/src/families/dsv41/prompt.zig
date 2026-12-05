@@ -1288,6 +1288,7 @@ pub const EngramHost = struct {
     hasher: engram.Hasher,
     tables: *const engram_io.Tables,
     pool: *engram_io.Pool,
+    helper: ?*@import("engram_helper.zig").Helper = null,
     lo: usize,
     hi: usize,
     hashes: []i64, // [cap][layers][cols]
@@ -1366,6 +1367,7 @@ pub const EngramHost = struct {
 /// as engramApply would at the layer. Errors land in ahead_err.
 pub fn engramReadAhead(eh: *EngramHost, c: *const Config, seq: []const i32, start: usize, n: usize, j: usize) void {
     engramAhead1(eh, c, seq, start, n, j) catch |err| {
+        if (eh.helper) |h| h.channel.fail();
         eh.ahead_err = err;
     };
 }
@@ -1374,6 +1376,7 @@ pub fn engramReadAhead(eh: *EngramHost, c: *const Config, seq: []const i32, star
 pub fn engramReadAheadAll(eh: *EngramHost, c: *const Config, seq: []const i32, start: usize, n: usize) void {
     for (0..@min(2, c.engram_layers.slice().len)) |j| {
         engramAhead1(eh, c, seq, start, n, j) catch |err| {
+            if (eh.helper) |h| h.channel.fail();
             eh.ahead_err = err;
             return;
         };
@@ -1387,14 +1390,26 @@ fn engramAhead1(eh: *EngramHost, c: *const Config, seq: []const i32, start: usiz
     const cols = eh.hasher.cols();
     const k = eh.hi - eh.lo;
     if (j == 0) eh.hasher.hashes(seq, start, n, eh.hashes[0 .. n * eh.hasher.layers * cols]);
+    const helper = if (n >= 128) eh.helper else null;
+    errdefer if (helper) |h| h.channel.fail();
+    if (helper) |h| {
+        try h.begin(eh.hashes[0 .. n * eh.hasher.layers * cols], eh.hasher.layers, j, start, n, @intCast(li), t);
+        try h.read(eh.pool, t);
+    }
+    var count: usize = 0;
     for (0..n) |r| {
-        for (0..k) |q| eh.ahead_flat[j][r * k + q] = eh.hashes[(r * eh.hasher.layers + j) * cols + eh.lo + q];
+        for (0..k) |q| {
+            if (helper) |h| if (h.rank == 1 and @import("engram_helper.zig").selected(h.job.mask, eh.lo + q)) continue;
+            eh.ahead_flat[j][count] = eh.hashes[(r * eh.hasher.layers + j) * cols + eh.lo + q];
+            count += 1;
+        }
     }
     const m = n * k;
     const t1 = if (eh.trace_io) coll.Timer.nowNs() else 0;
     // by AIO on the prompt's ring when it is open (the main thread reads by it only after joining this one)
-    if (eh.paio) |aio| try aioGather(aio, t, eh.ahead_flat[j][0..m], eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]) else try eh.pool.gatherOrdered(t, eh.ahead_flat[j][0..m], eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]);
+    if (eh.paio) |aio| try aioGather(aio, t, eh.ahead_flat[j][0..count], eh.ahead_w[j][0 .. count * t.row_w], eh.ahead_s[j][0 .. count * t.row_s]) else try eh.pool.gatherOrdered(t, eh.ahead_flat[j][0..count], eh.ahead_w[j][0 .. count * t.row_w], eh.ahead_s[j][0 .. count * t.row_s]);
     const t2 = if (eh.trace_io) coll.Timer.nowNs() else 0;
+    if (helper) |h| try h.finish(t, eh.lo, k, n, eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]);
     engram.decodeRows(eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s], eh.ahead_rows[j][0 .. m * t.row_w], m, t.row_w, t.row_s, 8);
     eh.ahead_ready[j] = true;
     if (eh.trace_io) std.log.info("prefill_io read lo={d} start={d} rows={d} layer={d} begin_ns={d} read_begin_ns={d} read_end_ns={d} end_ns={d}", .{

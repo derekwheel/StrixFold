@@ -156,6 +156,8 @@ pub const Model = struct {
     rank: u32,
     world: u32,
     streams: usize, // the pool's streams (Options.streams)
+    helper_heads: u32 = 0,
+    engram_helper: ?*@import("engram_helper.zig").Helper = null,
     round_ms: []const f64, // the lane core's round costs by rows (Options.round_ms, else draft.round_ms)
     draft_ms: f64, // a drafter pass's cost (Options.draft_ms): with round_ms, the profile lanes and chooseK use
     pool_cap: usize,
@@ -284,6 +286,9 @@ pub const Model = struct {
         m.ctx = ctx;
         m.rank = o.rank;
         m.world = o.world;
+        m.helper_heads = try @import("engram_helper.zig").headsFromEnv();
+        m.engram_helper = null;
+        if (m.helper_heads != 0 and (gpu.backend != .hip or o.world != 2 or o.engram_dir == null or o.engram_aio or o.graphs)) return error.UnsupportedEngramHelperMode;
         m.plan_text = "";
         m.kit_dir = try a.dupe(u8, o.kit_dir);
         m.engram_dir = if (o.engram_dir) |e| try a.dupe(u8, e) else null;
@@ -564,6 +569,16 @@ pub const Model = struct {
             m.tables = try engram_io.Tables.open(gpa, io, edir);
             m.epool = try engram_io.Pool.init(gpa, io, 64);
             m.eh = try prompt.EngramHost.init(a, c, engram.Hasher.init(c.*, map, mult), &m.tables.?, m.epool.?, sp.rank, sp.world, chunk_rows);
+            if (m.helper_heads != 0) {
+                if (m.eh.?.hasher.cols() != 24 or c.engram_layers.slice().len != 2 or o.port > 65535 - 48) return error.UnsupportedEngramHelperShape;
+                const t0 = m.tables.?.layers.get(@intCast(c.engram_layers.slice()[0])).?;
+                const t1 = m.tables.?.layers.get(@intCast(c.engram_layers.slice()[1])).?;
+                var cb: [1024]u8 = undefined;
+                const contract = try std.fmt.bufPrint(&cb, "{s} helper-v=1 rows={d}/{d} rowbytes={d}/{d}/{d}/{d}", .{ m.plan_text, t0.rows, t1.rows, t0.row_w, t0.row_s, t1.row_w, t1.row_s });
+                m.engram_helper = try @import("engram_helper.zig").Helper.open(gpa, io, o.master, o.port + 48, o.rank, m.helper_heads, contract);
+                m.eh.?.helper = m.engram_helper;
+                std.log.info("engram_helper heads={d} rank={d} registered-host-RC separate-QP memory_mib=81", .{ m.helper_heads, o.rank });
+            }
             if (o.engram_aio) {
                 // a round's reads, 2 x 12 x its rows at most: 1,024 slots for each 16 rows of the round-row setting
                 m.aio = try engram_aio.Aio.init(gpa, io, 1024 * ((o.round_rows + 15) / 16));
@@ -573,6 +588,7 @@ pub const Model = struct {
                 m.eh.?.paio = m.paio;
             }
         } else if (c.engram_layers.slice().len > 0) return error.NoEngramTables;
+        errdefer if (m.engram_helper) |h| h.close();
 
         // a vision checkpoint's image routing bias (without it a prompt with images is refused; text runs as ever)
         if (gpu.features.vision and c.vision and o.modalities == .text_image) {
@@ -594,6 +610,7 @@ pub const Model = struct {
 
     pub fn close(m: *Model) void {
         m.joinAhead();
+        if (m.engram_helper) |h| h.close();
         m.stream.synchronize() catch {};
         m.coll.releaseDevices(); // QPs/MRs must stop before any device allocation can be freed.
         if (m.img_buf) |*b| b.free();
@@ -687,6 +704,7 @@ pub const Model = struct {
             .edit = m.edit_id,
             .hc_inline = tri_hc.inline_mix,
             .image_rows = o.image_rows,
+            .helper_heads = m.helper_heads,
         });
         return id;
     }
@@ -717,6 +735,7 @@ pub const Model = struct {
         edit: []const u8 = "", // TF_DS_EDIT's file by its hash: " edit=<16 hex>" at the end, only when set
         hc_inline: bool = false, // TF_DS_HC_INLINE (tri_hc.inline_mix): " hc_inline=1" after edit=, only when on
         image_rows: usize = image_rows_default, // " image_tokens=N" last, only when not the default
+        helper_heads: u32 = 0,
     };
 
     /// The handshake's plan text (identity), in `buf`.
@@ -725,10 +744,12 @@ pub const Model = struct {
         const ctx = if (p.context != 0 and p.context != p.pool) try std.fmt.bufPrint(&cb, " context={d}", .{p.context}) else "";
         var ib: [32]u8 = undefined;
         const img = if (p.image_rows != image_rows_default) try std.fmt.bufPrint(&ib, " image_tokens={d}", .{p.image_rows}) else "";
-        return std.fmt.bufPrint(buf, "drafts={} engram={} graphs={} pool={d}{s} streams={d} round_rows={d} chunk_rows={d} replay_floor={} aux={s} {s} engram_rows={} deploy={s} bundle={s} conf={s} kv={s} strict={}{s}{s}{s}{s}{s}", .{
+        var hb: [40]u8 = undefined;
+        const helper = if (p.helper_heads != 0) try std.fmt.bufPrint(&hb, " engram_helper_heads={d}", .{p.helper_heads}) else "";
+        return std.fmt.bufPrint(buf, "drafts={} engram={} graphs={} pool={d}{s} streams={d} round_rows={d} chunk_rows={d} replay_floor={} aux={s} {s} engram_rows={} deploy={s} bundle={s} conf={s} kv={s} strict={}{s}{s}{s}{s}{s}{s}", .{
             p.drafts,       p.engram,                      p.graphs,                             p.pool,        ctx,                                     p.streams, p.round_rows, chunk_rows,
             p.replay_floor, p.aux,                         p.gather,                             p.engram_rows, p.deploy,                                p.bundle,  p.conf,       kv_format,
-            p.strict,       if (p.disk) " disk=1" else "", if (p.edit.len > 0) " edit=" else "", p.edit,        if (p.hc_inline) " hc_inline=1" else "", img,
+            p.strict,       if (p.disk) " disk=1" else "", if (p.edit.len > 0) " edit=" else "", p.edit,        if (p.hc_inline) " hc_inline=1" else "", img,       helper,
         });
     }
 
