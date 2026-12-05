@@ -2,6 +2,7 @@
 const std = @import("std");
 const gpu = @import("gpu");
 const nic = @import("rdma_nic.zig");
+const queue_mod = @import("rdma_bulk_queue.zig");
 const protocol = @import("rdma_bulk_core.zig");
 const coll = @import("coll.zig");
 const Fan = @import("fan.zig").Fan;
@@ -15,6 +16,7 @@ pub const Settings = struct {
     mode: Mode = .legacy,
     chunk: usize = 4 << 20,
     window: usize = 4,
+    inflight: usize = 1,
     signal_every: usize = 1,
     progress: Progress = .@"inline",
     cpu: i32 = 7,
@@ -31,10 +33,13 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_PROGRESS")) |v| s.progress = std.meta.stringToEnum(Progress, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_CPU")) |v| s.cpu = try std.fmt.parseInt(i32, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_SIGNAL_EVERY")) |v| s.signal_every = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+        if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.inflight != 1 and s.inflight != 2) return error.BadSetting;
+        if (s.inflight == 2 and (s.mode != .rdma_dmabuf or s.progress != .worker)) return error.BadSetting;
         if (s.signal_every != 1 and s.signal_every != 4 and s.signal_every != 8) return error.BadSetting;
         if (s.mode == .legacy and s.signal_every != 1) return error.BadSetting;
         if (s.cpu < 0 or s.cpu >= @bitSizeOf(std.os.linux.cpu_set_t)) return error.BadSetting;
@@ -90,6 +95,7 @@ pub const Bulk = struct {
     tx_mr: ?*abi.Mr = null,
     rx_mr: ?*abi.Mr = null,
     producer: gpu.Event,
+    producer2: ?gpu.Event = null,
     uploaded: gpu.Event,
     ready: [protocol.max_chunks]gpu.Event,
     copy: gpu.Stream,
@@ -115,7 +121,13 @@ pub const Bulk = struct {
     worker_command: Begun = undefined,
     worker_error: ?anyerror = null,
     device: c_int,
-    const Begun = struct { tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
+    notification: std.atomic.Value(u32) = .init(0),
+    queue: queue_mod.Queue = undefined,
+    tickets: [2]Ticket = .{ .{}, .{} },
+    ticket_next: u64 = 0,
+    compat_ticket: ?u64 = null,
+    const Ticket = struct { state: std.atomic.Value(u32) = .init(0), command: Begun = undefined };
+    const Begun = struct { ticket: u64 = 0, queued_ns: u64 = 0, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
     pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
         const d = ctx.d;
@@ -130,7 +142,7 @@ pub const Bulk = struct {
         errdefer gpa.destroy(b);
         var verbs = try nic.Verbs.open(null);
         errdefer verbs.close();
-        var tx = try Pinned.init(d, protocol.control_bytes);
+        var tx = try Pinned.init(d, settings.inflight * protocol.control_bytes);
         errdefer tx.deinit();
         var rx = try Pinned.init(d, protocol.receive_depth * protocol.control_bytes);
         errdefer rx.deinit();
@@ -143,6 +155,13 @@ pub const Bulk = struct {
         try d.check(d.api.hipEventCreateWithFlags(&event_handle, gpu.abi.event_disable_timing | @as(c_uint, 0x80000000)), "hipEventCreateWithFlags(system release)");
         var producer: gpu.Event = .{ .d = d, .handle = event_handle };
         errdefer producer.deinit();
+        var producer2: ?gpu.Event = null;
+        if (settings.inflight == 2) {
+            var second: gpu.abi.Event = null;
+            try d.check(d.api.hipEventCreateWithFlags(&second, gpu.abi.event_disable_timing | @as(c_uint, 0x80000000)), "bulk second system release event");
+            producer2 = .{ .d = d, .handle = second };
+        }
+        errdefer if (producer2) |*e| e.deinit();
         var uploaded = try gpu.Event.init(d, false);
         errdefer uploaded.deinit();
         var ready: [protocol.max_chunks]gpu.Event = undefined;
@@ -158,7 +177,8 @@ pub const Bulk = struct {
             hsa = try Hsa.open();
             break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
         } else null;
-        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
+        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
+        b.queue = .{ .health = &b.core, .signal_every = settings.signal_every };
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
@@ -193,6 +213,14 @@ pub const Bulk = struct {
         };
         b.worker_state.store(0, .release);
         b.wake();
+        if (b.settings.inflight == 2) {
+            b.workerQueueLoop() catch |e| {
+                b.worker_error = e;
+                b.worker_state.store(2, .release);
+                b.notify();
+            };
+            return;
+        }
         while (!b.core.stop.load(.acquire)) {
             const state = b.worker_state.load(.acquire);
             if (state != 1) {
@@ -204,6 +232,126 @@ pub const Bulk = struct {
             };
             b.worker_state.store(2, .release);
             b.wake();
+        }
+    }
+
+    fn notify(b: *Bulk) void {
+        _ = b.notification.fetchAdd(1, .release);
+        _ = std.os.linux.futex_3arg(&b.notification.raw, .{ .cmd = .WAKE, .private = true }, std.math.maxInt(u32));
+    }
+    fn parkNotification(b: *Bulk, expected: u32) void {
+        const timeout: std.os.linux.timespec = .{ .sec = 0, .nsec = 10 * std.time.ns_per_ms };
+        _ = std.os.linux.futex_4arg(&b.notification.raw, .{ .cmd = .WAIT, .private = true }, expected, &timeout);
+    }
+    fn producerAt(b: *Bulk, index: usize) gpu.Event {
+        return if (index == 0) b.producer else b.producer2.?;
+    }
+    pub fn submit(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !u64 {
+        if (b.settings.inflight != 2 or b.closed or bytes == 0 or bytes > std.math.maxInt(usize) / 2 or b.core.stop.load(.acquire)) return error.BadSetting;
+        var index: ?usize = null;
+        for (&b.tickets, 0..) |*t, i| {
+            if (t.state.load(.acquire) == 0) {
+                if (index == null) index = i;
+            } else if (t.command.stream.handle != stream.handle or !coll.disjointGathers(t.command.send, t.command.recv, t.command.bytes, send, recv, bytes)) return error.BadSetting;
+        }
+        const i = index orelse return error.BadSetting;
+        const tx_key = (try b.region(send, bytes)).mr.lkey;
+        const dst = recv + @as(u64, 1 - b.core.rank) * bytes;
+        const rx_key = (try b.region(dst, bytes)).mr.rkey;
+        const own = recv + @as(u64, b.core.rank) * bytes;
+        if (own != send) try gpu.copyD2DAsync(b.d, stream.handle, own, send, bytes);
+        try b.producerAt(i).record(stream);
+        const ch = protocol.chunksFor(bytes, b.settings.chunk);
+        b.ticket_next += 1;
+        const t = &b.tickets[i];
+        t.command = .{ .ticket = b.ticket_next, .queued_ns = clock(), .tx_key = tx_key, .rx_key = rx_key, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
+        if (b.trace) |tr| {
+            tr.record(.bulk_direct, trace_seq, site, bytes, 0);
+            tr.record(.gpu_wait_begin, trace_seq, site, bytes, 0);
+        }
+        t.state.store(1, .release);
+        b.notify();
+        return t.command.ticket;
+    }
+    pub fn finish(b: *Bulk, ticket: u64, stream: gpu.Stream) !void {
+        var index: ?usize = null;
+        for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) != 0 and t.command.ticket == ticket) {
+            index = i;
+        };
+        const i = index orelse return error.BadSetting;
+        const t = &b.tickets[i];
+        const p = t.command;
+        if (stream.handle != p.stream.handle) return error.BadSetting;
+        const start = clock();
+        if (b.trace) |tr| tr.record(.bulk_end_enter, p.trace_seq, p.site, p.bytes, 0);
+        while (true) {
+            const stamp = b.notification.load(.acquire);
+            if (t.state.load(.acquire) == 3) break;
+            if (b.worker_state.load(.acquire) == 2) if (b.worker_error) |e| return e;
+            if (b.core.stop.load(.acquire)) return error.Aborted;
+            b.parkNotification(stamp);
+        }
+        t.state.store(0, .release);
+        b.notify();
+        b.end_ns += clock() -| start;
+    }
+    fn workerQueueLoop(b: *Bulk) !void {
+        while (!b.core.stop.load(.acquire)) {
+            const stamp = b.notification.load(.acquire);
+            var active = false;
+            // Start producers in full-generation order, independent of the rotating local slot.
+            for (0..2) |_| {
+                var next: ?usize = null;
+                for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 1) {
+                    if (next == null or t.command.ticket < b.tickets[next.?].command.ticket) next = i;
+                };
+                const i = next orelse break;
+                active = true;
+                const p = b.tickets[i].command;
+                if (!try b.producerAt(i).done()) {
+                    if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
+                    break;
+                }
+                b.producer_wait_ns += clock() -| p.queued_ns;
+                if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
+                try b.queue.start(i, p.ticket, p.site, p.bytes, p.chunk, p.recv + @as(u64, 1 - b.core.rank) * p.bytes, p.rx_key, p.send, p.tx_key);
+                if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
+                b.tickets[i].state.store(2, .release);
+            }
+            const before = b.queue.slots;
+            for (&b.tickets) |*t| if (t.state.load(.acquire) == 2) {
+                active = true;
+            };
+            if (!active) {
+                b.parkNotification(stamp);
+                continue;
+            }
+            const progress_start = clock();
+            try b.queue.progress();
+            b.progress_loop_ns += clock() -| progress_start;
+            for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 2) {
+                const p = t.command;
+                const s = &b.queue.slots[i];
+                if (b.trace) |tr| {
+                    if (before[i].peer == null and s.peer != null) tr.record(.bulk_peer_ready, p.trace_seq, p.site, p.bytes, 0);
+                    for (before[i].next..s.next) |k| tr.record(.bulk_write_posted, p.trace_seq, p.site, @min(p.chunk, p.bytes - k * p.chunk), @intCast(k));
+                    for (0..p.chunks) |k| {
+                        const bit = @as(u64, 1) << @as(u6, @intCast(k));
+                        const len = @min(p.chunk, p.bytes - k * p.chunk);
+                        if ((s.sent & ~before[i].sent) & bit != 0) tr.record(.bulk_send_done, p.trace_seq, p.site, len, @intCast(k));
+                        if ((s.received & ~before[i].received) & bit != 0) tr.record(.bulk_recv_done, p.trace_seq, p.site, len, @intCast(k));
+                    }
+                }
+                if (s.done()) {
+                    try b.queue.release(i);
+                    b.gathers += 1;
+                    b.bytes += p.bytes;
+                    if (b.trace) |tr| tr.record(.bulk_done, p.trace_seq, p.site, p.bytes, 0);
+                    t.state.store(3, .release); // consumer may now launch, allocation remains owned until finish
+                    b.notify();
+                }
+            };
+            std.atomic.spinLoopHint();
         }
     }
 
@@ -274,6 +422,11 @@ pub const Bulk = struct {
     }
 
     pub fn begin(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !void {
+        if (b.settings.inflight == 2) {
+            if (b.compat_ticket != null) return error.BadSetting;
+            b.compat_ticket = try b.submit(stream, site, send, recv, bytes, trace_seq);
+            return;
+        }
         if (b.closed or b.begun != null or bytes == 0) return error.BadSetting;
         const ch = protocol.chunksFor(bytes, b.settings.chunk);
         if (b.settings.mode == .rdma_dma) {
@@ -306,6 +459,11 @@ pub const Bulk = struct {
     }
 
     pub fn end(b: *Bulk, stream: gpu.Stream) !void {
+        if (b.settings.inflight == 2) {
+            const ticket = b.compat_ticket orelse return error.BadSetting;
+            b.compat_ticket = null;
+            return b.finish(ticket, stream);
+        }
         const p = b.begun orelse return error.BadSetting;
         b.begun = null;
         if (b.trace) |tr| tr.record(.bulk_end_enter, p.trace_seq, p.site, p.bytes, 0);
@@ -403,6 +561,7 @@ pub const Bulk = struct {
     pub fn abort(b: *Bulk) void {
         b.core.stop.store(true, .release);
         b.wake();
+        b.notify();
     }
 
     /// Called before the first communication allocation is freed, including initialization failure.
@@ -442,6 +601,7 @@ pub const Bulk = struct {
             if (b.rx) |*p| p.deinit();
         } // never free a pinned region still referenced by a GPU DMA
         b.producer.deinit();
+        if (b.producer2) |*e| e.deinit();
         b.uploaded.deinit();
         for (&b.ready) |*e| e.deinit();
         b.copy.deinit();
@@ -453,6 +613,7 @@ pub const Bulk = struct {
         // Progress-loop wall overlaps GPU work/copies and peer waiting. These are nested observations,
         // not mutually exclusive critical-path components, and must never be added to GPU trace durations.
         std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d} peer_health_checks={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells, b.core.peer_checks });
+        if (b.settings.inflight == 2) std.log.info("bulk_rdma_queue doorbells={d} send_completions={d}", .{ b.queue.doorbells, b.queue.completions });
         const gpa = b.gpa;
         gpa.destroy(b);
     }
@@ -470,4 +631,12 @@ test "bulk worker settings require direct memory and a bounded CPU affinity" {
     try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker }).validate());
     try std.testing.expectError(error.BadSetting, (Settings{ .cpu = -1 }).validate());
     try std.testing.expectError(error.BadSetting, (Settings{ .cpu = @bitSizeOf(std.os.linux.cpu_set_t) }).validate());
+}
+
+test "two pending bulk gathers require direct worker and reject unsupported settings" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .signal_every = 8 }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .inflight = 2 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker, .inflight = 2 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .inflight = 3 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .signal_every = 2 }).validate());
 }

@@ -112,6 +112,10 @@ pub const Coll = struct {
         /// The all-gather in two halves (Coll.gatherBegin / gatherEnd; null: the gather runs whole at its end).
         gather_begin: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize) Error!void = null,
         gather_end: ?*const fn (ptr: *anyopaque, stream: gpu.Stream) Error!void = null,
+        /// Optional opaque-ticket transport. null return falls back to the single-pending interface.
+        gather_submit: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize) Error!?u64 = null,
+        gather_finish: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, ticket: u64) Error!void = null,
+        can_queue: ?*const fn (ptr: *anyopaque, previous: Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool = null,
         /// The transport's failure, if it has failed (null: it reports failures only from its calls). A transport whose
         /// gathers run without a host call (a device proxy, a captured graph) is checked after the stream synchronizes.
         check: ?*const fn (ptr: *anyopaque) Error!void = null,
@@ -145,7 +149,7 @@ pub const Coll = struct {
     }
 
     /// A begun all-gather (gatherBegin), finished by gatherEnd.
-    pub const Pending = struct { site: Site, send: u64, recv: u64, bytes: usize };
+    pub const Pending = struct { site: Site, send: u64, recv: u64, bytes: usize, stream: ?gpu.Stream = null, ticket: ?u64 = null };
 
     /// allGather split so the bytes can move while the GPU runs other work: gatherBegin takes `send` as the work
     /// queued on `stream` so far leaves it and returns without waiting for it; work queued between the two calls must
@@ -154,7 +158,11 @@ pub const Coll = struct {
     /// no other call on it in between; both ranks pair them alike. A transport without the split gathers at the end
     /// (the same bytes, no overlap).
     pub fn gatherBegin(c: Coll, site: Site, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) Error!Pending {
-        const p: Pending = .{ .site = site, .send = send, .recv = recv, .bytes = count * dtype.size() };
+        var p: Pending = .{ .site = site, .send = send, .recv = recv, .bytes = count * dtype.size(), .stream = stream };
+        if (c.timer == null) if (c.vtable.gather_submit) |f| {
+            p.ticket = try f(c.ptr, stream, site, send, recv, p.bytes);
+            if (p.ticket != null) return p;
+        };
         const t = c.timer orelse {
             if (c.vtable.gather_begin) |f| try f(c.ptr, stream, site, send, recv, p.bytes);
             return p;
@@ -165,7 +173,14 @@ pub const Coll = struct {
         return p;
     }
 
+    pub fn canQueue(c: Coll, previous: Pending, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) bool {
+        if (c.timer != null) return false;
+        const f = c.vtable.can_queue orelse return false;
+        return f(c.ptr, previous, stream, send, recv, count * dtype.size());
+    }
+
     pub fn gatherEnd(c: Coll, p: Pending, stream: gpu.Stream) Error!void {
+        if (p.ticket) |ticket| return (c.vtable.gather_finish orelse return error.CollectiveFailed)(c.ptr, stream, ticket);
         const t = c.timer orelse {
             if (c.vtable.gather_end) |f| return f(c.ptr, stream);
             return c.vtable.all_gather(c.ptr, stream, p.site, p.send, p.recv, p.bytes);
@@ -469,4 +484,25 @@ test "TF_DS_COLL_TIME: sums by kind into the pass and the rounds, sync drains ar
     t.mode = .call;
     try Recorder.issue(c);
     try std.testing.expectEqual(@as(u64, 0), fake_drains);
+}
+
+/// Conservative overflow-safe disjointness of all send and full receive spans. Allows each
+/// gather's own in-place send, but forbids any alias across independently pending gathers.
+pub fn disjointGathers(asend: u64, arecv: u64, abytes: usize, bsend: u64, brecv: u64, bbytes: usize) bool {
+    if (abytes > std.math.maxInt(u64) / 2 or bbytes > std.math.maxInt(u64) / 2) return false;
+    const spans_a = [_][2]u64{ .{ asend, abytes }, .{ arecv, 2 * abytes } };
+    const spans_b = [_][2]u64{ .{ bsend, bbytes }, .{ brecv, 2 * bbytes } };
+    for (spans_a) |a| for (spans_b) |b| {
+        if (a[1] > std.math.maxInt(u64) - a[0] or b[1] > std.math.maxInt(u64) - b[0]) return false;
+        if (a[1] != 0 and b[1] != 0 and a[0] < b[0] + b[1] and b[0] < a[0] + a[1]) return false;
+    };
+    return true;
+}
+
+test "pending gathers reject cross aliases and overflowing spans but permit disjoint in-place halves" {
+    const t = std.testing;
+    try t.expect(disjointGathers(100, 100, 50, 300, 300, 50));
+    try t.expect(!disjointGathers(100, 100, 50, 199, 300, 50));
+    try t.expect(!disjointGathers(100, 100, 50, 300, 199, 50));
+    try t.expect(!disjointGathers(std.math.maxInt(u64) - 1, 100, 50, 300, 300, 50));
 }

@@ -53,10 +53,44 @@ pub const RdmaProxy = struct {
     trace: ?*Trace = null,
     trace_rdma_seq: u64 = 0,
     bulk: ?*bulk_mod.Bulk = null,
+    queue_count: usize = 0,
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
     const Begun = struct { host: bool, bulk: bool = false, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
-    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices };
+    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue };
+
+    fn canQueue(ptr: *anyopaque, previous: coll.Coll.Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        const b = t.bulk orelse return false;
+        return b.settings.inflight == 2 and t.queue_count == 1 and previous.ticket != null and previous.stream != null and previous.stream.?.handle == stream.handle and previous.bytes > nic.capacity(t.slot_bytes) and bytes > nic.capacity(t.slot_bytes) and coll.disjointGathers(previous.send, previous.recv, previous.bytes, send, recv, bytes);
+    }
+    fn gatherSubmit(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!?u64 {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
+        const b = t.bulk orelse return null;
+        if (b.settings.inflight != 2 or bytes <= nic.capacity(t.slot_bytes)) return null;
+        if (t.begun != null or t.queue_count >= 2) return t.misuse("pending gather capacity exceeded");
+        if (stream.capturing() catch return error.CollectiveFailed) return t.misuse("bulk ticket inside graph capture");
+        const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
+        var trace_seq: u64 = 0;
+        if (t.trace) |tr| {
+            tr.checkpoint();
+            tr.sequence += 1;
+            trace_seq = tr.sequence;
+            tr.record(.gather_begin, trace_seq, site_word, bytes, 0);
+        }
+        const ticket = b.submit(stream, site_word, send, recv, bytes, trace_seq) catch |e| return t.failBulk(e);
+        if (t.traffic) |*traffic| traffic.record(site.phase, .bulk_dmabuf, bytes);
+        t.queue_count += 1;
+        return ticket;
+    }
+    fn gatherFinish(ptr: *anyopaque, stream: gpu.Stream, ticket: u64) coll.Error!void {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
+        if (t.queue_count == 0) return t.misuse("ticket finished without pending gather");
+        t.bulk.?.finish(ticket, stream) catch |e| return t.failBulk(e);
+        t.queue_count -= 1;
+    }
 
     fn directBuffers(ptr: *anyopaque) bool {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
@@ -147,7 +181,7 @@ pub const RdmaProxy = struct {
 
     fn allGather(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
-        if (t.begun != null) return t.misuse("an all-gather while a begun gather is pending");
+        if (t.begun != null or t.queue_count != 0) return t.misuse("an all-gather while a begun gather is pending");
         try gatherBegin(ptr, stream, site, send, recv, bytes);
         return gatherEnd(ptr, stream);
     }
@@ -162,7 +196,7 @@ pub const RdmaProxy = struct {
     fn gatherBegin(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         if (t.status()) |e| return e;
-        if (t.begun != null) return t.misuse("a gather begun while another is pending");
+        if (t.begun != null or t.queue_count != 0) return t.misuse("a gather begun while another is pending");
         const site_word = (@as(u32, @backingInt(site.phase)) << 16) | site.layer;
         var trace_seq: u64 = 0;
         if (t.trace) |tr| {
@@ -295,7 +329,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     const dev_name = try nic.deviceName(&vb, &name_buf, id.rank);
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
     var extra_buf: [256]u8 = undefined;
-    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto=1 bulk_chunk={d} bulk_window={d} bulk_progress={s} bulk_signal={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress), bulk_settings.signal_every });
+    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto={d} bulk_chunk={d} bulk_window={d} bulk_progress={s} bulk_signal={d} bulk_inflight={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), if (bulk_settings.inflight == 2) @as(u32, 2) else @as(u32, 1), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress), bulk_settings.signal_every, bulk_settings.inflight });
     const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);

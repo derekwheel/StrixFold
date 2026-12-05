@@ -1166,7 +1166,15 @@ pub const Model = struct {
         var pend: ?coll.Coll.Pending = null;
         const Zip = struct {
             fn next(en: *const prompt.Engine, p: *?coll.Coll.Pending, site: coll.Site, src: u64, dst: u64, count: usize, dtype: coll.DType) !void {
-                if (p.*) |q| try en.comm.gatherEnd(q, en.s);
+                if (p.*) |q| {
+                    if (en.comm.canQueue(q, src, dst, count, dtype, en.s)) {
+                        const next_pending = try en.comm.gatherBegin(site, src, dst, count, dtype, en.s);
+                        try en.comm.gatherEnd(q, en.s);
+                        p.* = next_pending;
+                        return;
+                    }
+                    try en.comm.gatherEnd(q, en.s);
+                }
                 p.* = try en.comm.gatherBegin(site, src, dst, count, dtype, en.s);
             }
         };
