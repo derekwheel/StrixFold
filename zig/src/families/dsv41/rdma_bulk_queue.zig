@@ -182,8 +182,7 @@ pub const Queue = struct {
             const part = s.next;
             const off = part * s.local.chunk;
             q.serial += 1;
-            // Batch tail MUST signal, including when window < signal_every. Every gather tail
-            // signals too. No full window can become unretirable, and ownership is per posting.
+            // Signal each batch/gather tail so window < signal_every can retire; track ownership per posting.
             const signal = q.serial % q.signal_every == 0 or i + 1 == count or part + 1 == s.local.chunks;
             q.ledger[q.serial % q.ledger.len] = .{ .serial = q.serial, .slot = index, .part = part, .signaled = signal };
             w.* = .{ .address = s.tx + off, .len = @intCast(@min(s.local.chunk, s.local.bytes - off)), .lkey = s.lkey, .remote = peer.address + off, .rkey = peer.rkey, .id = q.serial, .imm = p.immediate(s.local.seq, part), .signaled = signal };

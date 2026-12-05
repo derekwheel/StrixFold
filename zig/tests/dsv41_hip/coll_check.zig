@@ -230,8 +230,7 @@ fn time(e: *Env, gpa: std.mem.Allocator, name: []const u8, calls: []const Call, 
     try round_ns.print(try std.fmt.allocPrint(gpa, "{s} whole pass, wall to the last upload", .{name}), out, gpa);
 }
 
-// Raw test-image kernels are intentionally outside the serving kit. Use the HIP test API
-// for these fixed functions; leave gpu.launch.before and every serving strict check intact.
+// Raw test-image kernels use HIP directly; every serving launch retains its kit strict checks.
 fn launchTicketKernel(f: gpu.Function, bytes: usize, stream: gpu.Stream, args: *gpu.Args) !void {
     const cfg: gpu.Config = .{ .grid = .{ .x = @intCast((bytes + 255) / 256) }, .block = .{ .x = 256 } };
     try cfg.validate();
@@ -332,8 +331,7 @@ fn sameFailure(expected: coll.Error, result: anytype) !void {
     }
 }
 
-/// Leave completed A owned by its ticket, then make B fail in the background. check()
-/// must publish the failure before either ticket is finished; all later calls keep it.
+/// Fail B after completed A remains unconsumed; check() and all later calls must keep that error.
 fn ticketFault(e: *Env) !u8 {
     const bytes = 20 << 20;
     @memset(e.host[0 .. bytes / 4], 0x17a3c591);

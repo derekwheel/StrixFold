@@ -151,14 +151,7 @@ pub const Coll = struct {
     /// A begun all-gather (gatherBegin), finished by gatherEnd.
     pub const Pending = struct { site: Site, send: u64, recv: u64, bytes: usize, stream: ?gpu.Stream = null, ticket: ?u64 = null };
 
-    /// allGather split so the bytes can move while the GPU runs other work: gatherBegin takes `send` as the work
-    /// queued on `stream` so far leaves it and returns without waiting for it; work queued between the two calls must
-    /// neither write `send` nor touch `recv`; gatherEnd completes the gather (a host-staged transport blocks there
-    /// while the bytes move), and work queued on `stream` after it sees `recv`. One begun gather at a time per Coll and
-    /// no other call on it in between; both ranks pair them alike. An optional ticket transport may allow a second
-    /// begun gather after canQueue confirms same-stream and disjoint-buffer ownership. End each returned ticket
-    /// exactly once before reusing its spans. A transport without the split gathers at the end
-    /// (the same bytes, no overlap).
+    /// Begin without waiting; work until end cannot modify send/access recv. A second ticket requires canQueue.
     pub fn gatherBegin(c: Coll, site: Site, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) Error!Pending {
         var p: Pending = .{ .site = site, .send = send, .recv = recv, .bytes = count * dtype.size(), .stream = stream };
         if (c.timer == null) if (c.vtable.gather_submit) |f| {
@@ -488,8 +481,7 @@ test "TF_DS_COLL_TIME: sums by kind into the pass and the rounds, sync drains ar
     try std.testing.expectEqual(@as(u64, 0), fake_drains);
 }
 
-/// Conservative overflow-safe disjointness of all send and full receive spans. Allows each
-/// gather's own in-place send, but forbids any alias across independently pending gathers.
+/// TP2 cross-span checks allow each gather's own in-place send but reject overflow and cross-ticket aliases.
 pub fn disjointGathers(asend: u64, arecv: u64, abytes: usize, bsend: u64, brecv: u64, bbytes: usize) bool {
     if (abytes > std.math.maxInt(u64) / 2 or bbytes > std.math.maxInt(u64) / 2) return false;
     const spans_a = [_][2]u64{ .{ asend, abytes }, .{ arecv, 2 * abytes } };

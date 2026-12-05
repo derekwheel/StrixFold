@@ -44,3 +44,31 @@ pub const Settings = struct {
         if (s.progress == .worker and s.mode != .rdma_dmabuf) return error.BadSetting;
     }
 };
+
+test "bulk worker settings require direct memory and a bounded CPU affinity" {
+    try (Settings{}).validate();
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .progress = .worker }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .cpu = -1 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .cpu = @bitSizeOf(std.os.linux.cpu_set_t) }).validate());
+}
+
+test "two pending bulk gathers require direct worker and reject unsupported settings" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .signal_every = 8 }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .inflight = 2 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker, .inflight = 2 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .inflight = 3 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .signal_every = 2 }).validate());
+}
+
+test "oldest-first scheduling is isolated to the two-ticket direct worker" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .schedule = .oldest_first }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .schedule = .oldest_first }).validate());
+}
+
+test "producer pacing is bounded and only available to direct workers" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25 }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .producer_poll_us = 25 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 101 }).validate());
+}

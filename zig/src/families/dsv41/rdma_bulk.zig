@@ -85,8 +85,7 @@ pub const Bulk = struct {
     previous_upload_wait_ns: u64 = 0,
     progress_loop_ns: u64 = 0,
     worker: ?std.Thread = null,
-    // Main publishes command with release, worker publishes completion with release. The main
-    // thread owns begun; only the worker touches the protocol/CQs while worker mode is active.
+    // Release/acquire commands keep begun main-owned and protocol/CQs worker-owned.
     worker_state: std.atomic.Value(u32) = .init(3), // 3 starting, 0 idle, 1 submitted, 2 completed
     worker_command: Begun = undefined,
     worker_error: std.atomic.Value(u32) = .init(0),
@@ -208,16 +207,14 @@ pub const Bulk = struct {
     fn setFailure(b: *Bulk, cause: anyerror) void {
         _ = b.worker_error.cmpxchgStrong(0, @intFromError(cause), .acq_rel, .acquire);
     }
-    /// Monotonic error publication, independent of the reusable command/completion state.
-    /// It is safe for main/proxy/abort threads to query while a later worker command completes.
+    /// Monotonic atomic errors remain safe to query while later command/completion states change.
     pub fn failure(b: *Bulk) ?anyerror {
         if (b.settings.progress != .worker) return null;
         const code = b.worker_error.load(.acquire);
         return if (code == 0) null else @errorFromInt(@as(@TypeOf(@intFromError(error.Aborted)), @intCast(code)));
     }
 
-    // Only called while waiting for a producer and with no locally READY gather.
-    // CQ progress remains a tight poll whenever a registered receive region is offered.
+    // Producer-only sleeps require no locally READY gather; active CQ progress keeps polling.
     pub fn pauseProducer(b: *Bulk) void {
         if (b.settings.producer_poll_us == 0) {
             std.atomic.spinLoopHint();
@@ -565,28 +562,6 @@ test {
     _ = @import("rdma_bulk_test.zig");
 }
 
-test "bulk worker settings require direct memory and a bounded CPU affinity" {
-    try (Settings{}).validate();
-    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker }).validate();
-    try std.testing.expectError(error.BadSetting, (Settings{ .progress = .worker }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .cpu = -1 }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .cpu = @bitSizeOf(std.os.linux.cpu_set_t) }).validate());
-}
-
-test "two pending bulk gathers require direct worker and reject unsupported settings" {
-    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .signal_every = 8 }).validate();
-    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .inflight = 2 }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker, .inflight = 2 }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .inflight = 3 }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .signal_every = 2 }).validate());
-}
-
-test "oldest-first scheduling is isolated to the two-ticket direct worker" {
-    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .schedule = .oldest_first }).validate();
-    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .schedule = .oldest_first }).validate());
-}
-
 test "background worker failure is monotonic across reusable command completion states" {
     var b: Bulk = undefined;
     b.settings = .{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2 };
@@ -601,10 +576,4 @@ test "background worker failure is monotonic across reusable command completion 
     b.worker_error = .init(0); // an independent successful one-ticket transport
     b.worker_state.store(2, .release);
     try std.testing.expect(b.failure() == null);
-}
-
-test "producer pacing is bounded and only available to direct workers" {
-    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25 }).validate();
-    try std.testing.expectError(error.BadSetting, (Settings{ .producer_poll_us = 25 }).validate());
-    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 101 }).validate());
 }
