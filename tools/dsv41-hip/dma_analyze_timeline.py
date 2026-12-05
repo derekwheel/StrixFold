@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 import struct
-from analyze_trace import category, merge, duration, intersection, complement
+from timeline_intervals import category, merge, duration, intersection, complement
 
 W = Path.home()/'tfp/prefill-optimization'
 
