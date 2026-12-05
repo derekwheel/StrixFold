@@ -51,7 +51,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('run')
     args = p.parse_args()
-    if not re.fullmatch(r'research-[A-Za-z0-9_-]+', args.run):
+    if not re.fullmatch(r'(?:research|dma)-[A-Za-z0-9_-]+', args.run):
         raise ValueError('Only owned research runs may be finalized')
     with urllib.request.urlopen('http://192.168.100.79:8181/health', timeout=10) as response:
         h = json.load(response)
