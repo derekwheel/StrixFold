@@ -134,7 +134,7 @@ pub const Bulk = struct {
     tickets: [2]Ticket = .{ .{}, .{} },
     ticket_next: u64 = 0,
     compat_ticket: ?u64 = null,
-    const Ticket = struct { state: std.atomic.Value(u32) = .init(0), command: Begun = undefined };
+    const Ticket = struct { state: std.atomic.Value(u32) = .init(0), command: Begun = undefined, next_query_ns: u64 = 0 };
     const Begun = struct { ticket: u64 = 0, queued_ns: u64 = 0, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
     pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
@@ -296,6 +296,7 @@ pub const Bulk = struct {
         const ch = protocol.chunksFor(bytes, b.settings.chunk);
         b.ticket_next += 1;
         const t = &b.tickets[i];
+        t.next_query_ns = 0;
         t.command = .{ .ticket = b.ticket_next, .queued_ns = clock(), .tx_key = tx_key, .rx_key = rx_key, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
         if (b.trace) |tr| {
             tr.record(.bulk_direct, trace_seq, site, bytes, 0);
@@ -347,6 +348,14 @@ pub const Bulk = struct {
                 const i = next orelse break;
                 active = true;
                 const p = b.tickets[i].command;
+                if (b.settings.producer_poll_us != 0) {
+                    const now = clock();
+                    if (now < b.tickets[i].next_query_ns) {
+                        producer_waiting = true;
+                        break; // only the event query waits; CQs below are still polled now
+                    }
+                    b.tickets[i].next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
+                }
                 b.gpu_wait_queries += 1;
                 if (!try b.producerAt(i).done()) {
                     producer_waiting = true;
