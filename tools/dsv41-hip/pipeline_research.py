@@ -102,7 +102,8 @@ def main():
    window.run([sys.executable,str(source/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-qual.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],'qual',240,W,minimum=180)
    for script,extra in (('mixed_check.py',[]),('multi_prefill_check.py',[]),('vision_check.py',['--boundary']),('boundary_check.py',['--reference',str(W/'results/extended-20261204T053057Z-traffic-baseline-boundary.json')])):
     name=script.removesuffix('.py')
-    window.run([sys.executable,str(W/'scripts'/script),'--output',str(W/'results'/(rid+'-'+name+'.json')),*extra],name,240,W,minimum=180)
+    minimum=120 if script in('vision_check.py','boundary_check.py')else 180
+    window.run([sys.executable,str(W/'scripts'/script),'--output',str(W/'results'/(rid+'-'+name+'.json')),*extra],name,240,W,minimum=minimum)
   if profile:window.run([sys.executable,str(source/'tools/dsv41-hip/profile_stop.py'),rid],'profiler-finalize',30,W)
   window.stop(config,rid)
   window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',str(W/'profiles'/(rid+'-rank0.log'))],'rank0-log',30,W)
