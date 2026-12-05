@@ -11,6 +11,55 @@ configuration is safe while production runs. **The activation commands restart
 both ranks** and typically interrupt service for about 2–3 minutes. Reading this
 guide or checking out the branch does not enable the option.
 
+## Bash controller
+
+The executable [strixfold-control.sh](strixfold-control.sh) wraps these commands.
+On Andromeda, the convenience path is `~/tfp/prefill-optimization/strixfold.sh`.
+It uses the existing tested binaries; no rebuild is needed.
+
+Choose one start command when the engine is stopped:
+
+```bash
+~/tfp/prefill-optimization/strixfold.sh start base
+~/tfp/prefill-optimization/strixfold.sh start dma-off
+~/tfp/prefill-optimization/strixfold.sh start dma-on
+```
+
+`base` selects the original production configuration. `dma-off` selects the newer
+build with legacy TCP bulk collectives, and `dma-on` selects direct DMA-BUF bulk
+RDMA with two inflight gathers. Both newer modes preserve production features and
+cache budgets, and use separate disk-cache roots.
+
+```bash
+~/tfp/prefill-optimization/strixfold.sh status
+~/tfp/prefill-optimization/strixfold.sh stop
+~/tfp/prefill-optimization/strixfold.sh restart dma-on
+~/tfp/prefill-optimization/strixfold.sh restart dma-off
+~/tfp/prefill-optimization/strixfold.sh restart base
+```
+
+Use `restart MODE` to switch a running engine. Plain `start MODE` refuses an
+already-running server. Restart validates/prepares the selected config before
+stopping the old one. A startup failure does not automatically start another mode;
+inspect the logs, then explicitly start `base` if rollback is needed.
+
+`prepare` checks the tested build identities, creates/checks the two separate
+configs and copies them to Vivian without starting a model:
+
+```bash
+~/tfp/prefill-optimization/strixfold.sh prepare
+```
+
+The generated configs are `config/strixfold-dma-off.conf` and
+`config/strixfold-dma-on.conf` under the investigation workspace on both hosts.
+The controller refuses to overwrite a different local generated config. It leaves
+the original `production-vision.conf`, `tensorfold.sh`, deployment links, models
+and original cache directory intact. Stop/status read the latest run's recorded
+config so that shutdown uses the selected mode. Run commands in a persistent
+terminal/tmux session; no arguments print help without changing the engine.
+
+The manual commands below remain available without the controller.
+
 ## Tested settings
 
 Set these on **both ranks**:

@@ -6,6 +6,8 @@ For the `jmejiaperez` branch's optional direct GPU-buffer bulk RDMA on the exist
 Andromeda/Vivian pair, see [enablement and rollback](RDMA-ENABLEMENT.md). The guide
 includes both-rank environment settings, the tested immutable build, a separate
 configuration/cache root, and verification without changing transport defaults.
+The [Bash controller](strixfold-control.sh) provides `start MODE`, `restart MODE`,
+`stop`, `status` and `prepare` for `base`, `dma-off` and `dma-on`.
 
 | What | Where |
 |---|---|
