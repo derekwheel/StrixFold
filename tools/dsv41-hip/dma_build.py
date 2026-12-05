@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from dma_research import SOURCE, identity
 from research_window import Window, W
 
@@ -17,6 +18,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--label', required=True)
     p.add_argument('--wmma-probe', action='store_true')
+    p.add_argument('--host-aux-check', action='store_true')
     a = p.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', a.label):
         raise ValueError('Literal label required')
@@ -67,6 +69,11 @@ def main():
                  'print("Verified",len(d),"immutable native files")')
         window.run(['ssh', '-o', 'BatchMode=yes', 'node0', 'python3 -c ' + __import__('shlex').quote(check)],
                    'remote-native-verify', 45)
+        if a.host_aux_check:
+            for fault in ('none', 'site', 'close'):
+                window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/host_aux_pair.py'), '--bundle', a.label,
+                            '--fault', fault, '--prefix', str(W/'results'/(rid+'-aux-'+fault))],
+                           'aux-'+fault, 50, minimum=65)
     print(json.dumps(dict(bundle=a.label, commit=commit, restored=True)), flush=True)
 
 
