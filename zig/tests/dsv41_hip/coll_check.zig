@@ -326,6 +326,45 @@ fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, warmups: usize, out: 
     return bad;
 }
 
+fn sameFailure(expected: coll.Error, result: anytype) !void {
+    if (result) |_| return error.FailedCollectiveBecameHealthy else |err| {
+        if (err != expected) return error.FirstCollectiveErrorChanged;
+    }
+}
+
+/// Leave completed A owned by its ticket, then make B fail in the background. check()
+/// must publish the failure before either ticket is finished; all later calls keep it.
+fn ticketFault(e: *Env) !u8 {
+    const bytes = 20 << 20;
+    @memset(e.host[0 .. bytes / 4], 0x17a3c591);
+    const a_src = try e.send.at(0);
+    const b_src = try e.send.at(100 << 20);
+    try gpu.copyH2D(e.d, a_src, std.mem.sliceAsBytes(e.host[0 .. bytes / 4]));
+    try gpu.copyH2D(e.d, b_src, std.mem.sliceAsBytes(e.host[0 .. bytes / 4]));
+    const a = try e.c.gatherBegin(.at(.test_only, 0), a_src, try e.recv.at(0), bytes, .u8, e.s);
+    if (a.ticket == null) return error.MissingTicket;
+    var pause: std.c.timespec = .{ .sec = 0, .nsec = 50 * std.time.ns_per_ms };
+    _ = std.c.nanosleep(&pause, null);
+    const start = nowNs();
+    const b = try e.c.gatherBegin(.at(.test_only, if (e.rank == 0) 99 else 1), b_src, try e.recv.at(200 << 20), bytes, .u8, e.s);
+    var observed: ?coll.Error = null;
+    while (observed == null) {
+        e.c.check() catch |err| {
+            observed = err;
+        };
+        if (nowNs() - start > 3 * std.time.ns_per_s) return error.BackgroundFailureNotPublished;
+        std.atomic.spinLoopHint();
+    }
+    try sameFailure(observed.?, e.c.gatherEnd(a, e.s));
+    try sameFailure(observed.?, e.c.gatherEnd(b, e.s));
+    try sameFailure(observed.?, e.c.gatherBegin(.at(.test_only, 2), a_src, try e.recv.at(0), bytes, .u8, e.s));
+    try sameFailure(observed.?, e.c.allGather(.at(.test_only, 2), a_src, try e.recv.at(0), bytes, .u8, e.s));
+    e.c.abort(.cancelled);
+    try sameFailure(observed.?, e.c.check());
+    std.debug.print("fault-result: rank={d} calls=2 error={s} after_ms={d}\n", .{ e.rank, @errorName(observed.?), (nowNs() - start) / std.time.ns_per_ms });
+    return 3;
+}
+
 const Fault = enum { kill, stall, site, abort, close };
 var peer_mode = false;
 
@@ -769,6 +808,7 @@ pub fn main(init: std.process.Init) !u8 {
     var warmups: usize = 5;
     var inplace = false;
     var ticket_check = false;
+    var ticket_fault = false;
     var work_mib: usize = 512;
     var work_us: u64 = 0;
     var i: usize = 4;
@@ -787,6 +827,7 @@ pub fn main(init: std.process.Init) !u8 {
         if (std.mem.eql(u8, args[i], "--overlap")) overlap_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--bulk-reps")) bulk_reps = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--warmups")) warmups = try std.fmt.parseInt(usize, args[i + 1], 10);
+        if (std.mem.eql(u8, args[i], "--ticket-fault")) ticket_fault = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--ticket-check")) ticket_check = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--inplace")) inplace = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--work-mib")) work_mib = try std.fmt.parseInt(usize, args[i + 1], 10);
@@ -829,6 +870,7 @@ pub fn main(init: std.process.Init) !u8 {
     defer std.heap.page_allocator.free(host);
     if (inplace and bulk_reps == 0) return error.BadInplaceMode;
     var e: Env = .{ .d = &d, .s = s, .c = c, .rank = rank, .send = send, .recv = recv, .host = host, .inplace = inplace };
+    if (ticket_fault) return ticketFault(&e);
     if (fault != null or peer_mode) return faultRun(&e, fault, fault_at, fault_calls);
     var out: std.ArrayList(u8) = .empty;
     if (bulk_reps > 0) {

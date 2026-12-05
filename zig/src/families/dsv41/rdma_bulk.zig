@@ -122,7 +122,7 @@ pub const Bulk = struct {
     // thread owns begun; only the worker touches the protocol/CQs while worker mode is active.
     worker_state: std.atomic.Value(u32) = .init(3), // 3 starting, 0 idle, 1 submitted, 2 completed
     worker_command: Begun = undefined,
-    worker_error: ?anyerror = null,
+    worker_error: std.atomic.Value(u32) = .init(0),
     device: c_int,
     notification: std.atomic.Value(u32) = .init(0),
     queue: queue_mod.Queue = undefined,
@@ -189,7 +189,7 @@ pub const Bulk = struct {
         if (settings.progress == .worker) {
             b.worker = try std.Thread.spawn(.{}, workerLoop, .{b});
             while (b.worker_state.load(.acquire) == 3) b.park(3);
-            if (b.worker_error) |e| {
+            if (b.failure()) |e| {
                 b.worker.?.join();
                 b.worker = null;
                 return e;
@@ -209,7 +209,7 @@ pub const Bulk = struct {
     fn workerLoop(b: *Bulk) void {
         @import("tcp_proxy.zig").TcpProxy.pin(b.settings.cpu);
         b.d.check(b.d.api.hipSetDevice(b.device), "bulk worker hipSetDevice") catch |e| {
-            b.worker_error = e;
+            b.setFailure(e);
             b.worker_state.store(2, .release);
             b.wake();
             return;
@@ -218,7 +218,7 @@ pub const Bulk = struct {
         b.wake();
         if (b.settings.inflight == 2) {
             b.workerQueueLoop() catch |e| {
-                b.worker_error = e;
+                b.setFailure(e);
                 b.worker_state.store(2, .release);
                 b.notify();
             };
@@ -231,18 +231,22 @@ pub const Bulk = struct {
                 continue;
             }
             b.execute(b.worker_command) catch |e| {
-                b.worker_error = e;
+                b.setFailure(e);
             };
             b.worker_state.store(2, .release);
             b.wake();
         }
     }
 
-    /// Published by the only progress owner before its release-store of completion/failure.
-    /// Reading success state2 in one-ticket mode is harmless: worker_error remains null.
+    fn setFailure(b: *Bulk, cause: anyerror) void {
+        _ = b.worker_error.cmpxchgStrong(0, @intFromError(cause), .acq_rel, .acquire);
+    }
+    /// Monotonic error publication, independent of the reusable command/completion state.
+    /// It is safe for main/proxy/abort threads to query while a later worker command completes.
     pub fn failure(b: *Bulk) ?anyerror {
-        if (b.settings.progress == .worker and b.worker_state.load(.acquire) == 2) return b.worker_error;
-        return null;
+        if (b.settings.progress != .worker) return null;
+        const code = b.worker_error.load(.acquire);
+        return if (code == 0) null else @errorFromInt(@as(@TypeOf(@intFromError(error.Aborted)), @intCast(code)));
     }
 
     fn notify(b: *Bulk) void {
@@ -497,7 +501,7 @@ pub const Bulk = struct {
                 if (b.core.stop.load(.acquire)) return error.Aborted;
                 b.park(1);
             }
-            if (b.worker_error) |e| return e;
+            if (b.failure()) |e| return e;
             if (b.worker_state.load(.acquire) != 2) return error.BadSetting;
             b.worker_state.store(0, .release);
             b.wake();
@@ -670,17 +674,18 @@ test "oldest-first scheduling is isolated to the two-ticket direct worker" {
     try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .schedule = .oldest_first }).validate());
 }
 
-test "background worker failure is published independently of which ticket the caller finishes" {
+test "background worker failure is monotonic across reusable command completion states" {
     var b: Bulk = undefined;
     b.settings = .{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2 };
-    b.worker_error = error.Mismatch;
+    b.worker_error = .init(0);
     b.worker_state = .init(1);
     try std.testing.expect(b.failure() == null);
-    b.worker_state.store(2, .release);
+    b.setFailure(error.Mismatch);
     try std.testing.expectEqual(error.Mismatch, b.failure().?);
-    b.worker_error = null; // one-ticket success uses state2 too
-    try std.testing.expect(b.failure() == null);
-    b.settings.progress = .@"inline";
-    b.worker_error = error.Timeout;
+    b.worker_state.store(0, .release);
+    b.setFailure(error.Timeout);
+    try std.testing.expectEqual(error.Mismatch, b.failure().?);
+    b.worker_error = .init(0); // an independent successful one-ticket transport
+    b.worker_state.store(2, .release);
     try std.testing.expect(b.failure() == null);
 }

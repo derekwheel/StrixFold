@@ -53,7 +53,7 @@ def main():
      prefix=W/'results'/(rid+'-'+mode+'-isolated')
      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--inflight',str(a.inflight if mode=='rdma_dmabuf' else 1),'--schedule',a.schedule if mode=='rdma_dmabuf' and a.inflight==2 else 'round_robin','--signal-every',str(a.signal_every),'--reps','20','--prefix',str(prefix)]
      window.run(command,'bulk-micro-'+mode,150,W,minimum=300)
-     for fault in ('kill','stall','site','abort','close'):
+     for fault in ('kill','stall','site','abort','close')+ (('ticket_site',)if mode=='rdma_dmabuf'and a.inflight==2 else()):
       command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--inflight',str(a.inflight if mode=='rdma_dmabuf' else 1),'--schedule',a.schedule if mode=='rdma_dmabuf' and a.inflight==2 else 'round_robin','--signal-every',str(a.signal_every),'--reps','1','--prefix',str(W/'results'/(rid+'-'+mode+'-fault-'+fault)),'--fault',fault]
       window.run(command,'bulk-fault-'+mode+'-'+fault,150,W,minimum=180)
   base=(W/'config/slots-4352.conf').read_text()+"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/"+a.label+"'\nCOLL_STATS=1\nLOGITS_SHA=1\n"

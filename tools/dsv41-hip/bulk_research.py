@@ -90,7 +90,8 @@ def pair_collective(args):
                 # Only our unloaded-model harness receives faults; production PIDs are never signaled.
                 script = script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30',
                                         'TF_COLL_PROGRESS_MS=500 TF_COLL_GPU_WAIT_S=1')
-                script += f' --fault-calls prefill --at 1 --fault {args.fault}' if rank == 0 else ' --fault-calls prefill --peer-faults 1'
+                if args.fault == 'ticket_site':script += ' --ticket-fault 1'
+                else:script += f' --fault-calls prefill --at 1 --fault {args.fault}' if rank == 0 else ' --fault-calls prefill --peer-faults 1'
             command = ['ssh', '-o', 'BatchMode=yes', 'node0', 'bash', '-s'] if rank == 0 else ['bash', '-s']
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
             proc.stdin.write(script.encode())
@@ -107,7 +108,7 @@ def pair_collective(args):
     for rank in (0, 1):
         text = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').read_text()
         if args.fault:
-            if rank == 1 or args.fault in ('site', 'abort'):
+            if rank == 1 or args.fault in ('site', 'abort', 'ticket_site'):
                 assert codes[rank] == 3, (rank, codes)
                 assert re.search(r'fault-result: rank=\d+ calls=\d+ error=(?:PeerLost|Timeout|Mismatch|Aborted|CollectiveFailed) after_ms=\d+', text), text
             elif args.fault == 'kill':
@@ -156,10 +157,11 @@ def main():
     parser.add_argument('--sweep', action='store_true')
     parser.add_argument('--reference-results', type=Path)
     parser.add_argument('--inplace', action='store_true')
-    parser.add_argument('--fault', choices=('kill', 'stall', 'site', 'abort', 'close'))
+    parser.add_argument('--fault', choices=('kill', 'stall', 'site', 'abort', 'close', 'ticket_site'))
     parser.add_argument('--fault-gate', action='store_true')
     parser.add_argument('--post-sizes', help='Additional uncached numerical checks after API qualification')
     args = parser.parse_args()
+    if args.fault=='ticket_site'and(args.inflight!=2 or args.modes!='rdma_dmabuf'):raise ValueError('Ticket fault requires direct two-ticket mode')
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
         return
