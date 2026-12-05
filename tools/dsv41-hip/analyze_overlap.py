@@ -26,7 +26,7 @@ def analyze(runs):
     pair=(row['input_sha256'],row['token_ids_sha256'])
     if size in expected and pair!=expected[size]:raise ValueError('Changed input or generated tokens')
     expected[size]=pair
-    cfg=(row['bulk_progress'],row['inflight'],row['signal_every'],row['chunk_mib'],row['window'])
+    cfg=(row['bulk_progress'],row['inflight'],row.get('schedule','round_robin'),row['signal_every'],row['chunk_mib'],row['window'])
     if key in configs and configs[key]!=cfg:raise ValueError('Changed settings between blocks')
     configs[key]=cfg
     if row['warmup']:continue
