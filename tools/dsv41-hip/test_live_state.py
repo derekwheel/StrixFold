@@ -65,6 +65,20 @@ class LiveStateTest(unittest.TestCase):
         with patch.object(ls, 'current', return_value=(self.hosts, self.health)):
             self.assertTrue(ls.verify(self.path)['passed'])
 
+    def test_object_integrity_checks_bytes_instead_of_only_the_manifest(self):
+        root = Path(self.temp.name)
+        obj = root/'kernel.hsaco'
+        obj.write_bytes(b'original')
+        manifest = root/'manifest.json'
+        manifest.write_text(json.dumps(dict(objects=[dict(file=obj.name, bytes=8,
+            sha256=hashlib.sha256(obj.read_bytes()).hexdigest())])))
+        scope = dict(json=json, hashlib=hashlib)
+        exec(ls.KIT_CHECK, scope)
+        scope['check_kit'](manifest)
+        obj.write_bytes(b'modified')
+        with self.assertRaisesRegex(RuntimeError, 'integrity mismatch'):
+            scope['check_kit'](manifest)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -212,7 +212,7 @@ class Window:
                 now = time.monotonic()
                 for prior in (self.root/'receipts').glob('*-window.json'):
                     state = json.loads(prior.read_text())
-                    end = state.get('recovery_finished')
+                    end = state.get('manual_recovery_finished', state.get('recovery_finished'))
                     if state.get('restored') and end is not None and 0 <= now-end < 60:
                         raise RuntimeError('Keep the restored active service available for at least 60 seconds between windows')
                 snapshot = self.path.with_suffix('.baseline.json')

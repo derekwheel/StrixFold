@@ -11,7 +11,14 @@ import subprocess
 import urllib.request
 
 HEALTH = 'http://192.168.100.79:8081/health'
-READ_HOST = r'''
+KIT_CHECK = r'''
+def check_kit(manifest):
+ for obj in json.loads(manifest.read_text())['objects']:
+  data=(manifest.parent/obj['file']).read_bytes()
+  if len(data)!=obj['bytes'] or hashlib.sha256(data).hexdigest()!=obj['sha256']:
+   raise RuntimeError('Active kit object integrity mismatch: '+obj['file'])
+'''
+READ_HOST = KIT_CHECK + r'''
 import base64,hashlib,json,os,socket,subprocess
 from pathlib import Path
 h=Path.home();run=(h/'tfp/run/serve/latest').resolve();rank=1 if socket.gethostname().lower().startswith('andromeda')else 0
@@ -36,6 +43,7 @@ if engine.get('alive'):
   if item.startswith(b'TF_COLL_BULK=')or item.startswith(b'TF_COLL_BULK_'):
    k,v=item.decode().split('=',1);env[k]=v
 deploy=Path(resolved['deploy']['dir']);kit=deploy/'native-hip/share/tensorfold/hip/gfx1151/dsv41/manifest.json'
+check_kit(kit)
 gtt=Path('/sys/class/drm/card0/device/mem_info_gtt_used');ports={}
 for port in(8081,8181):
  with socket.socket()as s:s.settimeout(1);ports[str(port)]=s.connect_ex(('127.0.0.1',port))==0
