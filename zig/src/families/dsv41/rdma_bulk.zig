@@ -17,6 +17,7 @@ pub const Settings = struct {
     chunk: usize = 4 << 20,
     window: usize = 4,
     inflight: usize = 1,
+    schedule: queue_mod.Schedule = .round_robin,
     signal_every: usize = 1,
     progress: Progress = .@"inline",
     cpu: i32 = 7,
@@ -34,10 +35,12 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_CPU")) |v| s.cpu = try std.fmt.parseInt(i32, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_SIGNAL_EVERY")) |v| s.signal_every = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+        if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.schedule != .round_robin and s.inflight != 2) return error.BadSetting;
         if (s.inflight != 1 and s.inflight != 2) return error.BadSetting;
         if (s.inflight == 2 and (s.mode != .rdma_dmabuf or s.progress != .worker)) return error.BadSetting;
         if (s.signal_every != 1 and s.signal_every != 4 and s.signal_every != 8) return error.BadSetting;
@@ -178,11 +181,11 @@ pub const Bulk = struct {
             break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
         } else null;
         b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
-        b.queue = .{ .health = &b.core, .signal_every = settings.signal_every };
+        b.queue = .{ .health = &b.core, .signal_every = settings.signal_every, .schedule = settings.schedule };
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
-        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d} peer_health_us={d} tcp_busy_poll=0", .{ @tagName(settings.mode), settings.chunk, settings.window, rank, protocol.peer_check_ns / std.time.ns_per_us });
+        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d} peer_health_us={d} tcp_busy_poll=0 progress={s} inflight={d} signal_every={d} schedule={s}", .{ @tagName(settings.mode), settings.chunk, settings.window, rank, protocol.peer_check_ns / std.time.ns_per_us, @tagName(settings.progress), settings.inflight, settings.signal_every, @tagName(settings.schedule) });
         if (settings.progress == .worker) {
             b.worker = try std.Thread.spawn(.{}, workerLoop, .{b});
             while (b.worker_state.load(.acquire) == 3) b.park(3);

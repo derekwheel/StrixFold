@@ -329,7 +329,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     const dev_name = try nic.deviceName(&vb, &name_buf, id.rank);
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
     var extra_buf: [256]u8 = undefined;
-    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto={d} bulk_chunk={d} bulk_window={d} bulk_progress={s} bulk_signal={d} bulk_inflight={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), if (bulk_settings.inflight == 2) @as(u32, 2) else @as(u32, 1), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress), bulk_settings.signal_every, bulk_settings.inflight });
+    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto={d} bulk_chunk={d} bulk_window={d} bulk_progress={s} bulk_signal={d} bulk_inflight={d} bulk_sched={s}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), if (bulk_settings.inflight == 2) @as(u32, 2) else @as(u32, 1), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress), bulk_settings.signal_every, bulk_settings.inflight, @tagName(bulk_settings.schedule) });
     const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);

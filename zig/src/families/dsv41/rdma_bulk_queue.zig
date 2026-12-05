@@ -7,6 +7,8 @@ const abi = nic.vabi;
 const control_bit: u64 = 1 << 63;
 const version: [56]u8 = .{2} ++ @as([55]u8, @splat(0));
 
+pub const Schedule = enum { round_robin, oldest_first };
+
 pub const Slot = struct {
     active: bool = false,
     local: p.Ready = undefined,
@@ -39,6 +41,7 @@ pub const Queue = struct {
     outstanding: usize = 0,
     ledger: [64]Entry = @splat(.{}),
     cursor: usize = 0,
+    schedule: Schedule = .round_robin,
     signal_every: usize = 1,
     doorbells: u64 = 0,
     completions: u64 = 0,
@@ -165,12 +168,14 @@ pub const Queue = struct {
         const count = @min(available, q.health.window - q.outstanding);
         var writes: [8]nic.Nic.Write = undefined;
         for (writes[0..count], 0..) |*w, i| {
-            var index = q.cursor;
-            for (0..2) |_| {
+            var selected: ?usize = null;
+            for (0..2) |offset| {
+                const index = (q.cursor + offset) % 2;
                 const s = &q.slots[index];
-                if (s.active and s.peer != null and s.next < s.local.chunks) break;
-                index = 1 - index;
+                if (!s.active or s.peer == null or s.next == s.local.chunks) continue;
+                if (selected == null or (q.schedule == .oldest_first and s.local.seq < q.slots[selected.?].local.seq)) selected = index;
             }
+            const index = selected orelse return error.Mismatch;
             q.cursor = 1 - index;
             const s = &q.slots[index];
             const peer = s.peer.?;

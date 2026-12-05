@@ -188,6 +188,7 @@ const queued = @import("rdma_bulk_queue.zig");
 const QueueRunner = struct {
     rank: *Rank,
     signal: usize,
+    schedule: queued.Schedule = .round_robin,
     wrong: bool = false,
     failure: ?anyerror = null,
     fn run(r: *QueueRunner) void {
@@ -197,7 +198,7 @@ const QueueRunner = struct {
     }
     fn inner(r: *QueueRunner) !void {
         const a = r.rank;
-        var q: queued.Queue = .{ .health = &a.core, .last_seq = a.first_seq - 1, .signal_every = r.signal };
+        var q: queued.Queue = .{ .health = &a.core, .last_seq = a.first_seq - 1, .signal_every = r.signal, .schedule = r.schedule };
         const stride = a.tx.len / 2;
         const lengths = [_]usize{ 0, 1, 4095, 4096, 4097, 131071 };
         for (0..if (r.wrong) @as(usize, 1) else 48) |round| {
@@ -231,7 +232,7 @@ const QueueRunner = struct {
     }
 };
 
-fn queueExercise(signal: usize, window: usize, wrong: bool) !void {
+fn queueExercise(signal: usize, window: usize, wrong: bool, schedule: queued.Schedule) !void {
     const device = std.c.getenv("TF_RDMA_TEST_DEVICE") orelse return error.SkipZigTest;
     const gid = try nic.parseGidIndex(if (std.c.getenv("TF_RDMA_GID_INDEX")) |s| std.mem.span(s) else null);
     var v = try nic.Verbs.open(null);
@@ -244,8 +245,8 @@ fn queueExercise(signal: usize, window: usize, wrong: bool) !void {
     try b.n.connect(a.n.info(bulk.receive_depth, bulk.control_bytes));
     for ([_]*Rank{ a, b }) |r| r.core = .{ .nic = &r.n, .control_tx = r.ctx, .control_rx = r.crx, .epoch = @splat(7), .rank = r.rank, .window = window, .arrival_ns = std.time.ns_per_s, .progress_ns = std.time.ns_per_s };
     b.slow = true;
-    var ar: QueueRunner = .{ .rank = a, .signal = signal };
-    var br: QueueRunner = .{ .rank = b, .signal = signal, .wrong = wrong };
+    var ar: QueueRunner = .{ .rank = a, .signal = signal, .schedule = schedule };
+    var br: QueueRunner = .{ .rank = b, .signal = signal, .wrong = wrong, .schedule = schedule };
     const thread = try std.Thread.spawn(.{}, QueueRunner.run, .{&br});
     ar.run();
     thread.join();
@@ -259,8 +260,8 @@ fn queueExercise(signal: usize, window: usize, wrong: bool) !void {
 }
 
 test "two bulk tickets real HCA partial chunks global window signaling skew and immediate rollover" {
-    for ([_]usize{ 1, 4, 8 }) |signal| for ([_]usize{ 2, 4, 8 }) |window| try queueExercise(signal, window, false);
+    for ([_]usize{ 1, 4, 8 }) |signal| for ([_]usize{ 2, 4, 8 }) |window| for ([_]queued.Schedule{ .round_robin, .oldest_first }) |schedule| try queueExercise(signal, window, false, schedule);
 }
 test "two bulk tickets real HCA refuses wrong site before data" {
-    try queueExercise(8, 2, true);
+    try queueExercise(8, 2, true, .oldest_first);
 }
