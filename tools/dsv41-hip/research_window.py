@@ -238,6 +238,11 @@ class Window:
         try:
             a,cwd,env = lifecycle(self.recovery_config,'down')
             self.run(a,'stop-production',45,cwd,env)
+            if self.check:
+                # The lock holder can exit just after down reports success. Confirm release before any build/probe.
+                self.run(['flock', '-w', '10', '/var/tmp/halo-gpu.lock', 'true'], 'gpu-released-andromeda', 15)
+                self.run(['ssh', '-o', 'BatchMode=yes', 'node0', 'flock', '-w', '10',
+                          '/var/tmp/halo-gpu.lock', 'true'], 'gpu-released-vivian', 20)
         except BaseException:
             recover(self.path)
             self.lock.close()

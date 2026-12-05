@@ -87,8 +87,8 @@ def main():
             remote = 'tfp/prefill-optimization/micro/'+rid
             window.run(['ssh', 'node0', 'mkdir', '-p', remote], 'probe-dir', 15)
             window.run(['scp', '-q', str(probe), 'node0:'+remote+'/probe'], 'probe-copy', 15)
-            window.run(['timeout', '20', 'flock', '-n', '/var/tmp/halo-gpu.lock', str(probe)], 'wmma-andromeda', 25)
-            window.run(['ssh', 'node0', 'timeout', '20', 'flock', '-n', '/var/tmp/halo-gpu.lock', remote+'/probe'], 'wmma-vivian', 25)
+            window.run(['timeout', '25', 'flock', '-w', '10', '/var/tmp/halo-gpu.lock', str(probe)], 'wmma-andromeda', 30)
+            window.run(['ssh', 'node0', 'timeout', '25', 'flock', '-w', '10', '/var/tmp/halo-gpu.lock', remote+'/probe'], 'wmma-vivian', 30)
         if a.bulk_micro:
             prefix = W/'results'/(rid+'-bulk-micro')
             window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/bulk_research.py'), 'collective-pair',
