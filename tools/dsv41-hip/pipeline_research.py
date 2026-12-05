@@ -16,7 +16,9 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
+ sizes=[int(n)for n in a.numeric_sizes.split(',')]if a.numeric_sizes else[a.size]
+ if not sizes or any(n not in(32768,65536,131072)for n in sizes) or len(set(sizes))!=len(sizes):raise ValueError('Invalid numeric sizes')
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
  stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='research-'+stamp+'-'+a.phase
  source=W/'worktree'
@@ -56,7 +58,7 @@ def main():
   if window.remaining()<180:raise TimeoutError('Build complete; not enough budget to load private model safely')
   window.start(config,rid);window.sample(rid)
   clock=calibrate();(W/'profiles'/(rid+'-clock.json')).write_text(json.dumps(clock,indent=2))
-  tests=[('numeric',a.size,W/'benchmarks/inputs',64)]
+  tests=[('numeric'+(str(n)if a.numeric_sizes else''),n,W/'benchmarks/inputs',64)for n in sizes]
   if a.phase=='timeline' and not a.numeric_only:tests.append(('broad',93335,W/'benchmarks/spark-method',1))
   result_paths=[]
   for case,n,inputs,budget in tests:

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import struct
+import statistics
 from research_window import W
 
 LAYOUT=struct.Struct('<QQQQIIII')
@@ -143,6 +144,17 @@ def analyze(run):
     'collective_consume_before_peer_submission_s':seconds(intersect(consume,peer_not_submitted)),
     'collective_consume_with_both_submitted_s':seconds(intersect(consume,both_submitted)),
     'transport_host_interval_union_s':seconds(transport)}
+  bulk_latency={};payloads=collections.Counter()
+  for rank in(0,1):
+   gaps=collections.defaultdict(list)
+   for key,events in by[rank].items():
+    if key[1]!=0 or 'gather_begin'not in events:continue
+    begin=events['gather_begin']
+    if not start<=begin['ns']<end or not('bulk_direct'in events or 'bulk_stage_queued'in events):continue
+    if rank==0:payloads[begin['bytes']]+=1
+    for lo,hi,name in(('gather_begin','bulk_end_enter','begin_to_end_enter_s'),('bulk_ready_posted','bulk_write_posted','ready_to_first_write_s'),('bulk_end_enter','bulk_done','end_enter_to_done_s')):
+     if lo in events and hi in events:gaps[name].append((events[hi]['ns']-events[lo]['ns'])/1e9)
+   bulk_latency[rank]={name:dict(count=len(values),sum=sum(values),median=statistics.median(values),max=max(values))for name,values in gaps.items()}
   traffic=collections.defaultdict(lambda:{'count':0,'bytes':0})
   fallbacks={r['seq']for r in host[0]if r['kind']=='tcp_fallback'}
   staged={r['seq']for r in host[0]if r['kind']=='bulk_stage_queued'}
@@ -151,7 +163,7 @@ def analyze(run):
    if event['kind']=='gather_begin'and start<=event['ns']<end:
     route='tcp_fallback'if event['seq']in fallbacks else'bulk_dma'if event['seq']in staged else'bulk_dmabuf'if event['seq']in direct else'rdma'
     traffic[route]['count']+=1;traffic[route]['bytes']+=event['bytes']
-  out.append({'logical_collective_payload_by_route_rank0':dict(traffic),'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
+  out.append({'bulk_payload_histogram_rank0':dict(payloads),'bulk_host_timing':bulk_latency,'logical_collective_payload_by_route_rank0':dict(traffic),'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
  result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'cross_rank_midpoint_uncertainty_ns':epsilon,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
  'limits':'Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
  (W/'results'/(run+'-pipeline.json')).write_text(json.dumps(result,indent=2)+'\n');return result
