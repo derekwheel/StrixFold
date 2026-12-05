@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
 from research_window import Window, W
@@ -21,7 +20,7 @@ def identity(source=SOURCE):
     return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
 
 
-def private_config(baseline, bundle, rid, extra):
+def private_config(baseline, bundle, rid, extra, timeline=False):
     # Append overrides: preserve the active model, capacity, kernels and all nine bulk settings.
     text = Path(baseline).read_text()
     text += ("\n# Private uncached research; original cache roots remain protected.\n"
@@ -32,10 +31,15 @@ def private_config(baseline, bundle, rid, extra):
              "PROMPT_DISK_DIR='$HOME/tfp/prefill-optimization/private-cache/" + rid + "'\n"
              "COLL_STATS=1\nLOGITS_SHA=1\nREADY_TIMEOUT_S=150\nSTOP_TIMEOUT_S=20\n"
              "LOCK_WAIT_S=15\nLOCK_TRIES=1\nPROBE_TIMEOUT_S=45\n")
-    if extra:
+    if extra or timeline:
         # Existing WRAP includes the selected DMA configuration and dashboard. Do not replace it.
-        env = ' '.join(extra)
         for rank in (0, 1):
+            env = ' '.join(extra)
+            if timeline:
+                home = '/home/vivian' if rank == 0 else '/home/andromeda'
+                env += (f' TF_DS_PREFILL_TRACE=1 TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin'
+                        f' /opt/rocm/10.1.0/bin/rocprofv3 --kernel-trace --memory-copy-trace --stats --output-format csv'
+                        f' -d {home}/tfp/prefill-optimization/profiles/{rid}/rank{rank} --')
             text += f'WRAP{rank}="/usr/bin/env {env} ${{WRAP{rank}:-}}"\n'
     return text
 
@@ -50,6 +54,7 @@ def main():
     p.add_argument('--reps', type=int, default=3)
     p.add_argument('--env', action='append', default=[])
     p.add_argument('--io-stats', action='store_true')
+    p.add_argument('--timeline', action='store_true')
     a = p.parse_args()
     for name in (a.bundle, a.label):
         if not re.fullmatch(r'[a-zA-Z0-9_-]+', name):
@@ -70,16 +75,19 @@ def main():
     deployed = json.loads((deploy/'DEPLOY.json').read_text())
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     rid = 'dma-' + stamp + '-' + a.label
-    extra = a.env + (['TF_DS_PREFILL_IO_STATS=1'] if a.io_stats else [])
+    extra = a.env + (['TF_DS_PREFILL_IO_STATS=1'] if a.io_stats or a.timeline else [])
     results = []
     with Window(rid) as window:
         baseline = json.loads(window.path.read_text())['recovery_config']
         config = W/'config'/(rid+'.conf')
-        config.write_text(private_config(baseline, a.bundle, rid, extra))
+        config.write_text(private_config(baseline, a.bundle, rid, extra, a.timeline))
         config.chmod(0o600)
         window.run(['scp', '-q', str(config), 'node0:tfp/prefill-optimization/config/'], 'config-copy', 30)
         window.sample(rid)
         window.start(config, rid)
+        sys.path.insert(0, str(W/'scripts'))
+        from calibrate_clocks import calibrate
+        (W/'profiles'/(rid+'-clock.json')).write_text(json.dumps(calibrate(), indent=2))
         # Separate first-after-start warmup from the measured series. KV caches stay disabled.
         cases = [('warmup', 'code', '4096', 1)] + [(f'{family}-{size}', family, str(size), a.reps) for size in sizes for family in families]
         for case, family, size, reps in cases:
@@ -95,13 +103,23 @@ def main():
                 row.update(resource_run=rid, source_commit=deployed['commit'], controller_commit=commit,
                            config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),
                            corpus_family=family, corpus_seed=a.seed, warmup=case == 'warmup',
-                           diagnostic=a.io_stats, experimental_env=extra, baseline='DMA-on 6f2c542')
+                           diagnostic=a.io_stats or a.timeline, experimental_env=extra, baseline='DMA-on 6f2c542')
             out.write_text(''.join(json.dumps(row)+'\n' for row in rows))
             results.append(str(out))
+        (W/'profiles'/(rid+'-clock-end.json')).write_text(json.dumps(calibrate(), indent=2))
+        if a.timeline:
+            import time
+            (W/'profiles'/(rid+'-trace-cutoff.json')).write_text(json.dumps(dict(local_monotonic_ns=time.monotonic_ns())))
+            window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/profile_stop.py'), rid], 'profiler-finalize', 30)
         window.stop(config, rid)
         window.run(['scp', '-q', f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',
                     str(W/'profiles'/(rid+'-rank0.log'))], 'rank0-log', 30)
         (W/'profiles'/(rid+'-rank1.log')).write_bytes((W/'runs'/rid/'rank1.log').read_bytes())
+        if a.timeline:
+            window.run(['scp', '-qr', f'node0:tfp/prefill-optimization/profiles/{rid}/rank0',
+                        str(W/'profiles'/rid)+'/'], 'gpu-trace-copy', 60)
+            window.run(['scp', '-q', f'node0:tfp/prefill-optimization/profiles/{rid}-rank0.bin',
+                        str(W/'profiles'/(rid+'-rank0.bin'))], 'host-trace-copy', 30)
         (W/'results'/(rid+'-identity.json')).write_text(json.dumps(dict(run=rid, bundle=deployed,
             controller_commit=commit, manifest_sha256=hashlib.sha256((W/'benchmarks/realtext-v1/manifest.json').read_bytes()).hexdigest(),
             benchmark_sha256=hashlib.sha256((W/'scripts/prefill_bench.py').read_bytes()).hexdigest(), results=results), indent=2))
