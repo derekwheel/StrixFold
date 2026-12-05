@@ -44,8 +44,8 @@ def generate(text):
                 old_regs=[re.search(r'\bv(\d+)\b',side[source_index])for side in source_operands[0]]
                 new_regs=[re.search(r'\bv(\d+)\b',side[source_index])for side in source_operands[1]]
                 if all(old_regs) and all(new_regs):
-                    before=[int(m[1])for m in old_regs];after=[int(m[1])for m in new_regs]
-                    invalid |= any(before[0]%banks!=before[1]%banks and after[0]%banks==after[1]%banks for banks in (2,4))
+                    old_banks=[int(m[1])for m in old_regs];new_banks=[int(m[1])for m in new_regs]
+                    invalid |= any(old_banks[0]%banks!=old_banks[1]%banks and new_banks[0]%banks==new_banks[1]%banks for banks in (2,4))
             if invalid:
                 allowed={'mov_b32','and_b32','add_f32','fmac_f32','cndmask_b32','mul_f32','lshlrev_b32','sub_f32','min_f32','add_nc_u32'}
                 names=[op.split()[0].removeprefix('v_dual_')for op in ops]
