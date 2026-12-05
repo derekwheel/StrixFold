@@ -16,6 +16,7 @@ from research_window import Window, W
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--label', required=True)
+    p.add_argument('--wmma-probe', action='store_true')
     a = p.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', a.label):
         raise ValueError('Literal label required')
@@ -26,6 +27,21 @@ def main():
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     rid = 'dma-build-' + stamp + '-' + a.label
     with Window(rid) as window:
+        if a.wmma_probe:
+            micro = W/'micro'/a.label
+            micro.mkdir(parents=True)
+            probe = micro/'wmma-bank-probe'
+            window.run(['/opt/rocm/10.1.0/bin/hipcc', '--offload-arch=gfx1151', '-O3',
+                        str(SOURCE/'tools/dsv41-hip/wmma_bank_probe.hip'), '-o', str(probe)],
+                       'probe-compile', 60)
+            window.run(['/opt/rocm/10.1.0/bin/hipcc', '--offload-arch=gfx1151', '-O3', '--cuda-device-only', '-S',
+                        str(SOURCE/'tools/dsv41-hip/wmma_bank_probe.hip'), '-o', str(micro/'probe.s')],
+                       'probe-assembly', 30)
+            window.run(['flock', '-n', '/var/tmp/halo-gpu.lock', str(probe)], 'probe-andromeda', 30)
+            window.run(['ssh', 'node0', 'mkdir', '-p', 'tfp/prefill-optimization/micro/'+a.label], 'probe-remote-dir', 15)
+            window.run(['scp', '-q', str(probe), 'node0:tfp/prefill-optimization/micro/'+a.label+'/'], 'probe-copy', 15)
+            window.run(['ssh', 'node0', 'flock', '-n', '/var/tmp/halo-gpu.lock',
+                        'tfp/prefill-optimization/micro/'+a.label+'/wmma-bank-probe'], 'probe-vivian', 30)
         env = os.environ.copy()
         env.update(TF_RDMA_TEST_DEVICE='rocep195s0', TF_RDMA_GID_INDEX='3')
         command = ['bash', '-c', 'source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip dsv41-hip-coll-build -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
