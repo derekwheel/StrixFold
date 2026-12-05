@@ -26,7 +26,7 @@ def analyze(runs):
     pair=(row['input_sha256'],row['token_ids_sha256'])
     if size in expected and pair!=expected[size]:raise ValueError('Changed input or generated tokens')
     expected[size]=pair
-    cfg=(row['bulk_progress'],row['inflight'],row.get('schedule','round_robin'),row['signal_every'],row['chunk_mib'],row['window'])
+    cfg=(row['bulk_progress'],row.get('producer_poll_us',0),row['inflight'],row.get('schedule','round_robin'),row['signal_every'],row['chunk_mib'],row['window'])
     if key in configs and configs[key]!=cfg:raise ValueError('Changed settings between blocks')
     configs[key]=cfg
     if row['warmup']:continue
@@ -35,14 +35,14 @@ def analyze(runs):
  summaries=[]
  for(preset,size),rows in groups.items():
   s=dict(preset=preset,tokens=size,engine_tps=summary([r['engine_prefill_tps']for r in rows]),prefill_s=summary([r['engine_prefill_seconds']for r in rows]),ttft_s=summary([r['ttft_seconds']for r in rows]),decode_tps=summary([r['extras']['tensorfold']['tokens_per_second']for r in rows]),settings=configs[(preset,size)])
-  baseline=groups.get(('legacy',size))
+  baseline=groups.get((identities[0]['a'],size))
   if baseline:
    s['engine_gain_percent']=100*(s['engine_tps']['median']/statistics.median(r['engine_prefill_tps']for r in baseline)-1)
    s['ttft_reduction_percent']=100*(1-s['ttft_s']['median']/statistics.median(r['ttft_seconds']for r in baseline))
    s['decode_gain_percent']=100*(s['decode_tps']['median']/statistics.median(r['extras']['tensorfold']['tokens_per_second']for r in baseline)-1)
   summaries.append(s)
  complete_abba=(len(identities)==2 and[identity['order']for identity in identities]==['AB','BA']and identities[0]['a']==identities[1]['a']and identities[0]['b']==identities[1]['b'])
- candidates={s['preset']for s in summaries if s['preset']!='legacy'};gates={}
+ candidates={s['preset']for s in summaries if s['preset']!=identities[0]['a']};gates={}
  for candidate in candidates:
   rows=[s for s in summaries if s['preset']==candidate]
   gates[candidate]=dict(complete_abba=complete_abba,both_contexts={s['tokens']for s in rows}=={32768,65536},

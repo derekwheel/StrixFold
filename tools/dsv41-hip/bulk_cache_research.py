@@ -38,6 +38,7 @@ def client(phase, output, reference):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument('--producer-poll-us',type=int,choices=(0,10,25,50),default=0)
     parser.add_argument('--bulk-progress',choices=('inline','worker'),default='inline')
     parser.add_argument('--inflight',type=int,choices=(1,2),default=1)
     parser.add_argument('--schedule',choices=('round_robin','oldest_first'),default='round_robin')
@@ -74,7 +75,7 @@ def main():
             if phase not in ('cold', 'direct-measure'):
                 base += f"\nPROMPT_CACHE_GIB=1\nPROMPT_DISK_GIB=16\nPROMPT_DISK_DIR='{cache}'\n"
             for rank in (0, 1):
-                wrap = f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_PROGRESS={args.bulk_progress if mode=="rdma_dmabuf"else"inline"} TF_COLL_BULK_INFLIGHT={args.inflight if mode=="rdma_dmabuf"else 1} TF_COLL_BULK_SCHED={args.schedule if mode=="rdma_dmabuf"and args.inflight==2 else"round_robin"} TF_COLL_BULK_SIGNAL_EVERY=1 TF_COLL_BULK_CHUNK_MIB=4 TF_COLL_BULK_WINDOW=4'
+                wrap = f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_PROGRESS={args.bulk_progress if mode=="rdma_dmabuf"else"inline"} TF_COLL_BULK_PRODUCER_POLL_US={args.producer_poll_us if mode=="rdma_dmabuf"and args.bulk_progress=="worker"else 0} TF_COLL_BULK_INFLIGHT={args.inflight if mode=="rdma_dmabuf"else 1} TF_COLL_BULK_SCHED={args.schedule if mode=="rdma_dmabuf"and args.inflight==2 else"round_robin"} TF_COLL_BULK_SIGNAL_EVERY=1 TF_COLL_BULK_CHUNK_MIB=4 TF_COLL_BULK_WINDOW=4'
                 if rank == 0:
                     wrap += ' /home/vivian/tfp/bin/enable-dashboard.sh'
                 base += f'\nWRAP{rank}="{wrap}"\n'
@@ -108,7 +109,7 @@ def main():
         (W / 'results' / (rid + '-summary.json')).write_text(json.dumps(dict(
             passed=True, exact_generated_tokens_equal=True, phases=results, private_cache=cache,
             bundle=json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text()),
-            direct_settings=dict(progress=args.bulk_progress,inflight=args.inflight,schedule=args.schedule,signal_every=1),
+            direct_settings=dict(producer_poll_us=args.producer_poll_us,progress=args.bulk_progress,inflight=args.inflight,schedule=args.schedule,signal_every=1),
             limits='Prefix phase permits both RAM and disk hits; no per-tier metric distinguishes them. Direct resume starts a fresh process, proving persistent cross-mode cache compatibility. Original production caches are untouched.'), indent=2))
     print(json.dumps(dict(run=rid, passed=True, restored=True)), flush=True)
 

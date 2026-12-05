@@ -65,7 +65,7 @@ def pair_collective(args):
         for rank in (0, 1):
             output = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').open('x')
             output.write(json.dumps(dict(kind='launch', rank=rank, mode=args.modes, chunk_mib=args.chunk_mib,
-                                         window=args.window, bulk_progress=args.bulk_progress, inflight=args.inflight, signal_every=args.signal_every, schedule=args.schedule, bundle=args.bundle)) + '\n')
+                                         window=args.window, bulk_progress=args.bulk_progress, inflight=args.inflight, signal_every=args.signal_every, schedule=args.schedule, producer_poll_us=args.producer_poll_us, bundle=args.bundle)) + '\n')
             output.flush()
             files.append(output)
             device = 'rocep197s0' if rank == 0 else 'rocep195s0'
@@ -81,7 +81,7 @@ def pair_collective(args):
                       'env TF_COLL_KIND=rdma '
                       f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
                       'TF_COLL_STAGING=dma TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30 TF_COLL_STATS=1 '
-                      f'TF_COLL_BULK={args.modes} TF_COLL_BULK_PROGRESS={args.bulk_progress} TF_COLL_BULK_INFLIGHT={args.inflight} TF_COLL_BULK_SIGNAL_EVERY={args.signal_every} TF_COLL_BULK_SCHED={args.schedule} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
+                      f'TF_COLL_BULK={args.modes} TF_COLL_BULK_PROGRESS={args.bulk_progress} TF_COLL_BULK_INFLIGHT={args.inflight} TF_COLL_BULK_SIGNAL_EVERY={args.signal_every} TF_COLL_BULK_SCHED={args.schedule} TF_COLL_BULK_PRODUCER_POLL_US={args.producer_poll_us} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
                       f'{program} {rank} 10.44.0.1 29840 '
                       f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --warmups {args.warmups} --inplace {int(args.inplace)}')
             if args.inflight == 2:
@@ -121,6 +121,7 @@ def pair_collective(args):
         assert len(capabilities) == 1 and capabilities[0]['harness_abi'] >= 2
         assert capabilities[0]['inplace'] and capabilities[0]['bulk_samples']
         assert args.schedule in capabilities[0].get('bulk_schedulers', ['round_robin'])
+        if args.producer_poll_us:assert capabilities[0].get('bulk_producer_pacing')
         if args.bulk_progress == 'worker':
             assert 'bulk_rdma persistent progress worker' in text
         if args.inflight == 2:
@@ -133,7 +134,7 @@ def pair_collective(args):
             identity = json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text())
             for sample in samples:
                 sample.update(mode=args.modes, chunk_mib=args.chunk_mib, window=args.window,
-                              bundle=args.bundle, bulk_progress=args.bulk_progress, inflight=args.inflight, signal_every=args.signal_every, schedule=args.schedule, runtime_commit=identity['commit'], harness=capabilities[0])
+                              bundle=args.bundle, bulk_progress=args.bulk_progress, inflight=args.inflight, signal_every=args.signal_every, schedule=args.schedule, producer_poll_us=args.producer_poll_us, runtime_commit=identity['commit'], harness=capabilities[0])
                 output.write(json.dumps(sample) + '\n')
 
 
@@ -141,6 +142,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('phase', choices=('memory', 'engine', 'qual', 'pair', 'collective', 'collective-pair'))
     parser.add_argument('--bundle', default='bulk-rdma-v1')
+    parser.add_argument('--producer-poll-us',type=int,choices=(0,10,25,50),default=0)
     parser.add_argument('--schedule', choices=('round_robin', 'oldest_first'), default='round_robin')
     parser.add_argument('--inflight', type=int, choices=(1, 2), default=1)
     parser.add_argument('--signal-every', type=int, choices=(1, 4, 8), default=1)
@@ -211,7 +213,7 @@ def main():
                         layout = 'inplace' if inplace else 'separate'
                         prefix = W / 'results' / f'{rid}-{mode}-c{chunk}-w{depth}-{layout}'
                         command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
-                                   '--modes', mode, '--bulk-progress', args.bulk_progress if mode == 'rdma_dmabuf' else 'inline', '--inflight', str(args.inflight if mode == 'rdma_dmabuf' else 1), '--schedule', args.schedule if mode == 'rdma_dmabuf' and args.inflight == 2 else 'round_robin', '--signal-every', str(args.signal_every if mode != 'legacy' else 1), '--chunk-mib', str(chunk), '--window', str(depth),
+                                   '--modes', mode, '--bulk-progress', args.bulk_progress if mode == 'rdma_dmabuf' else 'inline', '--producer-poll-us', str(args.producer_poll_us if mode == 'rdma_dmabuf' and args.bulk_progress == 'worker' else 0), '--inflight', str(args.inflight if mode == 'rdma_dmabuf' else 1), '--schedule', args.schedule if mode == 'rdma_dmabuf' and args.inflight == 2 else 'round_robin', '--signal-every', str(args.signal_every if mode != 'legacy' else 1), '--chunk-mib', str(chunk), '--window', str(depth),
                                    '--reps', str(args.reps), '--warmups', str(args.warmups), '--prefix', str(prefix)]
                         if args.binary:
                             command += ['--binary', str(args.binary)]
@@ -231,7 +233,7 @@ def main():
                 if args.fault_gate:
                     for fault in ('kill', 'stall', 'site', 'abort', 'close'):
                         command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
-                                   '--modes', mode, '--bulk-progress', args.bulk_progress if mode == 'rdma_dmabuf' else 'inline', '--inflight', str(args.inflight if mode == 'rdma_dmabuf' else 1), '--schedule', args.schedule if mode == 'rdma_dmabuf' and args.inflight == 2 else 'round_robin', '--signal-every', str(args.signal_every if mode != 'legacy' else 1), '--chunk-mib', str(args.chunk_mib), '--window', str(args.window),
+                                   '--modes', mode, '--bulk-progress', args.bulk_progress if mode == 'rdma_dmabuf' else 'inline', '--producer-poll-us', str(args.producer_poll_us if mode == 'rdma_dmabuf' and args.bulk_progress == 'worker' else 0), '--inflight', str(args.inflight if mode == 'rdma_dmabuf' else 1), '--schedule', args.schedule if mode == 'rdma_dmabuf' and args.inflight == 2 else 'round_robin', '--signal-every', str(args.signal_every if mode != 'legacy' else 1), '--chunk-mib', str(args.chunk_mib), '--window', str(args.window),
                                    '--reps', '1', '--prefix', str(W / 'results' / (run + '-fault-' + fault)), '--fault', fault]
                         if args.binary:
                             command += ['--binary', str(args.binary)]
@@ -239,7 +241,7 @@ def main():
                 if args.binary:
                     # This phase runs before loading the private model, under the same watchdog and GPU locks.
                     command = [sys.executable, __file__, 'collective-pair', '--bundle', args.bundle,
-                               '--modes', mode, '--bulk-progress', args.bulk_progress if mode == 'rdma_dmabuf' else 'inline', '--inflight', str(args.inflight if mode == 'rdma_dmabuf' else 1), '--schedule', args.schedule if mode == 'rdma_dmabuf' and args.inflight == 2 else 'round_robin', '--signal-every', str(args.signal_every if mode != 'legacy' else 1), '--chunk-mib', str(args.chunk_mib), '--window', str(args.window),
+                               '--modes', mode, '--bulk-progress', args.bulk_progress if mode == 'rdma_dmabuf' else 'inline', '--producer-poll-us', str(args.producer_poll_us if mode == 'rdma_dmabuf' and args.bulk_progress == 'worker' else 0), '--inflight', str(args.inflight if mode == 'rdma_dmabuf' else 1), '--schedule', args.schedule if mode == 'rdma_dmabuf' and args.inflight == 2 else 'round_robin', '--signal-every', str(args.signal_every if mode != 'legacy' else 1), '--chunk-mib', str(args.chunk_mib), '--window', str(args.window),
                                '--reps', '30', '--prefix', str(W / 'results' / (run + '-isolated')),
                                '--binary', str(args.binary)]
                     if args.inplace:
@@ -249,7 +251,7 @@ def main():
                 base += f"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/{args.bundle}'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
                 for rank in (0, 1):
                     wrap = (f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_PROGRESS={args.bulk_progress if mode == "rdma_dmabuf" else "inline"} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} '
-                            f'TF_COLL_BULK_WINDOW={args.window} TF_COLL_BULK_INFLIGHT={args.inflight if mode == "rdma_dmabuf" else 1} TF_COLL_BULK_SCHED={args.schedule if mode == "rdma_dmabuf" and args.inflight == 2 else "round_robin"} TF_COLL_BULK_SIGNAL_EVERY={args.signal_every if mode != "legacy" else 1}')
+                            f'TF_COLL_BULK_WINDOW={args.window} TF_COLL_BULK_PRODUCER_POLL_US={args.producer_poll_us if mode=="rdma_dmabuf"and args.bulk_progress=="worker"else 0} TF_COLL_BULK_INFLIGHT={args.inflight if mode == "rdma_dmabuf" else 1} TF_COLL_BULK_SCHED={args.schedule if mode == "rdma_dmabuf" and args.inflight == 2 else "round_robin"} TF_COLL_BULK_SIGNAL_EVERY={args.signal_every if mode != "legacy" else 1}')
                     if rank == 0:
                         wrap += ' /home/vivian/tfp/bin/enable-dashboard.sh'
                     base += f'\nWRAP{rank}="{wrap}"\n'

@@ -17,10 +17,12 @@ PRESETS={
  'direct_inline':('rdma_dmabuf','inline',1),
  'direct_worker':('rdma_dmabuf','worker',1),
  'direct_two':('rdma_dmabuf','worker',2),
+ 'direct_two_paced':('rdma_dmabuf','worker',2),
 }
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--bundle',required=True);p.add_argument('--a',choices=PRESETS,default='legacy');p.add_argument('--b',choices=PRESETS,default='direct_worker');p.add_argument('--order',choices=('AB','BA'),required=True);p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);p.add_argument('--schedule',choices=('round_robin','oldest_first'),default='round_robin');p.add_argument('--signal-every',type=int,choices=(1,4,8),default=1);p.add_argument('--sizes',default='32768,65536');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--bundle',required=True);p.add_argument('--a',choices=PRESETS,default='legacy');p.add_argument('--b',choices=PRESETS,default='direct_worker');p.add_argument('--order',choices=('AB','BA'),required=True);p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);p.add_argument('--producer-poll-us',type=int,choices=(0,10,25,50),default=0);p.add_argument('--schedule',choices=('round_robin','oldest_first'),default='round_robin');p.add_argument('--signal-every',type=int,choices=(1,4,8),default=1);p.add_argument('--sizes',default='32768,65536');a=p.parse_args()
+ if 'direct_two_paced'in(a.a,a.b)and a.producer_poll_us==0:raise ValueError('Paced preset needs nonzero producer poll interval')
  if not re.fullmatch('[A-Za-z0-9_-]+',a.bundle):raise ValueError('Literal bundle name only')
  sizes=[int(x)for x in a.sizes.split(',')]
  if any(x not in(32768,65536)for x in sizes):raise ValueError('Unsupported sizes')
@@ -32,11 +34,11 @@ def main():
  with Window(rid)as window:
   window.sample(rid)
   for i,key in enumerate(a.order):
-   preset=a.a if key=='A'else a.b;mode,progress,inflight=PRESETS[preset]
+   preset=a.a if key=='A'else a.b;mode,progress,inflight=PRESETS[preset];poll=a.producer_poll_us if preset=='direct_two_paced'else 0
    run=rid+'-'+str(i)+'-'+preset
    base=(W/'config/slots-4352.conf').read_text()+f"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/{a.bundle}'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
    for rank in(0,1):
-    wrap=f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_PROGRESS={progress} TF_COLL_BULK_INFLIGHT={inflight} TF_COLL_BULK_SCHED={a.schedule if inflight==2 else "round_robin"} TF_COLL_BULK_SIGNAL_EVERY={a.signal_every if mode!="legacy"else 1} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window}'
+    wrap=f'/usr/bin/env TF_COLL_BULK={mode} TF_COLL_BULK_PROGRESS={progress} TF_COLL_BULK_INFLIGHT={inflight} TF_COLL_BULK_PRODUCER_POLL_US={poll} TF_COLL_BULK_SCHED={a.schedule if inflight==2 else "round_robin"} TF_COLL_BULK_SIGNAL_EVERY={a.signal_every if mode!="legacy"else 1} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window}'
     if rank==0:wrap+=' /home/vivian/tfp/bin/enable-dashboard.sh'
     base+=f'\nWRAP{rank}="{wrap}"\n'
    config=W/'config'/(run+'.conf');config.write_text(base)
@@ -64,7 +66,7 @@ def main():
     if n in hashes and hashes[n]!=value:raise AssertionError('Generated tokens changed')
     hashes[n]=value
     if row['cached_tokens']!=0:raise AssertionError('Cached prompt')
-    row.update(warmup=row['repetition']==0,preset=preset,source_commit=identity['commit'],resource_run=rid,bundle=a.bundle,config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),bulk_progress=progress,inflight=inflight,schedule=a.schedule if inflight==2 else "round_robin",signal_every=a.signal_every if mode!="legacy"else 1,chunk_mib=a.chunk_mib,window=a.window,diagnostic=False)
+    row.update(warmup=row['repetition']==0,preset=preset,source_commit=identity['commit'],resource_run=rid,bundle=a.bundle,config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),bulk_progress=progress,inflight=inflight,producer_poll_us=poll,schedule=a.schedule if inflight==2 else "round_robin",signal_every=a.signal_every if mode!="legacy"else 1,chunk_mib=a.chunk_mib,window=a.window,diagnostic=False)
    out.write_text(''.join(json.dumps(row)+'\n'for row in rows))
    blocks.append(dict(preset=preset,run=run,results=str(out),full_logits=full))
   (W/'results'/(rid+'-identity.json')).write_text(json.dumps(dict(bundle=identity,order=a.order,a=a.a,b=a.b,blocks=blocks),indent=2))
