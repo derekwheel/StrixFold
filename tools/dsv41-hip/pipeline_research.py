@@ -16,7 +16,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--sweep-base',help='Immutable baseline bundle for full in-place transport sweep before build');p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--sweep-base',help='Immutable baseline bundle for full in-place transport sweep before build');p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--inflight',type=int,choices=(1,2),default=1);p.add_argument('--signal-every',type=int,choices=(1,4,8),default=1);p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
  sizes=[int(n)for n in a.numeric_sizes.split(',')]if a.numeric_sizes else[a.size]
  if not sizes or any(n not in(32768,65536,131072)for n in sizes) or len(set(sizes))!=len(sizes):raise ValueError('Invalid numeric sizes')
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
@@ -50,16 +50,16 @@ def main():
    if a.bulk_gates:
     for mode in ('rdma_dma','rdma_dmabuf'):
      prefix=W/'results'/(rid+'-'+mode+'-isolated')
-     command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--reps','20','--prefix',str(prefix)]
+     command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--inflight',str(a.inflight if mode=='rdma_dmabuf' else 1),'--signal-every',str(a.signal_every),'--reps','20','--prefix',str(prefix)]
      window.run(command,'bulk-micro-'+mode,150,W,minimum=300)
      for fault in ('kill','stall','site','abort','close'):
-      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--reps','1','--prefix',str(W/'results'/(rid+'-'+mode+'-fault-'+fault)),'--fault',fault]
+      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--inflight',str(a.inflight if mode=='rdma_dmabuf' else 1),'--signal-every',str(a.signal_every),'--reps','1','--prefix',str(W/'results'/(rid+'-'+mode+'-fault-'+fault)),'--fault',fault]
       window.run(command,'bulk-fault-'+mode+'-'+fault,150,W,minimum=180)
   base=(W/'config/slots-4352.conf').read_text()+"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/"+a.label+"'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
   trace=a.phase=='timeline'
   profile=a.phase in('timeline','counters')
   for rank,home in ((0,'/home/vivian'),(1,'/home/andromeda')):
-   env=f'/usr/bin/env TF_COLL_BULK={a.bulk_mode} TF_COLL_BULK_PROGRESS={a.bulk_progress if a.bulk_mode=="rdma_dmabuf" else "inline"} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window} TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
+   env=f'/usr/bin/env TF_COLL_BULK={a.bulk_mode} TF_COLL_BULK_PROGRESS={a.bulk_progress if a.bulk_mode=="rdma_dmabuf" else "inline"} TF_COLL_BULK_INFLIGHT={a.inflight if a.bulk_mode=="rdma_dmabuf" else 1} TF_COLL_BULK_SIGNAL_EVERY={a.signal_every if a.bulk_mode!="legacy" else 1} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window} TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
    if profile:
     counters=f'--pmc OccupancyPercent L2CacheHit MemUnitBusy --kernel-include-regex {a.kernel}'if a.phase=='counters'else''
     env+=f' /opt/rocm/10.1.0/bin/rocprofv3 --kernel-trace --memory-copy-trace --stats {counters} --output-format csv -d {home}/tfp/prefill-optimization/profiles/{rid}/rank{rank} --'
