@@ -73,4 +73,20 @@ class WindowTest(unittest.TestCase):
         p.wait(timeout=5)
         self.assertNotEqual(p.returncode,0)
 
+    def test_selected_dma_config_is_restored_instead_of_original_production(self):
+        selected=self.root/'config/dma-on.conf'
+        with rw.Window('selected',root=self.root,check=False,watch=False,recovery_config=selected):pass
+        operations=[(e['TF_SERVE_CONF'],a[-1])for a,e in self.calls if e]
+        self.assertEqual(operations,[(str(selected),'down'),(str(selected),'up'),(str(selected),'status')])
+
+    def test_changed_recovery_config_never_starts_a_different_build(self):
+        selected=self.root/'config/dma-on.conf';selected.write_text('changed')
+        w=self.win('tampered')
+        with self.assertRaisesRegex(RuntimeError,'Recovery snapshot config changed'):
+            with w:
+                rw.update(w.path,recovery_config=str(selected),baseline_snapshot='snapshot.json',baseline_config_sha256='wrong')
+        state=json.loads(w.path.read_text())
+        self.assertFalse(state['restored'])
+        self.assertFalse(any(e and a[-1]=='up'for a,e in self.calls))
+
 if __name__=='__main__':unittest.main()

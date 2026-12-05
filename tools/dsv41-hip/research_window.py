@@ -94,11 +94,18 @@ def recover(path):
             except Exception as e:
                 errors.append('private shutdown: ' + str(e))
         try:
-            a, cwd, env = lifecycle(PROD, 'up')
+            target = Path(s.get('recovery_config', str(PROD)))
+            if s.get('baseline_snapshot'):
+                import hashlib
+                if hashlib.sha256(target.read_bytes()).hexdigest() != s['baseline_config_sha256']:
+                    raise RuntimeError('Recovery snapshot config changed; refuse a different deployment')
+            a, cwd, env = lifecycle(target, 'up')
             invoke(a, log, min(180, max(1, end-time.monotonic())), cwd, env)
-            a, cwd, env = lifecycle(PROD, 'status')
+            a, cwd, env = lifecycle(target, 'status')
             invoke(a, log, min(20, max(1, end-time.monotonic())), cwd, env)
-            invoke([sys.executable, str(W/'scripts/final_state_check.py')], log,
+            audit = ([sys.executable, str(Path(__file__).with_name('live_state.py')), '--verify', s['baseline_snapshot']]
+                     if s.get('baseline_snapshot') else [sys.executable, str(W/'scripts/final_state_check.py')])
+            invoke(audit, log,
                    min(30, max(1, end-time.monotonic())), W)
         except Exception as e:
             errors.append('production recovery: ' + str(e))
@@ -144,7 +151,7 @@ def watchdog(path):
 
 
 class Window:
-    def __init__(self, label, root=W, minutes=20, recovery_minutes=5, check=True, watch=True):
+    def __init__(self, label, root=W, minutes=20, recovery_minutes=5, check=True, watch=True, recovery_config=None):
         if not 0 < recovery_minutes < minutes <= 20:
             raise ValueError('Window must fit20 minutes with a recovery reserve')
         if watch and not os.environ.get('TMUX'):
@@ -156,6 +163,7 @@ class Window:
             raise FileExistsError(self.path)
         self.lock = None
         self.watcher = None
+        self.recovery_config = Path(recovery_config) if recovery_config else PROD
 
     def remaining(self):
         s = json.loads(self.path.read_text())
@@ -201,8 +209,11 @@ class Window:
         try:
             fcntl.flock(self.lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             if self.check:
-                invoke([sys.executable,str(self.root/'scripts/final_state_check.py')],
+                snapshot = self.path.with_suffix('.baseline.json')
+                invoke([sys.executable, str(Path(__file__).with_name('live_state.py')), '--capture', str(snapshot)],
                        self.path.with_suffix('.preflight.log'),45,self.root)
+                baseline = json.loads(snapshot.read_text())
+                self.recovery_config = Path(baseline['recovery_config'])
         except BaseException:
             self.lock.close()
             raise
@@ -210,13 +221,16 @@ class Window:
         update(self.path, controller_pid=os.getpid(), controller_start=pid_start(os.getpid()),
                started=start, work_deadline=start+self.seconds-self.reserve, overall_deadline=start+self.seconds,
                shutdown_attempted=False, private_runs=[], restored=False, recovering=False)
+        update(self.path, recovery_config=str(self.recovery_config))
+        if self.check:
+            update(self.path, baseline_snapshot=str(snapshot), baseline_config_sha256=baseline['config_sha256'])
         if self.watch:
             self.watcher = subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'--watchdog',str(self.path)],
                                             stdout=self.path.with_suffix('.watchdog.log').open('ab'),
                                             stderr=subprocess.STDOUT,start_new_session=True)
         update(self.path,shutdown_attempted=True)
         try:
-            a,cwd,env = lifecycle(PROD,'down')
+            a,cwd,env = lifecycle(self.recovery_config,'down')
             self.run(a,'stop-production',45,cwd,env)
         except BaseException:
             recover(self.path)
