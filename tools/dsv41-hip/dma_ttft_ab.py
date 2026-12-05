@@ -15,6 +15,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--bundle', default='dma-first-token-v2')
     p.add_argument('--cases', type=int, default=32)
+    p.add_argument('--mode', choices=('both', 'baseline', 'on'), default='both')
     a = p.parse_args()
     if not 1 <= a.cases <= 32:
         raise ValueError('Use at most 32 frozen short cases')
@@ -26,6 +27,8 @@ def main():
         window.sample(rid)
         for mode, bundle, extra in [('on', a.bundle, ['TF_DS_DEFER_INITIAL_DRAFT=1']),
                                      ('baseline', 'rdma-overlap-cadence', [])]:
+            if a.mode != 'both' and a.mode != mode:
+                continue
             run = rid+'-'+mode
             config = W/'config'/(run+'.conf')
             config.write_text(private_config(recovery, bundle, run, extra))
@@ -54,6 +57,11 @@ def main():
             (W/'profiles'/(run+'-rank1.log')).write_bytes((W/'runs'/run/'rank1.log').read_bytes())
         rows = {mode: [json.loads(line) for line in Path(value['shared']).read_text().splitlines()]
                 for mode, value in outputs.items()}
+        if a.mode != 'both':
+            (W/'results'/(rid+'-partial.json')).write_text(json.dumps(dict(controller_commit=commit,
+                outputs=outputs, paired=False, note='One-mode data only; no improvement claim'), indent=2))
+            print(json.dumps(dict(run=rid, mode=a.mode, completed=True)), flush=True)
+            return
         if len(rows['on']) != len(rows['baseline']):
             raise RuntimeError('Incomplete paired short series')
         checks = [(x['fixture_sha256'] == y['fixture_sha256'] and x['token_ids'] == y['token_ids'])
