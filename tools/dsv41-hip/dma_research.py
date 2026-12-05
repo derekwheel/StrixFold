@@ -55,6 +55,7 @@ def main():
     p.add_argument('--env', action='append', default=[])
     p.add_argument('--io-stats', action='store_true')
     p.add_argument('--timeline', action='store_true')
+    p.add_argument('--bulk-micro', action='store_true')
     a = p.parse_args()
     for name in (a.bundle, a.label):
         if not re.fullmatch(r'[a-zA-Z0-9_-]+', name):
@@ -78,6 +79,13 @@ def main():
     extra = a.env + (['TF_DS_PREFILL_IO_STATS=1'] if a.io_stats or a.timeline else [])
     results = []
     with Window(rid) as window:
+        if a.bulk_micro:
+            prefix = W/'results'/(rid+'-bulk-micro')
+            window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/bulk_research.py'), 'collective-pair',
+                        '--bundle', a.bundle, '--modes', 'rdma_dmabuf', '--bulk-progress', 'worker',
+                        '--inflight', '2', '--schedule', 'oldest_first', '--chunk-mib', '4', '--window', '4',
+                        '--signal-every', '1', '--reps', '20', '--warmups', '5', '--inplace', '--prefix', str(prefix)],
+                       'bulk-micro', 150, minimum=450)
         baseline = json.loads(window.path.read_text())['recovery_config']
         config = W/'config'/(rid+'.conf')
         config.write_text(private_config(baseline, a.bundle, rid, extra, a.timeline))
