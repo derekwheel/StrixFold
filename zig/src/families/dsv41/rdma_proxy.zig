@@ -181,15 +181,17 @@ pub const RdmaProxy = struct {
 
     fn allGather(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
         if (t.begun != null or t.queue_count != 0) return t.misuse("an all-gather while a begun gather is pending");
         try gatherBegin(ptr, stream, site, send, recv, bytes);
         return gatherEnd(ptr, stream);
     }
 
     fn misuse(t: *RdmaProxy, what: []const u8) coll.Error {
+        if (t.status()) |e| return e;
         std.log.err("collectives: {s}", .{what});
         t.poison(5);
-        return error.CollectiveFailed;
+        return t.status() orelse error.CollectiveFailed;
     }
 
     /// The stage kernel (this rank's block into its slot) or, for a gather larger than a slot, tcp_host's begin.
@@ -246,6 +248,7 @@ pub const RdmaProxy = struct {
     /// The collect kernel (waits for the proxy, then the peer's block into `recv`), or tcp_host's end.
     fn gatherEnd(ptr: *anyopaque, stream: gpu.Stream) coll.Error!void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
         const b = t.begun orelse return t.misuse("a gather ended that was never begun");
         t.begun = null;
         // RX[s] reuse needs collect(q) ahead of stage(q + nslot - 1) in stream order (COLLECTIVES-DESIGN 3.6)
@@ -390,4 +393,19 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
 test {
     _ = @import("rdma_proxy_test.zig");
     _ = @import("rdma_traffic.zig");
+}
+
+test "poisoned RDMA transport reports first failure before inspecting pending ticket state" {
+    // All other fields are intentionally unavailable: no NIC/GPU access is allowed after poison.
+    const errors = [_]coll.Error{ error.PeerLost, error.Timeout, error.Mismatch, error.Aborted, error.CollectiveFailed };
+    for (errors, 1..) |expected, code| {
+        var proxy: RdmaProxy = undefined;
+        proxy.failed = .init(@intCast(code));
+        try std.testing.expectError(expected, RdmaProxy.allGather(&proxy, undefined, .at(.test_only, 0), 0, 0, 1));
+        try std.testing.expectError(expected, RdmaProxy.gatherBegin(&proxy, undefined, .at(.test_only, 0), 0, 0, 1));
+        try std.testing.expectError(expected, RdmaProxy.gatherEnd(&proxy, undefined));
+        try std.testing.expectError(expected, RdmaProxy.gatherSubmit(&proxy, undefined, .at(.test_only, 0), 0, 0, 1));
+        try std.testing.expectError(expected, RdmaProxy.gatherFinish(&proxy, undefined, 1));
+        try std.testing.expectEqual(expected, proxy.misuse("already poisoned"));
+    }
 }
