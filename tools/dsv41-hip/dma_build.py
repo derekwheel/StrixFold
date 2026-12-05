@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dma_research import SOURCE, identity
 from research_window import Window, W
 
@@ -19,7 +20,10 @@ def main():
     p.add_argument('--label', required=True)
     p.add_argument('--wmma-probe', action='store_true')
     p.add_argument('--host-aux-check', action='store_true')
+    p.add_argument('--retry-source-seconds', type=int, default=0, help='After a compile failure, briefly allow a new clean source commit inside the same guarded window')
     a = p.parse_args()
+    if not 0 <= a.retry_source_seconds <= 120:
+        raise ValueError('Keep compile retry waits bounded to two minutes')
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', a.label):
         raise ValueError('Literal label required')
     dest = W/'deploy'/a.label
@@ -47,7 +51,27 @@ def main():
         env = os.environ.copy()
         env.update(TF_RDMA_TEST_DEVICE='rocep195s0', TF_RDMA_GID_INDEX='3')
         command = ['bash', '-c', 'source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip dsv41-hip-coll-build -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
-        window.run(command, 'compile-and-test', 780, cwd=SOURCE, env=env, minimum=300)
+        while True:
+            try:
+                window.run(command, 'compile-and-test', 780, cwd=SOURCE, env=env, minimum=300)
+                break
+            except subprocess.CalledProcessError:
+                if not a.retry_source_seconds or window.remaining() < 360:
+                    raise
+                print(json.dumps(dict(compile_failed=commit, waiting_for_clean_fix_seconds=a.retry_source_seconds)), flush=True)
+                deadline = time.monotonic()+min(a.retry_source_seconds, window.remaining()-300)
+                while time.monotonic() < deadline:
+                    try:
+                        revised = identity()
+                    except RuntimeError:
+                        revised = commit
+                    if revised != commit:
+                        subprocess.run(['git', 'merge-base', '--is-ancestor', commit, revised], cwd=SOURCE, check=True)
+                        commit = revised
+                        break
+                    time.sleep(1)
+                else:
+                    raise
         if identity() != commit:
             raise RuntimeError('Source changed during compilation')
         dest.mkdir()
