@@ -14,6 +14,7 @@ pub const Settings = struct {
     progress: Progress = .@"inline",
     cpu: i32 = 7,
     producer_poll_us: usize = 0,
+    early_rx: bool = false,
     pub fn fromEnv() !Settings {
         var s: Settings = .{};
         if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
@@ -30,10 +31,16 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_US")) |v| s.producer_poll_us = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+        if (std.c.getenv("TF_COLL_BULK_EARLY_RX")) |v| {
+            const value = try std.fmt.parseInt(u8, std.mem.span(v), 10);
+            if (value > 1) return error.BadSetting;
+            s.early_rx = value == 1;
+        }
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.early_rx and (s.mode != .rdma_dmabuf or s.progress != .worker or s.inflight != 2 or s.producer_poll_us != 0)) return error.BadSetting;
         if (s.producer_poll_us > 100 or (s.producer_poll_us != 0 and s.progress != .worker)) return error.BadSetting;
         if (s.schedule != .round_robin and s.inflight != 2) return error.BadSetting;
         if (s.inflight != 1 and s.inflight != 2) return error.BadSetting;
@@ -71,4 +78,11 @@ test "producer pacing is bounded and only available to direct workers" {
     try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25 }).validate();
     try std.testing.expectError(error.BadSetting, (Settings{ .producer_poll_us = 25 }).validate());
     try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 101 }).validate());
+}
+
+test "early receive readiness requires the direct two-ticket worker with immediate producer polling" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .early_rx = true }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .early_rx = true }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .early_rx = true }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .early_rx = true, .producer_poll_us = 25 }).validate());
 }

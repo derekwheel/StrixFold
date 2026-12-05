@@ -1269,6 +1269,8 @@ pub const Model = struct {
                 }
                 try prompt.attnMixes(e, ch, li);
                 if (taps) if (std.mem.indexOfScalar(u16, c.dspark_taps.slice(), @intCast(li))) |j| try prompt.tap(e, ch, j); // (after the mixes, U52)
+                // attnMixes consumed the previous aliased gm/ga on this stream. Attention only writes our own block.
+                try e.comm.receiveFence(.at(.prompt_attn, li), ch.attnOut(e), ch.ga, ch.n * c.hidden, .f32, e.s);
                 try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
                 try Zip.next(e, &pend, .at(.prompt_attn, li), ch.attnOut(e), ch.ga, ch.n * c.hidden, .f32);
             }
@@ -1278,6 +1280,8 @@ pub const Model = struct {
             }
             for (hs, 0..) |ch, hi| {
                 try prompt.ffnMixes(e, ch, li);
+                // ffnMixes consumed attention's ga before MoE overwrites only this rank's partial block.
+                try e.comm.receiveFence(.at(.prompt_moe, li), ch.moeOut(e), ch.gm, ch.n * c.hidden, .f32, e.s);
                 try prompt.moe(e, ch, li);
                 try Zip.next(e, &pend, .at(.prompt_moe, li), ch.moeOut(e), ch.gm, ch.n * c.hidden, .f32);
                 prompt.endLayer(ch);

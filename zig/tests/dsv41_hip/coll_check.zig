@@ -257,6 +257,7 @@ fn ticketGpuCheck(e: *Env, reps: usize) !void {
         for (0..2) |i| {
             dst[i] = try e.recv.at(i * (200 << 20));
             src[i] = if (e.inplace) dst[i] + @as(u64, e.rank) * bytes else try e.send.at(i * (100 << 20));
+            try e.c.receiveFence(.at(.test_only, i), src[i], dst[i], bytes, .u8, e.s);
             var args: gpu.Args = .{};
             args.add(src[i]);
             args.add(@as(u64, bytes));

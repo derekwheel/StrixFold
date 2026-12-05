@@ -211,11 +211,20 @@ const QueueRunner = struct {
                 try q.start(i, seq, if (r.wrong) 99 else @intCast(41 + i), lens[i], 4096, @intFromPtr(a.rx.ptr) + i * stride, a.rm.rkey, @intFromPtr(a.tx.ptr) + i * stride, a.tm.lkey);
             }
             const start = now();
+            const hold_tx = !r.wrong and a.rank == 0 and lens[0] > 0;
+            if (hold_tx) q.slots[0].tx_ready = false;
+            var received_before_producer = false;
             while (!q.slots[0].done() or !q.slots[1].done()) {
                 try q.progress();
+                if (hold_tx and !q.slots[0].tx_ready) {
+                    try t.expectEqual(@as(usize, 0), q.slots[0].next);
+                    received_before_producer = received_before_producer or q.slots[0].receive_count > 0;
+                    if (now() - start >= 2 * std.time.ns_per_ms) q.slots[0].tx_ready = true;
+                }
                 try t.expect(q.outstanding <= a.core.window);
                 if (now() - start > 5 * std.time.ns_per_s) return error.Timeout;
             }
+            if (hold_tx) try t.expect(received_before_producer);
             for (0..2) |i| {
                 const seq = a.first_seq + round * 2 + i;
                 for (a.rx[i * stride ..][0..lens[i]], 0..) |value, j| if (value != Rank.pattern(j, seq, 1 - a.rank)) return error.Corrupt;
