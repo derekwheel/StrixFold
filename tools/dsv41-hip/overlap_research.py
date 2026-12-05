@@ -50,6 +50,10 @@ def main():
    full=[]
    for rank in(0,1):
     entries=[json.loads(line)for line in(W/'profiles'/(run+f'-rank{rank}.log')).read_text().splitlines()if line.startswith('{"prompt_logits"')]
+    # Only rank0 constructs/emits the final vocabulary logits in this TP2 server.
+    if rank==1:
+     if entries:raise AssertionError('Unexpected rank1 full logits; inspect engine ownership')
+     continue
     for size in sizes:
      check=[e for e in entries if e['rows']==size]
      if len(check)!=4 or any(e['sha256']!=expected.get(size,check[0]['sha256'])for e in check):raise AssertionError((preset,rank,size,check))
