@@ -202,6 +202,7 @@ pub const Stream = struct {
     context: std.ArrayList(u32) = .empty,
     pending: ?u32 = null,
     initial_draft: ?u32 = null, // frozen admission depth; first token delivered before this optional head pass
+    defer_initial_draft: bool = true, // backend may freeze an experimental per-prompt preference
     force: std.ArrayList(u32) = .empty,
     cache_len: u64 = 0,
     finished: bool = false,

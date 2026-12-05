@@ -14,6 +14,7 @@ const Case = struct {
     max_new: u32 = 40,
     sampling: ?Sampling = null,
     drafts: bool = true,
+    defer_initial_draft: bool = true,
     think_budget: u32 = 0,
 };
 
@@ -65,6 +66,7 @@ fn runWithInitialDraft(cases: []const Case, bypass: ?u32, served: bool, deferred
     for (cases, streams, proposers) |c, *s, *p| {
         p.* = try SuffixLookup.init(gpa, .{ .min_match = 4 });
         s.* = try sm.Stream.init(gpa, .{ .id = "s", .prompt = c.prompt, .max_new = c.max_new, .eos = &.{96}, .sampling = c.sampling, .drafts = c.drafts, .proposer = p.proposer(), .think_budget = c.think_budget, .think_close = &.{ 90, 91, 92 }, .think_end = 91 });
+        s.defer_initial_draft = c.defer_initial_draft;
     }
     defer for (streams, proposers) |*s, *p| {
         s.deinit(gpa);
@@ -84,6 +86,7 @@ test "deferred initial draft preserves greedy and sampled shared outputs with un
             .{ .prompt = &p2, .sampling = sampling, .max_new = 1 },
             .{ .prompt = &p1, .sampling = sampling, .max_new = 13, .drafts = false },
             .{ .prompt = &p2, .sampling = sampling, .max_new = 27, .think_budget = 9 },
+            .{ .prompt = &p1, .sampling = sampling, .max_new = 37, .defer_initial_draft = false },
         };
         for ([_]?u32{ null, 2 }) |bypass| {
             const before = try runWithInitialDraft(&cases, bypass, true, false);

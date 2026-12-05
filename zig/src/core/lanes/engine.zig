@@ -115,7 +115,7 @@ pub const Engine = struct {
             const bypassed = e.cfg.draft_bypass_at != 0 and e.activeCount() + 1 >= e.cfg.draft_bypass_at;
             const d: u32 = if (bypassed) 0 else @intCast(try e.rule.depth(win.who(s)));
             asked = d;
-            if (e.cfg.defer_initial_draft) {
+            if (e.cfg.defer_initial_draft and s.defer_initial_draft) {
                 // Preserve the depth decision at admission, but deliver the first token before the head pass.
                 // Only backends with per-stream absorbed prompt state may advertise this capability.
                 s.initial_draft = d;
