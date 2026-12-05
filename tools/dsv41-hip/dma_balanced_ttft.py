@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import shlex
 import statistics
+import subprocess
 import sys
 from dma_research import SOURCE, identity, private_config
 from research_window import Window, W
@@ -28,6 +29,15 @@ def main():
     commit = identity()
     rid = 'dma-balanced-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     relative = 'tfp/prefill-optimization/config/'+rid+'.flag'
+    remote_inputs = 'tfp/prefill-optimization/benchmarks/'+rid
+    # Provision and validate the client workspace before taking the serving model offline.
+    subprocess.run(['ssh', '-o', 'BatchMode=yes', 'node0', 'mkdir', '-p', remote_inputs,
+                    'tfp/prefill-optimization/results'], check=True, timeout=20)
+    subprocess.run(['scp', '-qr', str(W/'benchmarks/realtext-v1/short'), 'node0:'+remote_inputs+'/'], check=True, timeout=30)
+    check = ('import json;from pathlib import Path;p=Path.home()/'+repr(remote_inputs)+'/"short";'
+             'assert all(len(json.loads((p/str(n)/(str(i).zfill(2)+".json")).read_text()))==n for n in(512,4096) for i in range(32));'
+             'assert (Path.home()/"tfp/prefill-optimization/results").is_dir()')
+    subprocess.run(['ssh', '-o', 'BatchMode=yes', 'node0', 'python3 -c '+shlex.quote(check)], check=True, timeout=20)
     outputs = []
     with Window(rid) as window:
         if a.bank_scan:
@@ -39,9 +49,6 @@ def main():
         flag.write_bytes(b'0')
         flag.chmod(0o600)
         window.run(['scp', '-q', str(flag), 'node0:'+relative], 'control-copy', 15)
-        remote_inputs = 'tfp/prefill-optimization/benchmarks/'+rid
-        window.run(['ssh', 'node0', 'mkdir', '-p', remote_inputs], 'fixture-dir', 15)
-        window.run(['scp', '-qr', str(W/'benchmarks/realtext-v1/short'), 'node0:'+remote_inputs+'/'], 'fixture-copy', 30)
         extra = ['TF_DS_DEFER_INITIAL_DRAFT=1', 'TF_DS_DEFER_INITIAL_DRAFT_FILE=$HOME/'+relative]
         config = W/'config'/(rid+'.conf')
         config.write_text(private_config(baseline, a.bundle, rid, extra))
