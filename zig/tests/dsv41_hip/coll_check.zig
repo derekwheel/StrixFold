@@ -230,11 +230,64 @@ fn time(e: *Env, gpa: std.mem.Allocator, name: []const u8, calls: []const Call, 
     try round_ns.print(try std.fmt.allocPrint(gpa, "{s} whole pass, wall to the last upload", .{name}), out, gpa);
 }
 
+fn ticketGpuCheck(e: *Env, reps: usize) !void {
+    var module = try gpu.Module.load(e.d, &smoke.image);
+    defer module.unload();
+    const pattern = try module.function("tf_smoke_bulk_pattern");
+    const verify = try module.function("tf_smoke_bulk_verify");
+    var errors = try gpu.DeviceBuffer.alloc(e.d, 4096);
+    defer errors.free();
+    const lengths = [_]usize{ (4352 << 10) - 63, (12 << 20) + 3, 20 << 20, (40 << 20) - 1, 50 << 20, (80 << 20) + 1 };
+    var count: usize = 0;
+    for (0..reps) |rep| for (lengths) |bytes| {
+        var zero: u32 = 0;
+        try gpu.copyH2D(e.d, try errors.at(0), std.mem.asBytes(&zero));
+        var pending: [2]coll.Coll.Pending = undefined;
+        var src: [2]u64 = undefined;
+        var dst: [2]u64 = undefined;
+        const generation = (rep * lengths.len + count % lengths.len) * 2;
+        for (0..2) |i| {
+            dst[i] = try e.recv.at(i * (200 << 20));
+            src[i] = if (e.inplace) dst[i] + @as(u64, e.rank) * bytes else try e.send.at(i * (100 << 20));
+            var args: gpu.Args = .{};
+            args.add(src[i]);
+            args.add(@as(u64, bytes));
+            args.add(@as(u32, @intCast((generation + i + 1) * 97 + e.rank * 11)));
+            try gpu.launch.launch(pattern, .{ .grid = .{ .x = @intCast((bytes + 255) / 256) }, .block = .{ .x = 256 } }, e.s, &args);
+            if (i == 1) {
+                if (!e.c.canQueue(pending[0], src[1], dst[1], bytes, .u8, e.s)) return error.MissingTicketCapacity;
+                if (e.c.canQueue(pending[0], src[0], dst[0], bytes, .u8, e.s)) return error.AliasedTicketAccepted;
+            }
+            pending[i] = try e.c.gatherBegin(.at(.test_only, i), src[i], dst[i], bytes, .u8, e.s);
+            if (pending[i].ticket == null) return error.MissingTicket;
+        }
+        if (e.c.canQueue(pending[1], src[0], dst[0], bytes, .u8, e.s)) return error.ThirdTicketAccepted;
+        // Finish in both orders; consume the first finished buffer while its peer ticket is active.
+        for (0..2) |step| {
+            const i = if (rep % 2 == 0) step else 1 - step;
+            try e.c.gatherEnd(pending[i], e.s);
+            for (0..2) |rank| {
+                var args: gpu.Args = .{};
+                args.add(dst[i] + rank * bytes);
+                args.add(@as(u64, bytes));
+                args.add(@as(u32, @intCast((generation + i + 1) * 97 + rank * 11)));
+                args.add(try errors.at(0));
+                try gpu.launch.launch(verify, .{ .grid = .{ .x = @intCast((bytes + 255) / 256) }, .block = .{ .x = 256 } }, e.s, &args);
+            }
+        }
+        try e.s.synchronize();
+        try gpu.copyD2H(e.d, std.mem.asBytes(&zero), try errors.at(0));
+        if (zero != 0) return error.GpuTicketDataCorrupt;
+        count += 1;
+    };
+    std.debug.print("ticket-gpu-validation: rank={d} cases={d} bad=0\n", .{ e.rank, count });
+}
+
 /// Exact engine collective, isolated from model/Engram work. Both timings include the same payload;
 /// host return may precede H2D completion, so only `wall to consumer` compares complete operations.
 fn bulkBench(e: *Env, gpa: std.mem.Allocator, reps: usize, warmups: usize, out: *std.ArrayList(u8)) !usize {
     var bad: usize = 0;
-    for ([_]usize{ 0, 1, 4095, 4096, (4 << 20) - 1, (4 << 20) + 1, (4352 << 10) - 65, (4352 << 10) - 64, (4352 << 10) - 63, 20 << 20, 40 << 20, 50 << 20, 80 << 20, 200 << 20 }) |bytes| {
+    for ([_]usize{ 0, 1, 4095, 4096, (4 << 20) - 1, (4 << 20) + 1, (4352 << 10) - 65, (4352 << 10) - 64, (4352 << 10) - 63, 12 << 20, 20 << 20, 40 << 20, 50 << 20, 80 << 20, 200 << 20 }) |bytes| {
         const calls = [_]Call{.{ .phase = .test_only, .bytes = bytes, .count = 2 }};
         bad += try validate(e, &calls);
         var host: Stats = .{};
@@ -682,7 +735,7 @@ pub fn main(init: std.process.Init) !u8 {
     const io = init.io;
     const args = try init.minimal.args.toSlice(gpa);
     if (args.len == 2 and std.mem.eql(u8, args[1], "--capabilities")) {
-        std.debug.print("{{\"harness_abi\":2,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":14}}\n", .{});
+        std.debug.print("{{\"harness_abi\":3,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true}}\n", .{});
         return 0;
     }
     if (args.len < 4) {
@@ -706,6 +759,7 @@ pub fn main(init: std.process.Init) !u8 {
     var bulk_reps: usize = 0;
     var warmups: usize = 5;
     var inplace = false;
+    var ticket_check = false;
     var work_mib: usize = 512;
     var work_us: u64 = 0;
     var i: usize = 4;
@@ -724,6 +778,7 @@ pub fn main(init: std.process.Init) !u8 {
         if (std.mem.eql(u8, args[i], "--overlap")) overlap_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--bulk-reps")) bulk_reps = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--warmups")) warmups = try std.fmt.parseInt(usize, args[i + 1], 10);
+        if (std.mem.eql(u8, args[i], "--ticket-check")) ticket_check = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--inplace")) inplace = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--work-mib")) work_mib = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--work-us")) work_us = try std.fmt.parseInt(u64, args[i + 1], 10);
@@ -768,6 +823,7 @@ pub fn main(init: std.process.Init) !u8 {
     if (fault != null or peer_mode) return faultRun(&e, fault, fault_at, fault_calls);
     var out: std.ArrayList(u8) = .empty;
     if (bulk_reps > 0) {
+        if (ticket_check) try ticketGpuCheck(&e, 4);
         const bad = try bulkBench(&e, gpa, bulk_reps, warmups, &out);
         if (receipt) |path| try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = out.items });
         return if (bad == 0) 0 else 1;
