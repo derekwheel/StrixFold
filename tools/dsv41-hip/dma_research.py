@@ -56,6 +56,7 @@ def main():
     p.add_argument('--io-stats', action='store_true')
     p.add_argument('--timeline', action='store_true')
     p.add_argument('--bulk-micro', action='store_true')
+    p.add_argument('--wmma-probe', type=Path, help='Previously compiled isolated cycle-counter probe under the investigation micro directory')
     a = p.parse_args()
     for name in (a.bundle, a.label):
         if not re.fullmatch(r'[a-zA-Z0-9_-]+', name):
@@ -79,6 +80,15 @@ def main():
     extra = a.env + (['TF_DS_PREFILL_IO_STATS=1'] if a.io_stats or a.timeline else [])
     results = []
     with Window(rid) as window:
+        if a.wmma_probe:
+            probe = a.wmma_probe.resolve()
+            if not probe.is_relative_to(W/'micro') or not probe.is_file():
+                raise ValueError('Use an isolated investigation micro binary')
+            remote = 'tfp/prefill-optimization/micro/'+rid
+            window.run(['ssh', 'node0', 'mkdir', '-p', remote], 'probe-dir', 15)
+            window.run(['scp', '-q', str(probe), 'node0:'+remote+'/probe'], 'probe-copy', 15)
+            window.run(['timeout', '20', 'flock', '-n', '/var/tmp/halo-gpu.lock', str(probe)], 'wmma-andromeda', 25)
+            window.run(['ssh', 'node0', 'timeout', '20', 'flock', '-n', '/var/tmp/halo-gpu.lock', remote+'/probe'], 'wmma-vivian', 25)
         if a.bulk_micro:
             prefix = W/'results'/(rid+'-bulk-micro')
             window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/bulk_research.py'), 'collective-pair',
