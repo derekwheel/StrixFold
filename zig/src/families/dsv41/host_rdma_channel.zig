@@ -61,9 +61,9 @@ pub const Channel = if (@import("gpu").backend == .hip) struct {
         if (std.mem.allEqual(u8, &epoch, 0)) return error.AuxMismatch;
         var verbs = try nic_mod.Verbs.open(null);
         errdefer verbs.close();
-        const tx = try gpa.alignedAlloc(u8, .@"4096", slots * slot_bytes);
+        const tx = try gpa.alignedAlloc(u8, .fromByteUnits(4096), slots * slot_bytes);
         errdefer gpa.free(tx);
-        const rx = try gpa.alignedAlloc(u8, .@"4096", slots * slot_bytes);
+        const rx = try gpa.alignedAlloc(u8, .fromByteUnits(4096), slots * slot_bytes);
         errdefer gpa.free(rx);
         @memset(tx, 0);
         @memset(rx, 0);

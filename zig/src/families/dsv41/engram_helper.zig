@@ -68,6 +68,7 @@ pub const Helper = struct {
     rows_selected: usize = 0,
     job_sequence: u64 = 0,
     busy: std.atomic.Value(bool) = .init(false),
+    verify: bool = false,
 
     pub fn open(gpa: std.mem.Allocator, io: std.Io, ip: [4]u8, port: u16, rank: u32, heads: u32, contract: []const u8) !*Helper {
         if (heads == 0) return error.BadEngramHelperHeads;
@@ -81,6 +82,7 @@ pub const Helper = struct {
         @memset(raw, 0);
         const channel = try transport.Channel.open(gpa, io, ip, port, rank, contract);
         h.* = .{ .gpa = gpa, .channel = channel, .rank = rank, .heads = heads, .mask = mask, .flat = flat, .raw = raw };
+        h.verify = if (std.c.getenv("TF_DS_ENGRAM_HELPER_VERIFY")) |v| std.mem.eql(u8, std.mem.span(v), "1") else false;
         return h;
     }
 
@@ -130,7 +132,7 @@ pub const Helper = struct {
         try pool.gatherOrdered(t, h.flat[0..m], h.raw[64..][0 .. m * t.row_w], h.raw[64 + m * t.row_w ..][0 .. m * t.row_s]);
     }
 
-    pub fn finish(h: *Helper, t: io_mod.Table, lo: usize, k: usize, n: usize, own_w: []u8, own_s: []u8) !void {
+    pub fn finish(h: *Helper, pool: *io_mod.Pool, t: io_mod.Table, lo: usize, k: usize, n: usize, own_w: []u8, own_s: []u8) !void {
         defer h.busy.store(false, .release);
         if (h.job.mask == 0) return;
         const m = h.rows_selected;
@@ -144,6 +146,19 @@ pub const Helper = struct {
             return error.EngramHelperMismatch;
         }
         if (h.rank == 0) return;
+        if (h.verify) {
+            // Numerical qualification only: independently reread every delegated original byte on the owner.
+            // The TX completion precedes reuse of raw; RX is a different registered slot and remains stable here.
+            const reference_w = h.raw[64..][0 .. m * t.row_w];
+            const reference_s = h.raw[64 + m * t.row_w ..][0 .. m * t.row_s];
+            try pool.gatherOrdered(t, h.flat[0..m], reference_w, reference_s);
+            if (!std.mem.eql(u8, reference_w, got[64..][0 .. m * t.row_w]) or
+                !std.mem.eql(u8, reference_s, got[64 + m * t.row_w ..][0 .. m * t.row_s]))
+            {
+                h.channel.fail();
+                return error.RemoteEngramRowMismatch;
+            }
+        }
         expand(h.mask, lo, k, n, t.row_w, own_w);
         expand(h.mask, lo, k, n, t.row_s, own_s);
         var at: usize = 0;

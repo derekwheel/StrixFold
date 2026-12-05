@@ -1409,7 +1409,7 @@ fn engramAhead1(eh: *EngramHost, c: *const Config, seq: []const i32, start: usiz
     // by AIO on the prompt's ring when it is open (the main thread reads by it only after joining this one)
     if (eh.paio) |aio| try aioGather(aio, t, eh.ahead_flat[j][0..count], eh.ahead_w[j][0 .. count * t.row_w], eh.ahead_s[j][0 .. count * t.row_s]) else try eh.pool.gatherOrdered(t, eh.ahead_flat[j][0..count], eh.ahead_w[j][0 .. count * t.row_w], eh.ahead_s[j][0 .. count * t.row_s]);
     const t2 = if (eh.trace_io) coll.Timer.nowNs() else 0;
-    if (helper) |h| try h.finish(t, eh.lo, k, n, eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]);
+    if (helper) |h| try h.finish(eh.pool, t, eh.lo, k, n, eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]);
     engram.decodeRows(eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s], eh.ahead_rows[j][0 .. m * t.row_w], m, t.row_w, t.row_s, 8);
     eh.ahead_ready[j] = true;
     if (eh.trace_io) std.log.info("prefill_io read lo={d} start={d} rows={d} layer={d} begin_ns={d} read_begin_ns={d} read_end_ns={d} end_ns={d}", .{
