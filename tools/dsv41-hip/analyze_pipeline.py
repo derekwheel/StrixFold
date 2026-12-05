@@ -141,13 +141,18 @@ def analyze(run):
      both_submitted.append((max(start,a,pb+epsilon),min(end,b)))
     if'gpu_wait_begin'in events and'gpu_ready_seen'in events:
      host_event_waits.append((max(start,events['gpu_wait_begin']['ns']),min(end,events['gpu_ready_seen']['ns'])))
-   bulk_intervals=[]
-   for events in by[rank].values():
+   bulk_intervals=[];bulk_both_submitted=[]
+   for key,events in by[rank].items():
     if 'bulk_ready_posted'in events and 'bulk_done'in events:
      a,b=max(start,events['bulk_ready_posted']['ns']),min(end,events['bulk_done']['ns'])
      if b>a:bulk_intervals.append((a,b))
+     peer=by[1-rank].get(key,{})
+     if 'bulk_ready_posted'in peer:
+      a=max(a,peer['bulk_ready_posted']['ns']+epsilon)
+      if b>a:bulk_both_submitted.append((a,b))
    overlap,peak=overlapping(bulk_intervals)
-   ranks[rank]={'two_bulk_ready_union_s':seconds(overlap),'idle_with_two_bulk_ready_s':seconds(intersect(idle,overlap)),'peak_bulk_ready':peak,'kernel_union_s':seconds(kernels),'kernel_and_copy_union_s':seconds(kernels+copies),'idle_s':seconds(idle),
+   both_overlap,both_peak=overlapping(bulk_both_submitted)
+   ranks[rank]={'two_bulk_both_ranks_submitted_union_s':seconds(both_overlap),'idle_with_two_bulk_both_ranks_submitted_s':seconds(intersect(idle,both_overlap)),'peak_bulk_both_ranks_submitted':both_peak,'two_bulk_ready_union_s':seconds(overlap),'idle_with_two_bulk_ready_s':seconds(intersect(idle,overlap)),'peak_bulk_ready':peak,'kernel_union_s':seconds(kernels),'kernel_and_copy_union_s':seconds(kernels+copies),'idle_s':seconds(idle),
     'kernel_category_s':dict(cost),'no_kernel_while_copy_s':seconds(intersect(no_kernel,copies)),
     'idle_before_peer_submission_s':seconds(intersect(idle,peer_not_submitted)),
     'idle_with_both_ranks_submitted_s':seconds(intersect(idle,both_submitted)),
@@ -179,7 +184,7 @@ def analyze(run):
     traffic[route]['count']+=1;traffic[route]['bytes']+=event['bytes']
   out.append({'bulk_payload_histogram_rank0':dict(payloads),'bulk_host_timing':bulk_latency,'logical_collective_payload_by_route_rank0':dict(traffic),'tokens':req['prompt_tokens'],'label':req['label'],'engine_prefill_s':req['engine_prefill_seconds'],'ttft_s':req['ttft_seconds'],'ranks':ranks})
  result={'run':run,'collectives_matched':len(begins[0]),'clock_offset_drift_ns':d1-d0,'cross_rank_midpoint_uncertainty_ns':epsilon,'start_end_roundtrip_ns':[c0['roundtrip_ns'],c1['roundtrip_ns']],'requests':out,
- 'limits':'End-entry to done waits are clamped to zero when a worker finishes before end entry. Two-bulk-ready overlap counts local READY-to-done intervals, not wire activity. Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
+ 'limits':'End-entry to done waits are clamped to zero when a worker finishes before end entry. Two-bulk-ready overlap counts local READY-to-done intervals. The both-ranks-submitted variant also requires peer READY with clock uncertainty margin. Neither is pure wire activity or automatically removable idle. Both-submitted intervals include network/protocol/CPU polling, not pure wire time. Host observations are not GPU completion timestamps. Intersections can overlap; never sum them as exclusive phases. Client SSE timing bounds retain boundary uncertainty. Instrumented runs are not acceptance throughput.'}
  (W/'results'/(run+'-pipeline.json')).write_text(json.dumps(result,indent=2)+'\n');return result
 
 if __name__=='__main__':
