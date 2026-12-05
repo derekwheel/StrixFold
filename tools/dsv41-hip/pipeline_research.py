@@ -3,6 +3,7 @@
 import argparse
 import datetime
 import json
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -115,7 +116,7 @@ def main():
   for out in result_paths:
    is_inline=out.name.endswith('-inline-reference.jsonl')
    rows=[json.loads(l)for l in out.read_text().splitlines()]
-   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile;r['bulk_mode']=a.bulk_mode;r['bulk_progress']='inline'if is_inline else a.bulk_progress if a.bulk_mode=='rdma_dmabuf'else'inline';r['warmup']=is_inline and r['repetition']==0;r['inflight']=a.inflight if a.bulk_mode=='rdma_dmabuf'else 1;r['schedule']=a.schedule if a.bulk_mode=='rdma_dmabuf'and a.inflight==2 else'round_robin';r['signal_every']=a.signal_every if a.bulk_mode!='legacy'else 1
+   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile;r['bulk_mode']=a.bulk_mode;r['bulk_progress']='inline'if is_inline else a.bulk_progress if a.bulk_mode=='rdma_dmabuf'else'inline';r['warmup']=is_inline and r['repetition']==0;r['inflight']=a.inflight if a.bulk_mode=='rdma_dmabuf'else 1;r['schedule']=a.schedule if a.bulk_mode=='rdma_dmabuf'and a.inflight==2 else'round_robin';r['signal_every']=a.signal_every if a.bulk_mode!='legacy'else 1;r['producer_poll_us']=0 if is_inline else a.producer_poll_us if a.bulk_mode=='rdma_dmabuf'and a.bulk_progress=='worker'else 0;r['config_sha256']=hashlib.sha256((ref_config if is_inline else config).read_bytes()).hexdigest()
    out.write_text(''.join(json.dumps(r)+'\n'for r in rows))
  print(json.dumps({'run':rid,'phase':a.phase,'bundle':a.label,'results':[str(x)for x in result_paths]}),flush=True)
 

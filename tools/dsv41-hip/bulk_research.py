@@ -257,7 +257,7 @@ def main():
                     base += f'\nWRAP{rank}="{wrap}"\n'
                 config = W / 'config' / (run + '.conf')
                 config.write_text(base)
-                launches.append(dict(run=run,mode=mode,progress=args.bulk_progress if mode=='rdma_dmabuf'else'inline',inflight=args.inflight if mode=='rdma_dmabuf'else 1,schedule=args.schedule if mode=='rdma_dmabuf'and args.inflight==2 else'round_robin',signal_every=args.signal_every if mode!='legacy'else 1,config=str(config),config_sha256=hashlib.sha256(config.read_bytes()).hexdigest()))
+                launches.append(dict(run=run,mode=mode,producer_poll_us=args.producer_poll_us if mode=="rdma_dmabuf"and args.bulk_progress=="worker"else 0,progress=args.bulk_progress if mode=='rdma_dmabuf'else'inline',inflight=args.inflight if mode=='rdma_dmabuf'else 1,schedule=args.schedule if mode=='rdma_dmabuf'and args.inflight==2 else'round_robin',signal_every=args.signal_every if mode!='legacy'else 1,config=str(config),config_sha256=hashlib.sha256(config.read_bytes()).hexdigest()))
                 window.run(['scp', '-q', str(config), 'node0:tfp/prefill-optimization/config/'], 'copy-' + mode, 30, W)
                 window.start(config, run)
                 output = W / 'results' / (run + '.jsonl')
@@ -293,7 +293,7 @@ def main():
                 reference = {r['prompt_tokens']: r for r in (json.loads(line) for line in args.reference_results.read_text().splitlines())} if args.reference_results else {}
                 for row in rows:
                     row.update(source_commit=identity['commit'], resource_run=rid, mode=mode,
-                               chunk_mib=args.chunk_mib, window=args.window, bulk_progress=args.bulk_progress if mode == "rdma_dmabuf" else "inline", inflight=args.inflight if mode == "rdma_dmabuf" else 1, signal_every=args.signal_every if mode != "legacy" else 1, schedule=args.schedule if mode == "rdma_dmabuf" and args.inflight==2 else "round_robin", diagnostic=False,
+                               chunk_mib=args.chunk_mib, window=args.window, producer_poll_us=args.producer_poll_us if mode=="rdma_dmabuf"and args.bulk_progress=="worker"else 0, bulk_progress=args.bulk_progress if mode == "rdma_dmabuf" else "inline", inflight=args.inflight if mode == "rdma_dmabuf" else 1, signal_every=args.signal_every if mode != "legacy" else 1, schedule=args.schedule if mode == "rdma_dmabuf" and args.inflight==2 else "round_robin", diagnostic=False,
                                config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
                     assert row['cached_tokens'] == 0
                     if row['prompt_tokens'] in reference:

@@ -93,7 +93,7 @@ def main():
                 for row in rows:
                     assert row['cached_tokens'] == 0
                     row.update(mode=mode, source_commit=identity['commit'], resource_run=rid, diagnostic=False,
-                               chunk_mib=4, window=4, config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
+                               chunk_mib=4, window=4, bulk_progress=args.bulk_progress if mode=="rdma_dmabuf"else"inline", inflight=args.inflight if mode=="rdma_dmabuf"else 1, schedule=args.schedule if mode=="rdma_dmabuf"and args.inflight==2 else"round_robin", producer_poll_us=args.producer_poll_us if mode=="rdma_dmabuf"and args.bulk_progress=="worker"else 0, config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
                 output.write_text(''.join(json.dumps(row) + '\n' for row in rows))
             if phase != 'direct-measure':
                 output = W / 'results' / (rid + '-' + phase + '.json')
