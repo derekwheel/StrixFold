@@ -40,6 +40,7 @@ __global__ __launch_bounds__(32) void conflicting(float *out) {
         "v_wmma_f32_16x16x16_f16 v[48:55], v[32:39], v[40:47], v[48:55]\n\t"
         ".endr\n\t"
         "s_sub_u32 s40, s40, 1\n\t"
+        "s_cmp_lg_u32 s40, 0\n\t"
         "s_cbranch_scc1 1b\n\t"
         "v_mov_b32 %0, v48\n\t"
         : "=v"(value) : : "v32", "v33", "v34", "v35", "v36", "v37", "v38", "v39", "v40", "v41", "v42", "v43", "v44", "v45", "v46", "v47", "v48", "v49", "v50", "v51", "v52", "v53", "v54", "v55", "v56", "v57", "s40", "scc", "memory");
@@ -78,6 +79,7 @@ __global__ __launch_bounds__(32) void separated(float *out) {
         "v_wmma_f32_16x16x16_f16 v[50:57], v[32:39], v[41:48], v[50:57]\n\t"
         ".endr\n\t"
         "s_sub_u32 s40, s40, 1\n\t"
+        "s_cmp_lg_u32 s40, 0\n\t"
         "s_cbranch_scc1 1b\n\t"
         "v_mov_b32 %0, v50\n\t"
         : "=v"(value) : : "v32", "v33", "v34", "v35", "v36", "v37", "v38", "v39", "v40", "v41", "v42", "v43", "v44", "v45", "v46", "v47", "v48", "v49", "v50", "v51", "v52", "v53", "v54", "v55", "v56", "v57", "s40", "scc", "memory");
