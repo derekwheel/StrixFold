@@ -16,7 +16,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--sweep-base',help='Immutable baseline bundle for full in-place transport sweep before build');p.add_argument('--numeric-sizes',help='Comma separated 32768,65536,131072');p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
  sizes=[int(n)for n in a.numeric_sizes.split(',')]if a.numeric_sizes else[a.size]
  if not sizes or any(n not in(32768,65536,131072)for n in sizes) or len(set(sizes))!=len(sizes):raise ValueError('Invalid numeric sizes')
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
@@ -25,10 +25,22 @@ def main():
  commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
  if subprocess.check_output(['git','status','--porcelain'],cwd=source,text=True).strip():raise RuntimeError('Commit source before research runs')
  dest=W/'deploy'/a.label
+ if a.sweep_base and (a.phase!='build' or not re.fullmatch(r'[A-Za-z0-9_-]+',a.sweep_base)):raise ValueError('Sweep base requires build and a literal bundle')
  if a.phase=='build'and dest.exists():raise RuntimeError('Preserve existing immutable bundle; choose another label')
  if a.phase!='build':assert dest.is_dir(),'Build immutable bundle first'
  with Window(rid)as window:
   if a.phase=='build':
+   if a.sweep_base:
+    measurements=[]
+    for mode in('legacy','rdma_dma','rdma_dmabuf'):
+     settings=[(4,4)]if mode=='legacy'else[(ch,depth)for ch in(2,4,8)for depth in(2,4,8)]
+     for ch,depth in settings:
+      prefix=W/'results'/f'{rid}-sweep-{mode}-c{ch}-w{depth}-inplace'
+      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.sweep_base,'--modes',mode,'--chunk-mib',str(ch),'--window',str(depth),'--reps','50','--warmups','5','--inplace','--prefix',str(prefix)]
+      window.run(command,f'sweep-{mode}-c{ch}-w{depth}',150,W,minimum=480)
+      measurements.append(dict(mode=mode,chunk_mib=ch,window=depth,inplace=True,prefix=str(prefix)))
+    identity=json.loads((W/'deploy'/a.sweep_base/'DEPLOY.json').read_text())
+    (W/'results'/(rid+'-identity.json')).write_text(json.dumps(dict(bundle=identity,measurements=measurements),indent=2))
    env=os.environ.copy();env.update(TF_RDMA_TEST_DEVICE='rocep195s0',TF_RDMA_GID_INDEX='3')
    cmd=['bash','-c','source "$HOME/tfp/env.sh"; exec tools/dsv41-hip/zig_build.sh test test-dsv41-hip-host native-hip dsv41-hip-coll-build -Dhip-arch=gfx1151 -Drocm="$ROCM_PATH" -Dhipcc="$ROCM_PATH/bin/hipcc" -Dhip-include="$ROCM_PATH/include" -Dhip-device-lib="$ROCM_PATH/lib/llvm/amdgcn/bitcode" -Dhip-triton-kit="$HOME/tfp/tri/kit/gfx1151" --summary all']
    window.run(cmd,'build',timeout=720,cwd=source,env=env,minimum=300)
