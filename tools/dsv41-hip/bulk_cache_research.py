@@ -108,6 +108,7 @@ def main():
         (W / 'results' / (rid + '-summary.json')).write_text(json.dumps(dict(
             passed=True, exact_generated_tokens_equal=True, phases=results, private_cache=cache,
             bundle=json.loads((W / 'deploy' / args.bundle / 'DEPLOY.json').read_text()),
+            direct_settings=dict(progress=args.bulk_progress,inflight=args.inflight,schedule=args.schedule,signal_every=1),
             limits='Prefix phase permits both RAM and disk hits; no per-tier metric distinguishes them. Direct resume starts a fresh process, proving persistent cross-mode cache compatibility. Original production caches are untouched.'), indent=2))
     print(json.dumps(dict(run=rid, passed=True, restored=True)), flush=True)
 

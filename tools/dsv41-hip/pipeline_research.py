@@ -101,7 +101,7 @@ def main():
   if trace:window.run(['scp','-q',f'node0:tfp/prefill-optimization/profiles/{rid}-rank0.bin',str(W/'profiles'/(rid+'-rank0.bin'))],'host-trace-copy',30,W)
   for out in result_paths:
    rows=[json.loads(l)for l in out.read_text().splitlines()]
-   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile
+   for r in rows:r['resource_run']=rid;r['source_commit']=json.loads((dest/'DEPLOY.json').read_text())['commit'];r['diagnostic']=profile;r['bulk_mode']=a.bulk_mode;r['bulk_progress']=a.bulk_progress if a.bulk_mode=='rdma_dmabuf'else'inline';r['inflight']=a.inflight if a.bulk_mode=='rdma_dmabuf'else 1;r['schedule']=a.schedule if a.bulk_mode=='rdma_dmabuf'and a.inflight==2 else'round_robin';r['signal_every']=a.signal_every if a.bulk_mode!='legacy'else 1
    out.write_text(''.join(json.dumps(r)+'\n'for r in rows))
  print(json.dumps({'run':rid,'phase':a.phase,'bundle':a.label,'results':[str(x)for x in result_paths]}),flush=True)
 
