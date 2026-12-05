@@ -110,6 +110,12 @@ def main():
         if a.timeline:
             import time
             (W/'profiles'/(rid+'-trace-cutoff.json')).write_text(json.dumps(dict(local_monotonic_ns=time.monotonic_ns())))
+            flush = ('import json;from pathlib import Path;from prefill_bench import run;'
+                     'p=Path.home()/"tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/4096.json";'
+                     'print(json.dumps(run("http://192.168.100.79:8181",json.loads(p.read_text())[:128],"trace-flush",max_tokens=1)))')
+            env = os.environ.copy()
+            env['PYTHONPATH'] = str(W/'scripts')
+            window.run([sys.executable, '-c', flush], 'trace-flush', 30, env=env)
             window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/profile_stop.py'), rid], 'profiler-finalize', 30)
         window.stop(config, rid)
         window.run(['scp', '-q', f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',
