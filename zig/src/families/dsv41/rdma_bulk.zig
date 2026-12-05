@@ -654,3 +654,8 @@ test "two pending bulk gathers require direct worker and reject unsupported sett
     try std.testing.expectError(error.BadSetting, (Settings{ .inflight = 3 }).validate());
     try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .signal_every = 2 }).validate());
 }
+
+test "oldest-first scheduling is isolated to the two-ticket direct worker" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .schedule = .oldest_first }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .schedule = .oldest_first }).validate());
+}
