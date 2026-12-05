@@ -230,6 +230,15 @@ fn time(e: *Env, gpa: std.mem.Allocator, name: []const u8, calls: []const Call, 
     try round_ns.print(try std.fmt.allocPrint(gpa, "{s} whole pass, wall to the last upload", .{name}), out, gpa);
 }
 
+// Raw test-image kernels are intentionally outside the serving kit. Use the HIP test API
+// for these fixed functions; leave gpu.launch.before and every serving strict check intact.
+fn launchTicketKernel(f: gpu.Function, bytes: usize, stream: gpu.Stream, args: *gpu.Args) !void {
+    const cfg: gpu.Config = .{ .grid = .{ .x = @intCast((bytes + 255) / 256) }, .block = .{ .x = 256 } };
+    try cfg.validate();
+    if (args.count != 3 and args.count != 4) return error.BadTestKernelArguments;
+    try f.d.check(f.d.api.hipModuleLaunchKernel(f.handle, cfg.grid.x, 1, 1, 256, 1, 1, 0, stream.handle, args.pointers(), null), "ticket test hipModuleLaunchKernel");
+}
+
 fn ticketGpuCheck(e: *Env, reps: usize) !void {
     var module = try gpu.Module.load(e.d, &smoke.image);
     defer module.unload();
@@ -253,7 +262,7 @@ fn ticketGpuCheck(e: *Env, reps: usize) !void {
             args.add(src[i]);
             args.add(@as(u64, bytes));
             args.add(@as(u32, @intCast((generation + i + 1) * 97 + e.rank * 11)));
-            try gpu.launch.launch(pattern, .{ .grid = .{ .x = @intCast((bytes + 255) / 256) }, .block = .{ .x = 256 } }, e.s, &args);
+            try launchTicketKernel(pattern, bytes, e.s, &args);
             if (i == 1) {
                 if (!e.c.canQueue(pending[0], src[1], dst[1], bytes, .u8, e.s)) return error.MissingTicketCapacity;
                 if (e.c.canQueue(pending[0], src[0], dst[0], bytes, .u8, e.s)) return error.AliasedTicketAccepted;
@@ -272,7 +281,7 @@ fn ticketGpuCheck(e: *Env, reps: usize) !void {
                 args.add(@as(u64, bytes));
                 args.add(@as(u32, @intCast((generation + i + 1) * 97 + rank * 11)));
                 args.add(try errors.at(0));
-                try gpu.launch.launch(verify, .{ .grid = .{ .x = @intCast((bytes + 255) / 256) }, .block = .{ .x = 256 } }, e.s, &args);
+                try launchTicketKernel(verify, bytes, e.s, &args);
             }
         }
         try e.s.synchronize();
