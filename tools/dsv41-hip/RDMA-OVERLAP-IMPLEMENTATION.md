@@ -1,5 +1,7 @@
 # Bulk RDMA overlap implementation
 
+Operational instructions: [enable direct bulk RDMA, verify it, and roll back](RDMA-ENABLEMENT.md).
+
 Implementation lives only in the isolated investigation worktree/branches. Production still uses its original deployment. Validation status and the active immutable bundle are recorded in the latest dated entry of PROGRESS.md; performance and error-only revisions must not be conflated.
 
 ## Interfaces and defaults

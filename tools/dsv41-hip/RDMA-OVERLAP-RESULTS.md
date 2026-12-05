@@ -1,5 +1,7 @@
 # RDMA tuning and overlap continuation
 
+To select this optional path, follow [enablement and rollback](RDMA-ENABLEMENT.md).
+
 This phase implemented and measured optional direct-memory RDMA progress and ZIP overlap. The balanced comparison improves uncached prefill by about 2%, below the 5% selection gate and the 2,000 uncached tokens/s target. Production keeps its original deployment and the transport default remains `legacy`. Final-runtime qualification, one-ticket controls, private cache restart and bounded recovery audits passed. No production activation was selected.
 
 ## Changes

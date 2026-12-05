@@ -2,6 +2,11 @@
 
 Start with [BUILD_AND_RUN.md](BUILD_AND_RUN.md): it is the one guide to building, deploying, serving and measuring.
 
+For the `jmejiaperez` branch's optional direct GPU-buffer bulk RDMA on the existing
+Andromeda/Vivian pair, see [enablement and rollback](RDMA-ENABLEMENT.md). The guide
+includes both-rank environment settings, the tested immutable build, a separate
+configuration/cache root, and verification without changing transport defaults.
+
 | What | Where |
 |---|---|
 | Build, deploy, serve | `zig_build.sh`, `run_gpu_tests.sh`, `deploy_rank0.sh`, `serve.conf`, `first_light.sh`, `serve-rank0.sh`, `serve-rank1.sh`, `serve_lib.sh` |
