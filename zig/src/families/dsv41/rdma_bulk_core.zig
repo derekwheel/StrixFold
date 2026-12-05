@@ -50,6 +50,8 @@ pub const Core = struct {
     epoch: [16]u8,
     rank: u32,
     window: usize = 4,
+    signal_every: usize = 1,
+    signaled: u64 = 0,
     peer_fd: std.c.fd_t = -1,
     progress_ns: u64 = 10 * std.time.ns_per_s,
     arrival_ns: u64 = 40 * std.time.ns_per_s,
@@ -71,7 +73,7 @@ pub const Core = struct {
     next_peer_check: u64 = 0,
 
     pub fn begin(k: *Core, seq: u64, site: u32, bytes: usize, chunk: usize, address: u64, rkey: u32) Error!void {
-        if (seq == 0 or k.window < 1 or k.window > 8 or chunk == 0 or
+        if (seq == 0 or k.window < 1 or k.window > 8 or (k.signal_every != 1 and k.signal_every != 4 and k.signal_every != 8) or chunk == 0 or
             bytes / chunk + @intFromBool(bytes % chunk != 0) > max_chunks or
             k.control_tx.len < control_bytes or k.control_rx.len < receive_depth * control_bytes) return error.BadSetting;
         if (k.stop.load(.acquire)) return error.Aborted;
@@ -84,6 +86,7 @@ pub const Core = struct {
         }
         k.next = 0;
         k.sent = 0;
+        k.signaled = 0;
         k.received = 0;
         k.send_count = 0;
         k.receive_count = 0;
@@ -111,7 +114,10 @@ pub const Core = struct {
                 const part = k.next + i;
                 const off = part * k.local.chunk;
                 const len = @min(k.local.chunk, k.local.bytes - off);
-                w.* = .{ .address = tx + off, .len = @intCast(len), .lkey = lkey, .remote = peer.address + off, .rkey = peer.rkey, .id = part + 1, .imm = immediate(k.local.seq, part) };
+                // Always signal the batch tail, even when window < signal_every, and gather tail.
+                const signal = (part + 1) % k.signal_every == 0 or i + 1 == n or part + 1 == k.local.chunks;
+                if (signal) k.signaled |= @as(u64, 1) << @as(u6, @intCast(part));
+                w.* = .{ .signaled = signal, .address = tx + off, .len = @intCast(len), .lkey = lkey, .remote = peer.address + off, .rkey = peer.rkey, .id = part + 1, .imm = immediate(k.local.seq, part) };
             }
             if (n > 0) {
                 try k.nic.postWrites(writes[0..n]);
@@ -149,12 +155,17 @@ pub const Core = struct {
                 if (k.control_done) return error.Mismatch;
                 k.control_done = true;
             } else {
-                if (w.wr_id == 0 or w.wr_id > k.next or k.outstanding == 0) return error.Mismatch;
-                const bit = @as(u64, 1) << @as(u6, @intCast(w.wr_id - 1));
-                if (k.sent & bit != 0) return error.Mismatch;
-                k.sent |= bit;
-                k.send_count += 1;
-                k.outstanding -= 1;
+                const watermark: usize = @intCast(w.wr_id);
+                if (watermark <= k.send_count or watermark > k.next or watermark - k.send_count > k.outstanding) return error.Mismatch;
+                if (k.signaled & (@as(u64, 1) << @as(u6, @intCast(watermark - 1))) == 0) return error.Mismatch;
+                const previous = k.send_count;
+                for (previous..watermark) |part| {
+                    const bit = @as(u64, 1) << @as(u6, @intCast(part));
+                    if (k.sent & bit != 0 or (part + 1 != watermark and k.signaled & bit != 0)) return error.Mismatch;
+                    k.sent |= bit;
+                }
+                k.send_count = watermark;
+                k.outstanding -= watermark - previous;
             }
             k.last_progress = wire.monotonicNs();
         }

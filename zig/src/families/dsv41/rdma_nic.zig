@@ -241,9 +241,9 @@ pub const Nic = struct {
         if (n.ctx.ops.post_send(n.qp, &wr, &bad) != 0) return error.PostFailed;
     }
 
-    pub const Write = struct { address: u64, len: u32, lkey: u32, remote: u64, rkey: u32, id: u64, imm: u32 };
+    pub const Write = struct { address: u64, len: u32, lkey: u32, remote: u64, rkey: u32, id: u64, imm: u32, signaled: bool = true };
 
-    /// One verbs submission/doorbell for the bulk window. Every write remains signaled.
+    /// One verbs submission/doorbell for the bulk window; caller owns ordered completion retirement.
     /// A partially accepted list is a terminal error; callers must quiesce the QP before freeing its MRs.
     pub fn postWrites(n: *Nic, writes: []const Write) Error!void {
         if (writes.len == 0 or writes.len > 8) return error.BadSetting;
@@ -251,14 +251,18 @@ pub const Nic = struct {
         var wrs: [8]vabi.SendWr = undefined;
         for (writes, 0..) |w, i| {
             sges[i] = .{ .addr = w.address, .length = w.len, .lkey = w.lkey };
-            wrs[i] = .{ .wr_id = w.id, .next = if (i + 1 < writes.len) &wrs[i + 1] else null, .sg_list = @ptrCast(&sges[i]), .num_sge = 1, .opcode = vabi.wr_rdma_write_imm, .send_flags = vabi.send_signaled, .imm_data = w.imm, .remote_addr = w.remote, .rkey = w.rkey };
+            wrs[i] = .{ .wr_id = w.id, .next = if (i + 1 < writes.len) &wrs[i + 1] else null, .sg_list = @ptrCast(&sges[i]), .num_sge = 1, .opcode = vabi.wr_rdma_write_imm, .send_flags = if (w.signaled) vabi.send_signaled else 0, .imm_data = w.imm, .remote_addr = w.remote, .rkey = w.rkey };
         }
         var bad: ?*vabi.SendWr = null;
         if (n.ctx.ops.post_send(n.qp, &wrs[0], &bad) != 0) return error.PostFailed;
     }
 
     pub fn postControl(n: *Nic, len: usize, id: u64) Error!void {
-        var sge: vabi.Sge = .{ .addr = @intFromPtr(n.mr_tx.addr.?), .length = @intCast(len), .lkey = n.mr_tx.lkey };
+        return n.postControlAt(0, len, id);
+    }
+    pub fn postControlAt(n: *Nic, offset: usize, len: usize, id: u64) Error!void {
+        if (offset > n.mr_tx.length or len > n.mr_tx.length - offset) return error.BadSetting;
+        var sge: vabi.Sge = .{ .addr = @intFromPtr(n.mr_tx.addr.?) + offset, .length = @intCast(len), .lkey = n.mr_tx.lkey };
         var wr: vabi.SendWr = .{ .wr_id = id, .sg_list = @ptrCast(&sge), .num_sge = 1, .opcode = vabi.wr_send, .send_flags = vabi.send_signaled };
         var bad: ?*vabi.SendWr = null;
         if (n.ctx.ops.post_send(n.qp, &wr, &bad) != 0) return error.PostFailed;

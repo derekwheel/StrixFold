@@ -83,7 +83,7 @@ fn now() u64 {
     return @as(u64, @intCast(ts.sec)) * std.time.ns_per_s + @as(u64, @intCast(ts.nsec));
 }
 
-fn exercise(wrong: bool) !void {
+fn exercise(wrong: bool, signal: usize, window: usize) !void {
     const device = std.c.getenv("TF_RDMA_TEST_DEVICE") orelse return error.SkipZigTest;
     const gid = try nic.parseGidIndex(if (std.c.getenv("TF_RDMA_GID_INDEX")) |s| std.mem.span(s) else null);
     var v = try nic.Verbs.open(null);
@@ -94,7 +94,7 @@ fn exercise(wrong: bool) !void {
     defer b.close();
     try a.n.connect(b.n.info(bulk.receive_depth, bulk.control_bytes));
     try b.n.connect(a.n.info(bulk.receive_depth, bulk.control_bytes));
-    for ([_]*Rank{ a, b }) |r| r.core = .{ .nic = &r.n, .control_tx = r.ctx, .control_rx = r.crx, .epoch = @splat(7), .rank = r.rank, .window = 8, .arrival_ns = std.time.ns_per_s, .progress_ns = std.time.ns_per_s };
+    for ([_]*Rank{ a, b }) |r| r.core = .{ .nic = &r.n, .control_tx = r.ctx, .control_rx = r.crx, .epoch = @splat(7), .rank = r.rank, .window = window, .signal_every = signal, .arrival_ns = std.time.ns_per_s, .progress_ns = std.time.ns_per_s };
     b.slow = true;
     b.wrong = wrong;
     if (wrong) {
@@ -115,10 +115,10 @@ fn exercise(wrong: bool) !void {
 }
 
 test "bulk real HCA chunks partial words credits sequence rollover and delayed consumption" {
-    try exercise(false);
+    for ([_]usize{ 1, 4, 8 }) |signal| for ([_]usize{ 2, 4, 8 }) |window| try exercise(false, signal, window);
 }
 test "bulk real HCA wrong collective site is refused before payload" {
-    try exercise(true);
+    try exercise(true, 1, 8);
 }
 
 const Fault = enum { arrival_timeout, abort, bad_sequence, bad_length, duplicate };

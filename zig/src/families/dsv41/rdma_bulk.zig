@@ -15,6 +15,7 @@ pub const Settings = struct {
     mode: Mode = .legacy,
     chunk: usize = 4 << 20,
     window: usize = 4,
+    signal_every: usize = 1,
     progress: Progress = .@"inline",
     cpu: i32 = 7,
     pub fn fromEnv() !Settings {
@@ -29,10 +30,13 @@ pub const Settings = struct {
         if (s.window < 1 or s.window > 8) return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_PROGRESS")) |v| s.progress = std.meta.stringToEnum(Progress, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_CPU")) |v| s.cpu = try std.fmt.parseInt(i32, std.mem.span(v), 10);
+        if (std.c.getenv("TF_COLL_BULK_SIGNAL_EVERY")) |v| s.signal_every = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.signal_every != 1 and s.signal_every != 4 and s.signal_every != 8) return error.BadSetting;
+        if (s.mode == .legacy and s.signal_every != 1) return error.BadSetting;
         if (s.cpu < 0 or s.cpu >= @bitSizeOf(std.os.linux.cpu_set_t)) return error.BadSetting;
         if (s.progress == .worker and s.mode != .rdma_dmabuf) return error.BadSetting;
     }
@@ -154,7 +158,7 @@ pub const Bulk = struct {
             hsa = try Hsa.open();
             break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
         } else null;
-        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
+        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
