@@ -16,7 +16,7 @@ from calibrate_clocks import calibrate
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,131072),default=32768);p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=('build','timeline','counters','control','reference'));p.add_argument('--label',default='research-v1');p.add_argument('--kernel',default='tf_ds_exl3_pf_experts_gu64_k6');p.add_argument('--size',type=int,choices=(32768,65536,131072),default=32768);p.add_argument('--numeric-only',action='store_true');p.add_argument('--bulk-gates',action='store_true');p.add_argument('--bulk-progress',choices=('inline','worker'),default='inline');p.add_argument('--bulk-mode',choices=('legacy','rdma_dma','rdma_dmabuf'),default='legacy');p.add_argument('--chunk-mib',type=int,choices=(2,4,8),default=4);p.add_argument('--window',type=int,choices=(2,4,8),default=4);a=p.parse_args()
  if not re.fullmatch(r'[A-Za-z0-9_-]+',a.label) or not re.fullmatch(r'[A-Za-z0-9_]+',a.kernel):raise ValueError('Use literal label/kernel names')
  stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ');rid='research-'+stamp+'-'+a.phase
  source=W/'worktree'
@@ -36,16 +36,16 @@ def main():
    if a.bulk_gates:
     for mode in ('rdma_dma','rdma_dmabuf'):
      prefix=W/'results'/(rid+'-'+mode+'-isolated')
-     command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--reps','20','--prefix',str(prefix)]
+     command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--reps','20','--prefix',str(prefix)]
      window.run(command,'bulk-micro-'+mode,150,W,minimum=300)
      for fault in ('kill','stall','site','abort','close'):
-      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--reps','1','--prefix',str(W/'results'/(rid+'-'+mode+'-fault-'+fault)),'--fault',fault]
+      command=[sys.executable,str(source/'tools/dsv41-hip/bulk_research.py'),'collective-pair','--bundle',a.label,'--modes',mode,'--bulk-progress',a.bulk_progress if mode=='rdma_dmabuf' else 'inline','--reps','1','--prefix',str(W/'results'/(rid+'-'+mode+'-fault-'+fault)),'--fault',fault]
       window.run(command,'bulk-fault-'+mode+'-'+fault,150,W,minimum=180)
   base=(W/'config/slots-4352.conf').read_text()+"\nDEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/"+a.label+"'\nCOLL_STATS=1\nLOGITS_SHA=1\n"
   trace=a.phase=='timeline'
   profile=a.phase in('timeline','counters')
   for rank,home in ((0,'/home/vivian'),(1,'/home/andromeda')):
-   env=f'/usr/bin/env TF_COLL_BULK={a.bulk_mode} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window} TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
+   env=f'/usr/bin/env TF_COLL_BULK={a.bulk_mode} TF_COLL_BULK_PROGRESS={a.bulk_progress if a.bulk_mode=="rdma_dmabuf" else "inline"} TF_COLL_BULK_CHUNK_MIB={a.chunk_mib} TF_COLL_BULK_WINDOW={a.window} TF_DS_PREFILL_TRACE={int(trace)} TF_DS_PREFILL_TRACE_FILE={home}/tfp/prefill-optimization/profiles/{rid}-rank{rank}.bin TF_DS_PREFILL_IO_STATS={int(profile)}'
    if profile:
     counters=f'--pmc OccupancyPercent L2CacheHit MemUnitBusy --kernel-include-regex {a.kernel}'if a.phase=='counters'else''
     env+=f' /opt/rocm/10.1.0/bin/rocprofv3 --kernel-trace --memory-copy-trace --stats {counters} --output-format csv -d {home}/tfp/prefill-optimization/profiles/{rid}/rank{rank} --'
@@ -56,8 +56,8 @@ def main():
   if window.remaining()<180:raise TimeoutError('Build complete; not enough budget to load private model safely')
   window.start(config,rid);window.sample(rid)
   clock=calibrate();(W/'profiles'/(rid+'-clock.json')).write_text(json.dumps(clock,indent=2))
-  tests=[('numeric',a.size if a.phase=='counters'else 32768,W/'benchmarks/inputs',64)]
-  if a.phase=='timeline':tests.append(('broad',93335,W/'benchmarks/spark-method',1))
+  tests=[('numeric',a.size,W/'benchmarks/inputs',64)]
+  if a.phase=='timeline' and not a.numeric_only:tests.append(('broad',93335,W/'benchmarks/spark-method',1))
   result_paths=[]
   for case,n,inputs,budget in tests:
    out=W/'results'/(rid+'-'+case+'.jsonl');result_paths.append(out)

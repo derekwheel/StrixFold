@@ -295,7 +295,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     const dev_name = try nic.deviceName(&vb, &name_buf, id.rank);
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
     var extra_buf: [256]u8 = undefined;
-    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto=1 bulk_chunk={d} bulk_window={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), bulk_settings.chunk, bulk_settings.window });
+    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto=1 bulk_chunk={d} bulk_window={d} bulk_progress={s}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress) });
     const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);
@@ -342,7 +342,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     try nic.startBarrier(fan);
     if (bulk_settings.mode != .legacy) {
         if (se.settings.staging != .dma) return error.BadSetting;
-        t.bulk = try bulk_mod.Bulk.open(gpa, d, bulk_settings, fan, id.rank, se.epoch, dev_name, gid_index, host.w.fds[0], se.settings.gpu_wait_ns, se.settings.opt.progress_ns);
+        t.bulk = try bulk_mod.Bulk.open(gpa, ctx, bulk_settings, fan, id.rank, se.epoch, dev_name, gid_index, host.w.fds[0], se.settings.gpu_wait_ns, se.settings.opt.progress_ns);
         t.bulk.?.trace = t.trace;
     }
     errdefer if (t.bulk) |b| b.close();

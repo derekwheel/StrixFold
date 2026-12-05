@@ -10,10 +10,13 @@ const Trace = @import("prefill_trace.zig").Trace;
 const abi = nic.vabi;
 
 pub const Mode = enum { legacy, rdma_dma, rdma_dmabuf };
+pub const Progress = enum { @"inline", worker };
 pub const Settings = struct {
     mode: Mode = .legacy,
     chunk: usize = 4 << 20,
     window: usize = 4,
+    progress: Progress = .@"inline",
+    cpu: i32 = 7,
     pub fn fromEnv() !Settings {
         var s: Settings = .{};
         if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
@@ -24,7 +27,14 @@ pub const Settings = struct {
         }
         if (std.c.getenv("TF_COLL_BULK_WINDOW")) |v| s.window = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (s.window < 1 or s.window > 8) return error.BadSetting;
+        if (std.c.getenv("TF_COLL_BULK_PROGRESS")) |v| s.progress = std.meta.stringToEnum(Progress, std.mem.span(v)) orelse return error.BadSetting;
+        if (std.c.getenv("TF_COLL_BULK_CPU")) |v| s.cpu = try std.fmt.parseInt(i32, std.mem.span(v), 10);
+        try s.validate();
         return s;
+    }
+    pub fn validate(s: Settings) !void {
+        if (s.cpu < 0 or s.cpu >= @bitSizeOf(std.os.linux.cpu_set_t)) return error.BadSetting;
+        if (s.progress == .worker and s.mode != .rdma_dmabuf) return error.BadSetting;
     }
 };
 
@@ -94,9 +104,17 @@ pub const Bulk = struct {
     producer_wait_ns: u64 = 0,
     previous_upload_wait_ns: u64 = 0,
     progress_loop_ns: u64 = 0,
-    const Begun = struct { stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
+    worker: ?std.Thread = null,
+    // Main publishes command with release, worker publishes completion with release. The main
+    // thread owns begun; only the worker touches the protocol/CQs while worker mode is active.
+    worker_state: std.atomic.Value(u32) = .init(3), // 3 starting, 0 idle, 1 submitted, 2 completed
+    worker_command: Begun = undefined,
+    worker_error: ?anyerror = null,
+    device: c_int,
+    const Begun = struct { tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
-    pub fn open(gpa: std.mem.Allocator, d: *const gpu.Driver, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
+    pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
+        const d = ctx.d;
         // This data socket carries only liveness in bulk mode. Its legacy SO_BUSY_POLL=50
         // would run the TCP/NAPI busy loop inside every empty health peek, despite RDMA payloads.
         if (peer_fd >= 0) {
@@ -136,12 +154,53 @@ pub const Bulk = struct {
             hsa = try Hsa.open();
             break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
         } else null;
-        b.* = .{ .gpa = gpa, .d = d, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
+        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
         std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d} peer_health_us={d} tcp_busy_poll=0", .{ @tagName(settings.mode), settings.chunk, settings.window, rank, protocol.peer_check_ns / std.time.ns_per_us });
+        if (settings.progress == .worker) {
+            b.worker = try std.Thread.spawn(.{}, workerLoop, .{b});
+            while (b.worker_state.load(.acquire) == 3) b.park(3);
+            if (b.worker_error) |e| {
+                b.worker.?.join();
+                b.worker = null;
+                return e;
+            }
+            std.log.info("bulk_rdma persistent progress worker CPU={d}", .{settings.cpu});
+        }
         return b;
+    }
+
+    fn wake(b: *Bulk) void {
+        _ = std.os.linux.futex_3arg(&b.worker_state.raw, .{ .cmd = .WAKE, .private = true }, 1);
+    }
+    fn park(b: *Bulk, expected: u32) void {
+        const timeout: std.os.linux.timespec = .{ .sec = 0, .nsec = 10 * std.time.ns_per_ms };
+        _ = std.os.linux.futex_4arg(&b.worker_state.raw, .{ .cmd = .WAIT, .private = true }, expected, &timeout);
+    }
+    fn workerLoop(b: *Bulk) void {
+        @import("tcp_proxy.zig").TcpProxy.pin(b.settings.cpu);
+        b.d.check(b.d.api.hipSetDevice(b.device), "bulk worker hipSetDevice") catch |e| {
+            b.worker_error = e;
+            b.worker_state.store(2, .release);
+            b.wake();
+            return;
+        };
+        b.worker_state.store(0, .release);
+        b.wake();
+        while (!b.core.stop.load(.acquire)) {
+            const state = b.worker_state.load(.acquire);
+            if (state != 1) {
+                b.park(state);
+                continue;
+            }
+            b.execute(b.worker_command) catch |e| {
+                b.worker_error = e;
+            };
+            b.worker_state.store(2, .release);
+            b.wake();
+        }
     }
 
     pub fn registerDevice(b: *Bulk, address: u64, bytes: usize) !void {
@@ -232,16 +291,38 @@ pub const Bulk = struct {
             if (own != send) try gpu.copyD2DAsync(b.d, stream.handle, own, send, bytes);
             try b.producer.record(stream);
         }
-        b.begun = .{ .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
+        b.begun = .{ .tx_key = if (b.settings.mode == .rdma_dmabuf) (try b.region(send, bytes)).mr.lkey else 0, .rx_key = if (b.settings.mode == .rdma_dmabuf) (try b.region(recv + @as(u64, 1 - b.core.rank) * bytes, bytes)).mr.rkey else 0, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
         if (b.trace) |tr| tr.record(if (b.settings.mode == .rdma_dma) .bulk_stage_queued else .bulk_direct, trace_seq, site, bytes, 0);
+        if (b.settings.progress == .worker) {
+            if (b.worker_state.load(.acquire) != 0 or b.core.stop.load(.acquire)) return error.Aborted;
+            b.worker_command = b.begun.?;
+            b.worker_state.store(1, .release);
+            b.wake();
+        }
     }
 
     pub fn end(b: *Bulk, stream: gpu.Stream) !void {
-        const start = clock();
         const p = b.begun orelse return error.BadSetting;
         b.begun = null;
         if (b.trace) |tr| tr.record(.bulk_end_enter, p.trace_seq, p.site, p.bytes, 0);
         if (stream.handle != p.stream.handle or b.closed) return error.BadSetting;
+        if (b.settings.progress == .worker) {
+            while (b.worker_state.load(.acquire) == 1) {
+                if (b.core.stop.load(.acquire)) return error.Aborted;
+                b.park(1);
+            }
+            if (b.worker_error) |e| return e;
+            if (b.worker_state.load(.acquire) != 2) return error.BadSetting;
+            b.worker_state.store(0, .release);
+            b.wake();
+            return;
+        }
+        try b.execute(p);
+    }
+
+    fn execute(b: *Bulk, p: Begun) !void {
+        const start = clock();
+        const stream = p.stream;
         if (b.upload_pending) {
             const wait_start = clock();
             try b.wait(b.uploaded);
@@ -257,10 +338,10 @@ pub const Bulk = struct {
             if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
         }
         const tx = if (direct) p.send else @intFromPtr(b.tx.?.host.bytes.ptr);
-        const tx_key = if (direct) (try b.region(p.send, p.bytes)).mr.lkey else b.tx_mr.?.lkey;
+        const tx_key = if (direct) p.tx_key else b.tx_mr.?.lkey;
         const dst = p.recv + @as(u64, 1 - b.core.rank) * p.bytes;
         const rx = if (direct) dst else @intFromPtr(b.rx.?.host.bytes.ptr);
-        const rx_key = if (direct) (try b.region(dst, p.bytes)).mr.rkey else b.rx_mr.?.rkey;
+        const rx_key = if (direct) p.rx_key else b.rx_mr.?.rkey;
         b.sequence += 1;
         try b.core.begin(b.sequence, p.site, p.bytes, p.chunk, rx, rx_key);
         if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
@@ -317,12 +398,17 @@ pub const Bulk = struct {
 
     pub fn abort(b: *Bulk) void {
         b.core.stop.store(true, .release);
+        b.wake();
     }
 
     /// Called before the first communication allocation is freed, including initialization failure.
     pub fn quiesce(b: *Bulk) void {
         if (b.closed) return;
         b.abort();
+        if (b.worker) |th| {
+            th.join(); // CQ ownership ends before QP destruction, deregistration or GPU-buffer release.
+            b.worker = null;
+        }
         b.n.stopQp();
         b.copy.synchronizeFor(2 * std.time.ns_per_s) catch {
             std.log.err("bulk_rdma copy stream did not drain during shutdown", .{});
@@ -371,4 +457,13 @@ pub const Bulk = struct {
 test {
     _ = @import("rdma_bulk_core.zig");
     _ = @import("rdma_bulk_test.zig");
+}
+
+test "bulk worker settings require direct memory and a bounded CPU affinity" {
+    try (Settings{}).validate();
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .progress = .worker }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dma, .progress = .worker }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .cpu = -1 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .cpu = @bitSizeOf(std.os.linux.cpu_set_t) }).validate());
 }
