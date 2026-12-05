@@ -783,7 +783,7 @@ pub fn main(init: std.process.Init) !u8 {
     const io = init.io;
     const args = try init.minimal.args.toSlice(gpa);
     if (args.len == 2 and std.mem.eql(u8, args[1], "--capabilities")) {
-        std.debug.print("{{\"harness_abi\":4,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true,\"bulk_schedulers\":[\"round_robin\",\"oldest_first\"]}}\n", .{});
+        std.debug.print("{{\"harness_abi\":5,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true,\"bulk_producer_pacing\":true,\"bulk_schedulers\":[\"round_robin\",\"oldest_first\"]}}\n", .{});
         return 0;
     }
     if (args.len < 4) {

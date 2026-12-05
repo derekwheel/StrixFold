@@ -21,6 +21,7 @@ pub const Settings = struct {
     signal_every: usize = 1,
     progress: Progress = .@"inline",
     cpu: i32 = 7,
+    producer_poll_us: usize = 0,
     pub fn fromEnv() !Settings {
         var s: Settings = .{};
         if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
@@ -36,10 +37,12 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_SIGNAL_EVERY")) |v| s.signal_every = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
+        if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_US")) |v| s.producer_poll_us = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.producer_poll_us > 100 or (s.producer_poll_us != 0 and s.progress != .worker)) return error.BadSetting;
         if (s.schedule != .round_robin and s.inflight != 2) return error.BadSetting;
         if (s.inflight != 1 and s.inflight != 2) return error.BadSetting;
         if (s.inflight == 2 and (s.mode != .rdma_dmabuf or s.progress != .worker)) return error.BadSetting;
@@ -115,6 +118,8 @@ pub const Bulk = struct {
     registration_ns: u64 = 0,
     end_ns: u64 = 0,
     producer_wait_ns: u64 = 0,
+    gpu_wait_queries: u64 = 0,
+    producer_pause_calls: u64 = 0,
     previous_upload_wait_ns: u64 = 0,
     progress_loop_ns: u64 = 0,
     worker: ?std.Thread = null,
@@ -185,7 +190,7 @@ pub const Bulk = struct {
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
-        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d} peer_health_us={d} tcp_busy_poll=0 progress={s} inflight={d} signal_every={d} schedule={s}", .{ @tagName(settings.mode), settings.chunk, settings.window, rank, protocol.peer_check_ns / std.time.ns_per_us, @tagName(settings.progress), settings.inflight, settings.signal_every, @tagName(settings.schedule) });
+        std.log.info("bulk_rdma mode={s} chunk={d} window={d} rank={d} peer_health_us={d} tcp_busy_poll=0 progress={s} inflight={d} signal_every={d} schedule={s} producer_poll_us={d}", .{ @tagName(settings.mode), settings.chunk, settings.window, rank, protocol.peer_check_ns / std.time.ns_per_us, @tagName(settings.progress), settings.inflight, settings.signal_every, @tagName(settings.schedule), settings.producer_poll_us });
         if (settings.progress == .worker) {
             b.worker = try std.Thread.spawn(.{}, workerLoop, .{b});
             while (b.worker_state.load(.acquire) == 3) b.park(3);
@@ -247,6 +252,18 @@ pub const Bulk = struct {
         if (b.settings.progress != .worker) return null;
         const code = b.worker_error.load(.acquire);
         return if (code == 0) null else @errorFromInt(@as(@TypeOf(@intFromError(error.Aborted)), @intCast(code)));
+    }
+
+    // Only called while waiting for a producer and with no locally READY gather.
+    // CQ progress remains a tight poll whenever a registered receive region is offered.
+    fn pauseProducer(b: *Bulk) void {
+        if (b.settings.producer_poll_us == 0) {
+            std.atomic.spinLoopHint();
+            return;
+        }
+        b.producer_pause_calls += 1;
+        var ts: std.c.timespec = .{ .sec = 0, .nsec = @intCast(b.settings.producer_poll_us * std.time.ns_per_us) };
+        _ = std.c.nanosleep(&ts, null);
     }
 
     fn notify(b: *Bulk) void {
@@ -320,6 +337,7 @@ pub const Bulk = struct {
         while (!b.core.stop.load(.acquire)) {
             const stamp = b.notification.load(.acquire);
             var active = false;
+            var producer_waiting = false;
             // Start producers in full-generation order, independent of the rotating local slot.
             for (0..2) |_| {
                 var next: ?usize = null;
@@ -329,7 +347,9 @@ pub const Bulk = struct {
                 const i = next orelse break;
                 active = true;
                 const p = b.tickets[i].command;
+                b.gpu_wait_queries += 1;
                 if (!try b.producerAt(i).done()) {
+                    producer_waiting = true;
                     if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
                     break;
                 }
@@ -378,7 +398,9 @@ pub const Bulk = struct {
                     b.notify();
                 }
             };
-            std.atomic.spinLoopHint();
+            var locally_ready = false;
+            for (b.queue.slots) |slot| locally_ready = locally_ready or slot.active;
+            if (producer_waiting and !locally_ready) b.pauseProducer() else std.atomic.spinLoopHint();
         }
     }
 
@@ -408,11 +430,13 @@ pub const Bulk = struct {
 
     fn wait(b: *Bulk, event: gpu.Event) !void {
         const start = clock();
-        while (!try event.done()) {
+        while (true) {
+            b.gpu_wait_queries += 1;
+            if (try event.done()) break;
             if (b.core.stop.load(.acquire)) return error.Aborted;
             if (clock() -| start > b.gpu_wait_ns) return error.Timeout;
             try b.core.checkPeer(clock());
-            std.atomic.spinLoopHint();
+            b.pauseProducer();
         }
     }
 
@@ -642,6 +666,7 @@ pub const Bulk = struct {
         // not mutually exclusive critical-path components, and must never be added to GPU trace durations.
         std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d} peer_health_checks={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells, b.core.peer_checks });
         if (b.settings.inflight == 2) std.log.info("bulk_rdma_queue doorbells={d} send_completions={d}", .{ b.queue.doorbells, b.queue.completions });
+        std.log.info("bulk_rdma_producer_poll queries={d} pause_us={d} pause_calls={d}", .{ b.gpu_wait_queries, b.settings.producer_poll_us, b.producer_pause_calls });
         const gpa = b.gpa;
         gpa.destroy(b);
     }
@@ -688,4 +713,10 @@ test "background worker failure is monotonic across reusable command completion 
     b.worker_error = .init(0); // an independent successful one-ticket transport
     b.worker_state.store(2, .release);
     try std.testing.expect(b.failure() == null);
+}
+
+test "producer pacing is bounded and only available to direct workers" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25 }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .producer_poll_us = 25 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 101 }).validate());
 }
