@@ -75,6 +75,7 @@ def main():
    if key in tokens and tokens[key]!=row['token_ids_sha256']:raise RuntimeError('Exact generated tokens changed')
    tokens[key]=row['token_ids_sha256']
   if a.api:
+   set_mode(relative,a.tiles)
    cases_api='health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,seeded,concurrent,cancel,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting'
    window.run([sys.executable,str(SOURCE/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-api.json')),
     '--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases_api],'api',130,minimum=150)
