@@ -4,6 +4,7 @@ const queue_mod = @import("rdma_bulk_queue.zig");
 
 pub const Mode = enum { legacy, rdma_dma, rdma_dmabuf };
 pub const Progress = enum { @"inline", worker };
+pub const ProducerFence = enum { event, host_signal };
 pub const Settings = struct {
     mode: Mode = .legacy,
     chunk: usize = 4 << 20,
@@ -14,6 +15,7 @@ pub const Settings = struct {
     progress: Progress = .@"inline",
     cpu: i32 = 7,
     producer_poll_us: usize = 0,
+    producer_fence: ProducerFence = .event,
     pub fn fromEnv() !Settings {
         var s: Settings = .{};
         if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
@@ -30,10 +32,12 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_US")) |v| s.producer_poll_us = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+        if (std.c.getenv("TF_COLL_BULK_PRODUCER_FENCE")) |v| s.producer_fence = std.meta.stringToEnum(ProducerFence, std.mem.span(v)) orelse return error.BadSetting;
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.producer_fence != .event and (s.mode != .rdma_dmabuf or s.progress != .worker or s.inflight != 2)) return error.BadSetting;
         if (s.producer_poll_us > 100 or (s.producer_poll_us != 0 and s.progress != .worker)) return error.BadSetting;
         if (s.schedule != .round_robin and s.inflight != 2) return error.BadSetting;
         if (s.inflight != 1 and s.inflight != 2) return error.BadSetting;
@@ -44,6 +48,22 @@ pub const Settings = struct {
         if (s.progress == .worker and s.mode != .rdma_dmabuf) return error.BadSetting;
     }
 };
+
+pub fn signalSeen(value: u64, expected: u64) !bool {
+    if (expected == 0 or value > expected) return error.Mismatch;
+    return value == expected;
+}
+
+test "coherent completion markers retain full generation and reject future writes" {
+    const generation = (@as(u64, 1) << 40) + 19;
+    try std.testing.expect(!try signalSeen(0, generation));
+    try std.testing.expect(!try signalSeen(generation - 1, generation));
+    try std.testing.expect(try signalSeen(generation, generation));
+    try std.testing.expectError(error.Mismatch, signalSeen(generation + 1, generation));
+    try std.testing.expectError(error.Mismatch, signalSeen(0, 0));
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .producer_fence = .host_signal }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .producer_fence = .host_signal }).validate());
+}
 
 test "bulk worker settings require direct memory and a bounded CPU affinity" {
     try (Settings{}).validate();

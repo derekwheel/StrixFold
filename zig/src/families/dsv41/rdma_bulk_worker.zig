@@ -29,8 +29,7 @@ pub fn runQueue(b: anytype) !void {
                 }
                 b.tickets[i].next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
             }
-            b.gpu_wait_queries += 1;
-            if (!try b.producerAt(i).done()) {
+            if (!try b.producerComplete(i, p.ticket)) {
                 producer_waiting = true;
                 if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
                 break;

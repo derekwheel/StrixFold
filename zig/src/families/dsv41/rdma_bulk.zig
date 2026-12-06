@@ -9,6 +9,7 @@ const Fan = @import("fan.zig").Fan;
 const clock = @import("tcp_wire.zig").monotonicNs;
 const Trace = @import("prefill_trace.zig").Trace;
 const abi = nic.vabi;
+const SignalK = gpu.Kernel("coll.bulk_signal", extern struct { ready: u64, sequence: u64 });
 
 const options = @import("rdma_bulk_settings.zig");
 pub const Mode = options.Mode;
@@ -64,6 +65,13 @@ pub const Bulk = struct {
     rx_mr: ?*abi.Mr = null,
     producer: gpu.Event,
     producer2: ?gpu.Event = null,
+    signal: ?gpu.HostBuffer = null,
+    signal_kernel: ?SignalK = null,
+    signal_device: u64 = 0,
+    signal_offset: usize = 0,
+    signal_streams: [2]?gpu.Stream = .{ null, null },
+    signal_queries: u64 = 0,
+    next_signal_health_ns: u64 = 0,
     uploaded: gpu.Event,
     ready: [protocol.max_chunks]gpu.Event,
     copy: gpu.Stream,
@@ -98,7 +106,7 @@ pub const Bulk = struct {
     const Ticket = struct { state: std.atomic.Value(u32) = .init(0), command: Begun = undefined, next_query_ns: u64 = 0 };
     const Begun = struct { ticket: u64 = 0, queued_ns: u64 = 0, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
-    pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
+    pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, kit: *const gpu.Kit, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
         const d = ctx.d;
         // This data socket carries only liveness in bulk mode. Its legacy SO_BUSY_POLL=50
         // would run the TCP/NAPI busy loop inside every empty health peek, despite RDMA payloads.
@@ -131,6 +139,19 @@ pub const Bulk = struct {
             producer2 = .{ .d = d, .handle = second };
         }
         errdefer if (producer2) |*e| e.deinit();
+        var signal: ?gpu.HostBuffer = null;
+        errdefer if (signal) |*s| s.free();
+        var signal_kernel: ?SignalK = null;
+        var signal_device: u64 = 0;
+        var signal_offset: usize = 0;
+        if (settings.producer_fence == .host_signal) {
+            signal = try gpu.HostBuffer.allocFlags(d, 256, .{ .mapped = true, .coherent = true });
+            @memset(signal.?.bytes, 0);
+            signal_device = try signal.?.device();
+            const address = @intFromPtr(signal.?.bytes.ptr);
+            signal_offset = std.mem.alignForward(usize, address, 64) - address;
+            signal_kernel = try SignalK.bind(kit, &.{});
+        }
         var uploaded = try gpu.Event.init(d, false);
         errdefer uploaded.deinit();
         var ready: [protocol.max_chunks]gpu.Event = undefined;
@@ -148,6 +169,11 @@ pub const Bulk = struct {
         } else null;
         b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
         b.queue = .{ .health = &b.core, .signal_every = settings.signal_every, .schedule = settings.schedule };
+        b.signal = signal;
+        b.signal_kernel = signal_kernel;
+        b.signal_device = signal_device;
+        b.signal_offset = signal_offset;
+        if (signal != null) std.log.info("bulk_rdma producer_fence=host_signal coherent=1 retained_system_release_event=1 gpu_health_us=1000", .{});
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
         try nic.startBarrier(fan);
@@ -236,6 +262,23 @@ pub const Bulk = struct {
     pub fn producerAt(b: *Bulk, index: usize) gpu.Event {
         return if (index == 0) b.producer else b.producer2.?;
     }
+    fn signalWord(b: *Bulk, index: usize) *align(64) u64 {
+        return @ptrCast(@alignCast(b.signal.?.bytes.ptr + b.signal_offset + index * 64));
+    }
+    pub fn producerComplete(b: *Bulk, index: usize, ticket: u64) !bool {
+        if (b.settings.producer_fence == .event) {
+            b.gpu_wait_queries += 1;
+            return b.producerAt(index).done();
+        }
+        b.signal_queries += 1;
+        const now = clock();
+        if (now >= b.next_signal_health_ns) {
+            b.next_signal_health_ns = now + std.time.ns_per_ms;
+            b.gpu_wait_queries += 1;
+            _ = try b.producerAt(index).done(); // retain bounded driver-error visibility
+        }
+        return options.signalSeen(@atomicLoad(u64, b.signalWord(index), .acquire), ticket);
+    }
     pub fn submit(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !u64 {
         if (b.failure()) |e| return e;
         if (b.settings.inflight != 2 or b.closed or bytes == 0 or bytes > std.math.maxInt(usize) / 2 or b.core.stop.load(.acquire)) return error.BadSetting;
@@ -254,6 +297,13 @@ pub const Bulk = struct {
         try b.producerAt(i).record(stream);
         const ch = protocol.chunksFor(bytes, b.settings.chunk);
         b.ticket_next += 1;
+        if (b.signal_kernel) |kernel| {
+            b.signal_streams[i] = stream;
+            try kernel.launch(stream, .{ .grid = .{ .x = 1 }, .block = .{ .x = 32 } }, .{
+                .ready = b.signal_device + b.signal_offset + i * 64,
+                .sequence = b.ticket_next,
+            });
+        }
         const t = &b.tickets[i];
         t.next_query_ns = 0;
         t.command = .{ .ticket = b.ticket_next, .queued_ns = clock(), .tx_key = tx_key, .rx_key = rx_key, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
@@ -532,6 +582,15 @@ pub const Bulk = struct {
 
     pub fn close(b: *Bulk) void {
         b.quiesce();
+        if (b.signal) |*signal| {
+            var drained = true;
+            for (b.signal_streams) |optional| if (optional) |stream| {
+                stream.synchronizeFor(2 * std.time.ns_per_s) catch {
+                    drained = false;
+                };
+            };
+            if (drained) signal.free() else std.log.err("bulk_rdma retains coherent marker allocation after failed GPU drain", .{});
+        }
         const idle = if (b.copy.synchronizeFor(2 * std.time.ns_per_s)) |_| true else |_| false;
         if (idle) {
             if (b.tx) |*p| p.deinit();
@@ -552,6 +611,7 @@ pub const Bulk = struct {
         std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d} peer_health_checks={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells, b.core.peer_checks });
         if (b.settings.inflight == 2) std.log.info("bulk_rdma_queue doorbells={d} send_completions={d}", .{ b.queue.doorbells, b.queue.completions });
         std.log.info("bulk_rdma_producer_poll queries={d} pause_us={d} pause_calls={d}", .{ b.gpu_wait_queries, b.settings.producer_poll_us, b.producer_pause_calls });
+        if (b.settings.producer_fence == .host_signal) std.log.info("bulk_rdma_host_signal marker_queries={d} hip_health_queries={d}", .{ b.signal_queries, b.gpu_wait_queries });
         const gpa = b.gpa;
         gpa.destroy(b);
     }

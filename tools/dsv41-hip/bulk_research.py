@@ -81,7 +81,7 @@ def pair_collective(args):
                       'env TF_COLL_KIND=rdma '
                       f'TF_RDMA_DEVICES={device} TF_RDMA_GID_INDEX=3 TF_COLL_SLOT_KIB=4352 '
                       'TF_COLL_STAGING=dma TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30 TF_COLL_STATS=1 '
-                      f'TF_COLL_BULK={args.modes} TF_COLL_BULK_PROGRESS={args.bulk_progress} TF_COLL_BULK_INFLIGHT={args.inflight} TF_COLL_BULK_SIGNAL_EVERY={args.signal_every} TF_COLL_BULK_SCHED={args.schedule} TF_COLL_BULK_PRODUCER_POLL_US={args.producer_poll_us} TF_COLL_BULK_EARLY_RX={int(args.early_rx)} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
+                      f'TF_COLL_BULK={args.modes} TF_COLL_BULK_PROGRESS={args.bulk_progress} TF_COLL_BULK_INFLIGHT={args.inflight} TF_COLL_BULK_SIGNAL_EVERY={args.signal_every} TF_COLL_BULK_SCHED={args.schedule} TF_COLL_BULK_PRODUCER_POLL_US={args.producer_poll_us} TF_COLL_BULK_PRODUCER_FENCE={args.producer_fence} TF_COLL_BULK_EARLY_RX={int(args.early_rx)} TF_COLL_BULK_CHUNK_MIB={args.chunk_mib} TF_COLL_BULK_WINDOW={args.window} '
                       f'{program} {rank} 10.44.0.1 29840 '
                       f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --warmups {args.warmups} --inplace {int(args.inplace)}')
             if args.inflight == 2:
@@ -119,6 +119,8 @@ def pair_collective(args):
         if args.early_rx:
             assert 'bulk_rdma early_rx=1' in text, 'The immutable native bundle does not support early receive readiness'
         assert 'bulk validation: bad words 0' in text
+        if args.producer_fence == 'host_signal':
+            assert 'bulk_rdma producer_fence=host_signal coherent=1' in text
         capabilities = [json.loads(line) for line in text.splitlines() if line.startswith('{"harness_abi"')]
         assert len(capabilities) == 1 and capabilities[0]['harness_abi'] >= 2
         assert capabilities[0]['inplace'] and capabilities[0]['bulk_samples']
@@ -162,6 +164,7 @@ def main():
     parser.add_argument('--reference-results', type=Path)
     parser.add_argument('--inplace', action='store_true')
     parser.add_argument('--early-rx', action='store_true')
+    parser.add_argument('--producer-fence',choices=('event','host_signal'),default='event')
     parser.add_argument('--fault', choices=('kill', 'stall', 'site', 'abort', 'close', 'ticket_site'))
     parser.add_argument('--fault-gate', action='store_true')
     parser.add_argument('--post-sizes', help='Additional uncached numerical checks after API qualification')
