@@ -67,24 +67,24 @@ Source evidence is more specific than a generic request for greater GPU
 utilization. `weights.zig:525–537` loads index-query and index-head-weight matrices
 without tensor sharding. `prompt.zig:1065–1138`, `indexer`, computes the complete
 query rows, scores and top-k output on both ranks. `tri_index.zig:68–79` dispatches
-the same32-head/128-dimension FP4-key score operation. Normal attention heads and
+the same 32-head/128-dimension FP4-key score operation. Normal attention heads and
 MoE intermediate dimensions are already tensor-sharded; this index-query work
 has a separate replication opportunity.
 
 A candidate would partition complete query rows between the two GPUs, retain each
 row's original head/dimension arithmetic and integer tie ordering, then all-gather
 its final int64 selected indices before attention. The current model's top-k is
-**512**, not2048 (`config.zig:266`). At that width, half the rows sent by each rank
-cost2048 bytes per input query per indexed layer, before protocol overhead. For
-L fully processed indexed layers at2000tokens/s, the incremental ideal payload
-is0.032768×L Gb/s per direction. Actual replay and indexed-layer counts must come
+**512**, not 2048 (`config.zig:266`). At that width, half the rows sent by each rank
+cost 2048 bytes per input query per indexed layer, before protocol overhead. For
+L fully processed indexed layers at 2000tokens/s, the incremental ideal payload
+is 0.032768×L Gb/s per direction. Actual replay and indexed-layer counts must come
 from the workload; multiplying every layer by the whole prompt is incorrect.
 This is a communication-volume calculation, not a demonstrated throughput gain.
 
-The existing older near-limit trace attributed205.726s of798.326s to index and
+The existing older near-limit trace attributed 205.726s of 798.326s to index and
 selection. Halving *all* of that category with every other duration unchanged
-would conditionally save102.863s before new communication/synchronization costs;
-it still would not reach2000tokens/s. The latest7c build has no new near-limit
+would conditionally save 102.863s before new communication/synchronization costs;
+it still would not reach 2000tokens/s. The latest 7c build has no new near-limit
 trace, and a first implementation would cover only eligible rows/layers. Do not
 apply that older bound as an actual speed forecast.
 
@@ -103,8 +103,8 @@ Required engineering work includes:
 - A distinct checked collective site, matching peer configuration, full sequence/
   epoch validation, registered cidx-buffer lifetime and whole-gather consumer wait.
   The collective API already supports int64 raw-byte all-gather (`coll.zig:22–42`).
-- Direct-path selection: a half2048-row query block's512 indices is4MiB, within
-  the existing4.25MiB legacy slot. Merely adding an all-gather does not prove it
+- Direct-path selection: for a 2,048-row query block, each rank's 1,024-row
+  contribution at k=512 is 4MiB, within the existing 4.25MiB legacy slot. Merely adding an all-gather does not prove it
   uses the DMA-BUF bulk path; verify the actual route and copy counts.
 
 Before any speed claim, compare every intermediate selected int64 index against
