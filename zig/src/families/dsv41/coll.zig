@@ -116,6 +116,9 @@ pub const Coll = struct {
         gather_submit: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize) Error!?u64 = null,
         gather_finish: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, ticket: u64) Error!void = null,
         can_queue: ?*const fn (ptr: *anyopaque, previous: Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool = null,
+        producer_tiles: ?*const fn (ptr: *anyopaque) usize = null,
+        gather_prepare: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize, ends: []const usize) Error!?u64 = null,
+        gather_publish: ?*const fn (ptr: *anyopaque, ticket: u64, tile: usize) Error!void = null,
         /// The transport's failure, if it has failed (null: it reports failures only from its calls). A transport whose
         /// gathers run without a host call (a device proxy, a captured graph) is checked after the stream synchronizes.
         check: ?*const fn (ptr: *anyopaque) Error!void = null,
@@ -150,6 +153,22 @@ pub const Coll = struct {
 
     /// A begun all-gather (gatherBegin), finished by gatherEnd.
     pub const Pending = struct { site: Site, send: u64, recv: u64, bytes: usize, stream: ?gpu.Stream = null, ticket: ?u64 = null };
+
+    /// Opt-in producer prefixes. Prepare follows all prior consumers of recv on the same stream;
+    /// publish follows the GPU writes to each prefix, in increasing tile order. End waits for all bytes.
+    pub fn producerTiles(c: Coll) usize {
+        if (c.timer != null) return 1;
+        return if (c.vtable.producer_tiles) |f| f(c.ptr) else 1;
+    }
+    pub fn gatherPrepare(c: Coll, site: Site, send: u64, recv: u64, bytes: usize, ends: []const usize, stream: gpu.Stream) Error!?Pending {
+        const f = c.vtable.gather_prepare orelse return null;
+        if (c.timer != null) return null;
+        const ticket = try f(c.ptr, stream, site, send, recv, bytes, ends) orelse return null;
+        return .{ .site = site, .send = send, .recv = recv, .bytes = bytes, .stream = stream, .ticket = ticket };
+    }
+    pub fn gatherPublish(c: Coll, pending: Pending, tile: usize) Error!void {
+        return (c.vtable.gather_publish orelse return error.CollectiveFailed)(c.ptr, pending.ticket orelse return error.CollectiveFailed, tile);
+    }
 
     /// Begin without waiting; work until end cannot modify send/access recv. A second ticket requires canQueue.
     pub fn gatherBegin(c: Coll, site: Site, send: u64, recv: u64, count: usize, dtype: DType, stream: gpu.Stream) Error!Pending {

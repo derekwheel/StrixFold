@@ -29,17 +29,35 @@ pub fn runQueue(b: anytype) !void {
                 }
                 b.tickets[i].next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
             }
-            if (!try b.producerComplete(i, p.ticket)) {
+            const producer_ready = if (p.tiles > 0) try b.tiles.?.reuse[i].done() else try b.producerComplete(i, p.ticket);
+            if (!producer_ready) {
                 producer_waiting = true;
                 if (clock() -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
                 break;
             }
-            b.producer_wait_ns += clock() -| p.queued_ns;
-            if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
+            if (p.tiles == 0) {
+                b.producer_wait_ns += clock() -| p.queued_ns;
+                if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
+            }
             try b.queue.start(i, p.ticket, p.site, p.bytes, p.chunk, p.recv + @as(u64, 1 - b.core.rank) * p.bytes, p.rx_key, p.send, p.tx_key);
             if (b.trace) |tr| tr.record(.bulk_ready_posted, p.trace_seq, p.site, p.bytes, 0);
+            if (p.tiles > 0) b.queue.slots[i].ready_chunks = 0;
             b.tickets[i].state.store(2, .release);
         }
+        // CQ progress stays live while a producer has only exposed a byte prefix.
+        for (&b.tickets, 0..) |*t, i| if (t.state.load(.acquire) == 2 and t.command.tiles > 0) {
+            const p = t.command;
+            const tiles = &b.tiles.?;
+            if (tiles.observed[i] == p.tiles) continue;
+            const now = clock();
+            if (now -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
+            if (now < t.next_query_ns) continue;
+            t.next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
+            if (try tiles.advance(b, i)) {
+                b.producer_wait_ns += clock() -| p.queued_ns;
+                if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);
+            }
+        };
         var before: [2]Snapshot = undefined;
         if (b.trace != null) for (b.queue.slots, 0..) |s, i| {
             before[i] = .{ .next = s.next, .sent = s.sent, .received = s.received, .peer = s.peer != null };

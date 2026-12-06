@@ -846,6 +846,20 @@ pub var replay_floor = false;
 /// (bf16 [window + RING_EXTRA, head_dim]). A compressed layer also attends to its kv source's latents the indexer picks
 /// (a kv source first compresses the chunk into them). `floor`: no window key before this position.
 pub fn attention(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, ring: u64, floor: usize, kv_done: bool) !void {
+    try attentionPrepare(e, ch, cs, sh, li, ring, floor, kv_done);
+    const lay = e.w.layers[li];
+    if (two2d(e)) |t| return t.woB(e, ch, lay);
+    try attentionOutputRange(e, ch, li, 0, ch.n);
+    if (lay.wo_b_edit) |ed| try dense.edit(e.dk orelse return error.NoDenseKernels, e.s, ed, ch.attnOut(e), e.c.hidden, ch.attnOut(e), e.c.hidden, e.c.hidden, ch.n, false);
+}
+
+pub fn attentionOutputRange(e: *const Engine, ch: *Chunk, li: usize, first: usize, rows: usize) !void {
+    const lay = e.w.layers[li];
+    const uw = lay.groups * lay.wo_a[0].n;
+    try mmRows(e, ch, rows, lay.wo_b, ch.u + first * uw * 2, uw, ch.attnOut(e) + first * e.c.hidden * 4, .fp32, e.c.hidden);
+}
+
+pub fn attentionPrepare(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, ring: u64, floor: usize, kv_done: bool) !void {
     const lay = e.w.layers[li];
     const c = e.c;
     const n = ch.n;
@@ -973,10 +987,6 @@ pub fn attention(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, l
         const dts = [_]exl3_linear.DType{ .bf16, .bf16, .bf16, .bf16 };
         try grouped(e, ch, n, lay.wo_a[0..groups], xs[0..groups], lds[0..groups], outs[0..groups], oss[0..groups], dts[0..groups]);
     }
-    if (two2d(e)) |t| return t.woB(e, ch, lay); // 2D: the column partner's groups first, then this pair's columns
-    try mm(e, ch, lay.wo_b, ch.u, uw, ch.attnOut(e), .fp32, c.hidden);
-    // an edited wo_b (edit.zig): this rank's partial rows edited in place, before the gather sums them
-    if (lay.wo_b_edit) |ed| try dense.edit(e.dk orelse return error.NoDenseKernels, e.s, ed, ch.attnOut(e), c.hidden, ch.attnOut(e), c.hidden, c.hidden, ch.n, false);
 }
 
 /// kv_source_update of a kv-source layer on the chunk (no earlier pending row: a chunk starting on a group boundary):
@@ -1153,7 +1163,7 @@ pub fn ffnMixes(e: *const Engine, ch: *Chunk, li: usize) !void {
 /// Model.moe of a prompt chunk: the gate's logits in fp32 (x.float() @ gate_w.float().t(), one cuBLAS GEMM as torch
 /// issues it, or aux.gate_logits from the fp16 weight as stored), the routing (the shared expert in every row's last
 /// slot) and the routed experts: the partial pm [n, D].
-pub fn moe(e: *const Engine, ch: *Chunk, li: usize) !void {
+fn moeRouting(e: *const Engine, ch: *Chunk, li: usize) !void {
     const lay = e.w.layers[li];
     const c = e.c;
     const n = ch.n;
@@ -1177,6 +1187,15 @@ pub fn moe(e: *const Engine, ch: *Chunk, li: usize) !void {
     ch.route_in = if (n <= tri.decode_rows) ch.gl else ch.logits;
     ch.route_kc = kc;
     try routeSpans(e, ch, lay, shared_id, sl, kc);
+}
+
+pub fn moe(e: *const Engine, ch: *Chunk, li: usize) !void {
+    const lay = e.w.layers[li];
+    const c = e.c;
+    const n = ch.n;
+    const d = c.hidden;
+    const sl = e.slots();
+    try moeRouting(e, ch, li);
     if (two2d(e)) |t| {
         if (lay.shared != null) return error.NotPortedYet; // (a dense shared expert on the 2D split)
         return t.experts(e, ch, lay); // 2D: gate / up here, the intermediate's exchange, down here
@@ -1201,6 +1220,21 @@ pub fn moe(e: *const Engine, ch: *Chunk, li: usize) !void {
         if (pfHistOn()) try pfHist(e, ch, li, lay.experts.count);
     }
     if (lay.shared) |sh| try sharedExpert(e, ch, sh, ch.x, n, .{ .g = ch.sh_g, .u = ch.sh_u, .h = ch.sh_h, .y = ch.sh_y }, ch.moeOut(e), false);
+}
+
+/// The unchanged full-chunk routing/GU/down path, exposing only the final independent-row combine.
+pub fn moeTilePlan(e: *const Engine, ch: *Chunk, li: usize) ?exl3_experts.PfPlan {
+    const pf = e.ex.pf orelse return null;
+    if (pf.combine_range == null or e.w.layers[li].shared != null or two2d(e) != null) return null;
+    return exl3_experts.pfPlan(e.w.layers[li].experts, ch.xs, ch.x, e.c.hidden, ch.pick, ch.wts, ch.moeOut(e), ch.n, e.c.swiglu_limit);
+}
+pub fn moeTilePrepare(e: *const Engine, ch: *Chunk, li: usize, plan: exl3_experts.PfPlan) !void {
+    try moeRouting(e, ch, li);
+    try exl3_experts.promptPfPrefix(&e.ex.pf.?, e.s, plan);
+    if (pfHistOn()) try pfHist(e, ch, li, e.w.layers[li].experts.count);
+}
+pub fn moeTileOutput(e: *const Engine, plan: exl3_experts.PfPlan, first: usize, rows: usize) !void {
+    try exl3_experts.promptPfRange(&e.ex.pf.?, e.s, plan, first, rows);
 }
 
 /// TF_DS_PF_HIST=1 (debug: synchronizes after every prompt MoE, so never in a timed run): each prompt chunk's routed

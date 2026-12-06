@@ -11,6 +11,7 @@ const Config = @import("config.zig").Config;
 const rank_cache = @import("rank_cache.zig");
 const weights = @import("weights.zig");
 const prompt = @import("prompt.zig");
+const prompt_tiles = @import("prompt_tiles.zig");
 const prompt2d = @import("prompt2d.zig");
 const round = @import("round.zig");
 const draft = @import("draft.zig");
@@ -1238,8 +1239,10 @@ pub const Model = struct {
                 }
                 try prompt.attnMixes(e, ch, li);
                 if (taps) if (std.mem.indexOfScalar(u16, c.dspark_taps.slice(), @intCast(li))) |j| try prompt.tap(e, ch, j); // (after the mixes, U52)
-                try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
-                try Zip.next(e, &pend, .at(.prompt_attn, li), ch.attnOut(e), ch.ga, ch.n * c.hidden, .f32);
+                if (!try prompt_tiles.attention(e, ch, &m.view, shh, li, m.ring_view[li], &pend)) {
+                    try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
+                    try Zip.next(e, &pend, .at(.prompt_attn, li), ch.attnOut(e), ch.ga, ch.n * c.hidden, .f32);
+                }
             }
             if (early) {
                 try EarlyEngram.rows(m, &m.eh.?, &ahead, hs[0], li + 1, seq, &tq[0], &pend);
@@ -1247,8 +1250,10 @@ pub const Model = struct {
             }
             for (hs, 0..) |ch, hi| {
                 try prompt.ffnMixes(e, ch, li);
-                try prompt.moe(e, ch, li);
-                try Zip.next(e, &pend, .at(.prompt_moe, li), ch.moeOut(e), ch.gm, ch.n * c.hidden, .f32);
+                if (!try prompt_tiles.moe(e, ch, li, &pend)) {
+                    try prompt.moe(e, ch, li);
+                    try Zip.next(e, &pend, .at(.prompt_moe, li), ch.moeOut(e), ch.gm, ch.n * c.hidden, .f32);
+                }
                 prompt.endLayer(ch);
                 if (early and hi == 0) {
                     try EarlyEngram.rows(m, &m.eh.?, &ahead, hs[1], li + 1, seq, &tq[1], &pend);

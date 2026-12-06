@@ -9,6 +9,7 @@ const Fan = @import("fan.zig").Fan;
 const clock = @import("tcp_wire.zig").monotonicNs;
 const Trace = @import("prefill_trace.zig").Trace;
 const abi = nic.vabi;
+const Tiles = @import("rdma_bulk_tiles.zig").Tiles;
 const Markers = @import("rdma_bulk_signal.zig").Markers;
 
 const options = @import("rdma_bulk_settings.zig");
@@ -16,35 +17,11 @@ pub const Mode = options.Mode;
 pub const Progress = options.Progress;
 pub const Settings = options.Settings;
 
-const Pinned = struct {
-    backing: []u8,
-    host: gpu.HostBuffer,
-    fn init(d: *const gpu.Driver, bytes: usize) !Pinned {
-        const mem = try std.heap.page_allocator.alloc(u8, std.mem.alignForward(usize, bytes, 4096));
-        errdefer std.heap.page_allocator.free(mem);
-        const host = try gpu.HostBuffer.register(d, @alignCast(mem));
-        return .{ .backing = mem, .host = host };
-    }
-    fn deinit(p: *Pinned) void {
-        p.host.free();
-        std.heap.page_allocator.free(p.backing);
-    }
-};
-
-const Export = *const fn (?*const anyopaque, usize, *c_int, *u64) callconv(.c) u32;
-const ExportClose = *const fn (c_int) callconv(.c) u32;
-const DmabufMr = *const fn (*abi.Pd, u64, usize, u64, c_int, c_int) callconv(.c) ?*abi.Mr;
-const Hsa = struct {
-    lib: std.DynLib,
-    export_buf: Export,
-    close_buf: ExportClose,
-    fn open() !Hsa {
-        var lib = try std.DynLib.open("libhsa-runtime64.so.1");
-        errdefer lib.close();
-        return .{ .lib = lib, .export_buf = lib.lookup(Export, "hsa_amd_portable_export_dmabuf") orelse return error.NoDmabuf, .close_buf = lib.lookup(ExportClose, "hsa_amd_portable_close_dmabuf") orelse return error.NoDmabuf };
-    }
-};
-const Region = struct { base: u64, bytes: usize, mr: *abi.Mr, fd: c_int };
+const memory = @import("rdma_bulk_memory.zig");
+const Pinned = memory.Pinned;
+const Hsa = memory.Hsa;
+const DmabufMr = memory.DmabufMr;
+const Region = memory.Region;
 
 pub const Bulk = struct {
     gpa: std.mem.Allocator,
@@ -66,6 +43,7 @@ pub const Bulk = struct {
     producer: gpu.Event,
     producer2: ?gpu.Event = null,
     markers: ?Markers = null,
+    tiles: ?Tiles = null,
     uploaded: gpu.Event,
     ready: [protocol.max_chunks]gpu.Event,
     copy: gpu.Stream,
@@ -98,7 +76,7 @@ pub const Bulk = struct {
     ticket_next: u64 = 0,
     compat_ticket: ?u64 = null,
     const Ticket = struct { state: std.atomic.Value(u32) = .init(0), command: Begun = undefined, next_query_ns: u64 = 0 };
-    const Begun = struct { ticket: u64 = 0, queued_ns: u64 = 0, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
+    const Begun = struct { tiles: usize = 0, ticket: u64 = 0, queued_ns: u64 = 0, tx_key: u32 = 0, rx_key: u32 = 0, stream: gpu.Stream, send: u64, recv: u64, bytes: usize, site: u32, chunk: usize, chunks: usize, trace_seq: u64 };
 
     pub fn open(gpa: std.mem.Allocator, ctx: *const gpu.Context, kit: *const gpu.Kit, settings: Settings, fan: *const Fan, rank: u32, epoch: [16]u8, device: []const u8, gid: u8, peer_fd: std.c.fd_t, gpu_wait_ns: u64, progress_ns: u64) !*Bulk {
         const d = ctx.d;
@@ -136,6 +114,9 @@ pub const Bulk = struct {
         var markers: ?Markers = null;
         errdefer if (markers) |*m| m.close();
         if (settings.producer_fence == .host_signal) markers = try Markers.init(d, kit);
+        var tiles: ?Tiles = null;
+        errdefer if (tiles) |*t| t.close();
+        if (settings.producer_tiles > 1) tiles = try Tiles.init(d);
         var uploaded = try gpu.Event.init(d, false);
         errdefer uploaded.deinit();
         var ready: [protocol.max_chunks]gpu.Event = undefined;
@@ -154,6 +135,7 @@ pub const Bulk = struct {
         b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
         b.queue = .{ .health = &b.core, .signal_every = settings.signal_every, .schedule = settings.schedule };
         b.markers = markers;
+        b.tiles = tiles;
         if (markers != null) std.log.info("bulk_rdma producer_fence=host_signal coherent=1 retained_system_release_event=1 gpu_health_us=1000", .{});
         const peer = try nic.exchangeInfo(fan, b.n.info(protocol.receive_depth, protocol.control_bytes));
         try b.n.connect(peer);
@@ -244,11 +226,14 @@ pub const Bulk = struct {
         return if (index == 0) b.producer else b.producer2.?;
     }
     pub fn producerComplete(b: *Bulk, index: usize, ticket: u64) !bool {
-        if (b.markers) |*m| return m.done(index, ticket, b.producerAt(index), &b.gpu_wait_queries);
+        if (b.markers) |*m| return m.done(index * 4, ticket, b.producerAt(index), &b.gpu_wait_queries);
         b.gpu_wait_queries += 1;
         return b.producerAt(index).done();
     }
     pub fn submit(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64) !u64 {
+        return b.prepare(stream, site, send, recv, bytes, trace_seq, &.{});
+    }
+    pub fn prepare(b: *Bulk, stream: gpu.Stream, site: u32, send: u64, recv: u64, bytes: usize, trace_seq: u64, ends: []const usize) !u64 {
         if (b.failure()) |e| return e;
         if (b.settings.inflight != 2 or b.closed or bytes == 0 or bytes > std.math.maxInt(usize) / 2 or b.core.stop.load(.acquire)) return error.BadSetting;
         var index: ?usize = null;
@@ -262,14 +247,20 @@ pub const Bulk = struct {
         const dst = recv + @as(u64, 1 - b.core.rank) * bytes;
         const rx_key = (try b.region(dst, bytes)).mr.rkey;
         const own = recv + @as(u64, b.core.rank) * bytes;
-        if (own != send) try gpu.copyD2DAsync(b.d, stream.handle, own, send, bytes);
-        try b.producerAt(i).record(stream);
+        if (ends.len > 0) {
+            try @import("rdma_bulk_tiles.zig").validateEnds(ends, bytes);
+            if (own != send or b.tiles == null or ends.len > b.settings.producer_tiles) return error.BadSetting;
+            try b.tiles.?.prepare(i, ends, stream);
+        } else {
+            if (own != send) try gpu.copyD2DAsync(b.d, stream.handle, own, send, bytes);
+            try b.producerAt(i).record(stream);
+        }
         const ch = protocol.chunksFor(bytes, b.settings.chunk);
         b.ticket_next += 1;
-        if (b.markers) |*m| try m.record(i, b.ticket_next, stream);
+        if (ends.len == 0) if (b.markers) |*m| try m.record(i * 4, b.ticket_next, stream);
         const t = &b.tickets[i];
         t.next_query_ns = 0;
-        t.command = .{ .ticket = b.ticket_next, .queued_ns = clock(), .tx_key = tx_key, .rx_key = rx_key, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
+        t.command = .{ .tiles = ends.len, .ticket = b.ticket_next, .queued_ns = clock(), .tx_key = tx_key, .rx_key = rx_key, .stream = stream, .send = send, .recv = recv, .bytes = bytes, .site = site, .chunk = ch.chunk, .chunks = ch.n, .trace_seq = trace_seq };
         if (b.trace) |tr| {
             tr.record(.bulk_direct, trace_seq, site, bytes, 0);
             tr.record(.gpu_wait_begin, trace_seq, site, bytes, 0);
@@ -546,6 +537,7 @@ pub const Bulk = struct {
     pub fn close(b: *Bulk) void {
         b.quiesce();
         if (b.markers) |*m| m.close();
+        if (b.tiles) |*t| t.close();
         const idle = if (b.copy.synchronizeFor(2 * std.time.ns_per_s)) |_| true else |_| false;
         if (idle) {
             if (b.tx) |*p| p.deinit();

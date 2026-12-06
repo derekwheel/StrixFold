@@ -16,6 +16,7 @@ pub const Slot = struct {
     tx: u64 = 0,
     lkey: u32 = 0,
     next: usize = 0,
+    ready_chunks: usize = 0,
     sent: u64 = 0,
     received: u64 = 0,
     send_count: usize = 0,
@@ -55,7 +56,7 @@ pub const Queue = struct {
         if (chunks > p.max_chunks) return error.BadSetting;
         const now = clock();
         const s = &q.slots[index];
-        s.* = .{ .active = true, .local = .{ .epoch = q.health.epoch, .rank = q.health.rank, .seq = seq, .site = site, .bytes = bytes, .chunk = chunk, .chunks = @intCast(chunks), .address = rx, .rkey = rkey, .reserved = version }, .tx = tx, .lkey = lkey, .started = now, .last_progress = now };
+        s.* = .{ .active = true, .local = .{ .epoch = q.health.epoch, .rank = q.health.rank, .seq = seq, .site = site, .bytes = bytes, .chunk = chunk, .chunks = @intCast(chunks), .address = rx, .rkey = rkey, .reserved = version }, .tx = tx, .lkey = lkey, .ready_chunks = chunks, .started = now, .last_progress = now };
         for (&q.future) |*f| if (f.*) |peer| {
             if (peer.seq == seq) {
                 try p.validate(s.local, peer);
@@ -163,7 +164,7 @@ pub const Queue = struct {
         try q.poll();
         var available: usize = 0;
         for (q.slots) |s| if (s.active and s.peer != null) {
-            available += s.local.chunks - s.next;
+            available += s.ready_chunks - s.next;
         };
         const count = @min(available, q.health.window - q.outstanding);
         var writes: [8]nic.Nic.Write = undefined;
@@ -172,7 +173,7 @@ pub const Queue = struct {
             for (0..2) |offset| {
                 const index = (q.cursor + offset) % 2;
                 const s = &q.slots[index];
-                if (!s.active or s.peer == null or s.next == s.local.chunks) continue;
+                if (!s.active or s.peer == null or s.next == s.ready_chunks) continue;
                 if (selected == null or (q.schedule == .oldest_first and s.local.seq < q.slots[selected.?].local.seq)) selected = index;
             }
             const index = selected orelse return error.Mismatch;

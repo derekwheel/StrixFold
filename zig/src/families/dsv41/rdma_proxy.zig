@@ -57,14 +57,34 @@ pub const RdmaProxy = struct {
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
     const Begun = struct { host: bool, bulk: bool = false, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
-    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue };
+    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue, .producer_tiles = producerTiles, .gather_prepare = gatherPrepare, .gather_publish = gatherPublish };
 
     fn canQueue(ptr: *anyopaque, previous: coll.Coll.Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         const b = t.bulk orelse return false;
         return b.settings.inflight == 2 and t.queue_count == 1 and previous.ticket != null and previous.stream != null and previous.stream.?.handle == stream.handle and previous.bytes > nic.capacity(t.slot_bytes) and bytes > nic.capacity(t.slot_bytes) and coll.disjointGathers(previous.send, previous.recv, previous.bytes, send, recv, bytes);
     }
+    fn producerTiles(ptr: *anyopaque) usize {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        return if (t.bulk) |b| b.settings.producer_tiles else 1;
+    }
+    fn gatherPublish(ptr: *anyopaque, ticket: u64, tile: usize) coll.Error!void {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
+        const b = t.bulk orelse return t.misuse("missing tiled bulk");
+        const tiles = if (b.tiles) |*v| v else return t.misuse("missing producer tiles");
+        tiles.publish(b, ticket, tile) catch |e| return t.failBulk(e);
+    }
+    fn gatherPrepare(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize, ends: []const usize) coll.Error!?u64 {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        const b = t.bulk orelse return null;
+        if (b.settings.producer_tiles == 1 or send != recv + @as(u64, t.rank) * bytes) return null;
+        return gatherSubmit0(ptr, stream, site, send, recv, bytes, ends);
+    }
     fn gatherSubmit(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!?u64 {
+        return gatherSubmit0(ptr, stream, site, send, recv, bytes, &.{});
+    }
+    fn gatherSubmit0(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize, ends: []const usize) coll.Error!?u64 {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         if (t.status()) |e| return e;
         const b = t.bulk orelse return null;
@@ -79,7 +99,7 @@ pub const RdmaProxy = struct {
             trace_seq = tr.sequence;
             tr.record(.gather_begin, trace_seq, site_word, bytes, 0);
         }
-        const ticket = b.submit(stream, site_word, send, recv, bytes, trace_seq) catch |e| return t.failBulk(e);
+        const ticket = b.prepare(stream, site_word, send, recv, bytes, trace_seq, ends) catch |e| return t.failBulk(e);
         if (t.traffic) |*traffic| traffic.record(site.phase, .bulk_dmabuf, bytes);
         t.queue_count += 1;
         return ticket;
@@ -346,7 +366,9 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 bulk={s} bulk_proto={d} bulk_chunk={d} bulk_window={d} bulk_progress={s} bulk_signal={d} bulk_inflight={d} bulk_sched={s} bulk_poll_us={d}", .{ gid_index, nslot, slot_kib, @tagName(bulk_settings.mode), if (bulk_settings.inflight == 2) @as(u32, 2) else @as(u32, 1), bulk_settings.chunk, bulk_settings.window, @tagName(bulk_settings.progress), bulk_settings.signal_every, bulk_settings.inflight, @tagName(bulk_settings.schedule), bulk_settings.producer_poll_us });
     var contract_buf: [384]u8 = undefined;
     const contract = if (bulk_settings.producer_fence == .event) extra else try std.fmt.bufPrint(&contract_buf, "{s} bulk_producer_fence={s}", .{ extra, @tagName(bulk_settings.producer_fence) });
-    const se = try tcp_coll.handshake(fan, id, contract);
+    var tile_contract_buf: [448]u8 = undefined;
+    const tile_contract = if (bulk_settings.producer_tiles == 1) contract else try std.fmt.bufPrint(&tile_contract_buf, "{s} bulk_producer_tiles={d}", .{ contract, bulk_settings.producer_tiles });
+    const se = try tcp_coll.handshake(fan, id, tile_contract);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);
     const stage = try StageK.bind(kit, &.{});

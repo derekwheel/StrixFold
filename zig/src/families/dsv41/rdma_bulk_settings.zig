@@ -16,6 +16,7 @@ pub const Settings = struct {
     cpu: i32 = 7,
     producer_poll_us: usize = 0,
     producer_fence: ProducerFence = .event,
+    producer_tiles: usize = 1,
     pub fn fromEnv() !Settings {
         var s: Settings = .{};
         if (std.c.getenv("TF_COLL_BULK")) |v| s.mode = std.meta.stringToEnum(Mode, std.mem.span(v)) orelse return error.BadSetting;
@@ -33,10 +34,13 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_US")) |v| s.producer_poll_us = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_FENCE")) |v| s.producer_fence = std.meta.stringToEnum(ProducerFence, std.mem.span(v)) orelse return error.BadSetting;
+        if (std.c.getenv("TF_COLL_BULK_PRODUCER_TILES")) |v| s.producer_tiles = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         try s.validate();
         return s;
     }
     pub fn validate(s: Settings) !void {
+        if (s.producer_tiles != 1 and s.producer_tiles != 2 and s.producer_tiles != 4) return error.BadSetting;
+        if (s.producer_tiles != 1 and (s.mode != .rdma_dmabuf or s.progress != .worker or s.inflight != 2)) return error.BadSetting;
         if (s.producer_fence != .event and (s.mode != .rdma_dmabuf or s.progress != .worker or s.inflight != 2)) return error.BadSetting;
         if (s.producer_poll_us > 100 or (s.producer_poll_us != 0 and s.progress != .worker)) return error.BadSetting;
         if (s.schedule != .round_robin and s.inflight != 2) return error.BadSetting;
@@ -91,4 +95,10 @@ test "producer pacing is bounded and only available to direct workers" {
     try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25 }).validate();
     try std.testing.expectError(error.BadSetting, (Settings{ .producer_poll_us = 25 }).validate());
     try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 101 }).validate());
+}
+
+test "partial producers are bounded to direct two-ticket workers" {
+    try (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .inflight = 2, .producer_tiles = 4, .producer_fence = .host_signal }).validate();
+    try std.testing.expectError(error.BadSetting, (Settings{ .producer_tiles = 2 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .producer_tiles = 3 }).validate());
 }

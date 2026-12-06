@@ -15,7 +15,7 @@ pub const Markers = struct {
     next_health_ns: u64 = 0,
 
     pub fn init(d: *const gpu.Driver, kit: *const gpu.Kit) !Markers {
-        var buffer = try gpu.HostBuffer.allocFlags(d, 256, .{ .mapped = true, .coherent = true });
+        var buffer = try gpu.HostBuffer.allocFlags(d, 576, .{ .mapped = true, .coherent = true });
         errdefer buffer.free();
         @memset(buffer.bytes, 0);
         const address = @intFromPtr(buffer.bytes.ptr);
@@ -23,7 +23,7 @@ pub const Markers = struct {
     }
 
     pub fn record(m: *Markers, index: usize, sequence: u64, stream: gpu.Stream) !void {
-        m.streams[index] = stream; // also retained if launch fails before the command is published
+        m.streams[index / 4] = stream; // also retained if launch fails before the command is published
         try m.kernel.launch(stream, .{ .grid = .{ .x = 1 }, .block = .{ .x = 32 } }, .{ .ready = m.device + m.offset + index * 64, .sequence = sequence });
     }
 

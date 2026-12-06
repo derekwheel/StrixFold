@@ -257,16 +257,33 @@ fn ticketGpuCheck(e: *Env, reps: usize) !void {
         for (0..2) |i| {
             dst[i] = try e.recv.at(i * (200 << 20));
             src[i] = if (e.inplace) dst[i] + @as(u64, e.rank) * bytes else try e.send.at(i * (100 << 20));
-            var args: gpu.Args = .{};
-            args.add(src[i]);
-            args.add(@as(u64, bytes));
-            args.add(@as(u32, @intCast((generation + i + 1) * 97 + e.rank * 11)));
-            try launchTicketKernel(pattern, bytes, e.s, &args);
             if (i == 1) {
                 if (!e.c.canQueue(pending[0], src[1], dst[1], bytes, .u8, e.s)) return error.MissingTicketCapacity;
                 if (e.c.canQueue(pending[0], src[0], dst[0], bytes, .u8, e.s)) return error.AliasedTicketAccepted;
             }
-            pending[i] = try e.c.gatherBegin(.at(.test_only, i), src[i], dst[i], bytes, .u8, e.s);
+            const tiles = if (e.inplace) e.c.producerTiles() else 1;
+            var ends: [4]usize = undefined;
+            for (0..tiles) |tile| ends[tile] = bytes * (tile + 1) / tiles;
+            const partial = if (tiles > 1) try e.c.gatherPrepare(.at(.test_only, i), src[i], dst[i], bytes, ends[0..tiles], e.s) else null;
+            var first: usize = 0;
+            for (0..tiles) |tile| {
+                const end = ends[tile];
+                var args: gpu.Args = .{};
+                args.add(src[i] + first);
+                args.add(@as(u64, end - first));
+                // 241 is the inverse of 17 mod 256: the existing pattern's byte formula at an offset.
+                args.add(@as(u32, @intCast((generation + i + 1) * 97 + e.rank * 11 + (first % 256) * 37 * 241)));
+                try launchTicketKernel(pattern, end - first, e.s, &args);
+                if (partial) |p| {
+                    try e.c.gatherPublish(p, tile);
+                    if (tile == 0) {
+                        var delay: std.c.timespec = .{ .sec = 0, .nsec = if (e.rank == 0) 3_000_000 else 1_000_000 };
+                        _ = std.c.nanosleep(&delay, null); // NIC progress before later events have even been recorded
+                    }
+                }
+                first = end;
+            }
+            pending[i] = partial orelse try e.c.gatherBegin(.at(.test_only, i), src[i], dst[i], bytes, .u8, e.s);
             if (pending[i].ticket == null) return error.MissingTicket;
         }
         if (e.c.canQueue(pending[1], src[0], dst[0], bytes, .u8, e.s)) return error.ThirdTicketAccepted;
@@ -288,6 +305,7 @@ fn ticketGpuCheck(e: *Env, reps: usize) !void {
         if (zero != 0) return error.GpuTicketDataCorrupt;
         count += 1;
     };
+    if (e.c.producerTiles() > 1 and e.inplace) std.debug.print("tile-gpu-validation: rank={d} tiles={d} cases={d} delayed_producer=1 bad=0\n", .{ e.rank, e.c.producerTiles(), count });
     std.debug.print("ticket-gpu-validation: rank={d} cases={d} bad=0\n", .{ e.rank, count });
 }
 
