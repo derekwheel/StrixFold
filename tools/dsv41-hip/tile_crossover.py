@@ -81,7 +81,7 @@ def main():
   window.stop(config,rid)
   window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',str(W/'profiles'/(rid+'-rank0.log'))],'rank0-log',15)
   (W/'profiles'/(rid+'-rank1.log')).write_bytes((W/'runs'/rid/'rank1.log').read_bytes())
-  text=(W/'profiles'/(rid+'-rank0.log')).read_text();entries=[json.loads(l)for l in text.splitlines()if l.startswith('{"prompt_logits"')][:len(records)]
+  text=(W/'profiles'/(rid+'-rank0.log')).read_text();entries=[json.loads(l)for l in text.splitlines()if l.startswith('{"prompt_logits"')and json.loads(l)['rows']in{r['prompt_tokens']for r in records}][:len(records)]
   if len(entries)!=len(records):raise RuntimeError('Incomplete full-vocabulary logits')
   for entry,row in zip(entries,records):
    if entry['rows']!=row['prompt_tokens']:raise RuntimeError('Full-logit sequence mismatch')
