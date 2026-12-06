@@ -1,25 +1,127 @@
-# Cumulative DMA-BUF gains
+# DMA-BUF producer overlap and CPU cadence
 
-Approved scope: whole-engine optimization with direct DMA-BUF enabled; retain repeatable small speedups and separately qualified CPU/memory savings. Compute variants may satisfy the existing validated numerical contracts; payload bytes, Engram row data, weights and quantization remain exact.
+This development work builds on the already enabled direct DMA-BUF transport in
+`rdma-overlap-cadence`, native commit `6f2c542741dcece533ce66b08d412b7ed240436d`.
+It does not repeat or add the earlier TCP-to-DMA throughput improvement. The
+running service returns to that captured configuration after every trial.
 
-Worktree: `~/tfp/prefill-optimization/worktrees/dmabuf-all-gains`, branch `perf/dmabuf-all-gains`, from local `jmejiaperez` d89af49. Active recovery baseline is the captured6f2c542 DMA-on service. Original source/local patches, model, cache and deployment links are protected.
+## Implemented behavior
 
-Sequence:
+`TF_COLL_BULK_PRODUCER_TILES=2` divides the final attention projection and MoE
+combine into two row regions. The communication worker starts complete network
+chunks from the first finished region while the GPU computes the next region.
+Only those last producer operations are divided; routing, expert gate/up/down,
+quantization and FP32 expert accumulation order retain their original behavior.
 
-1. Poll0/10/25 microseconds: AB then BA, six paired measurements per workload; retain efficiency under <=2% TTFT/prefill regressions, >=98% decode throughput and <=105% mixed decode gap.
-2. Optional `TF_COLL_BULK_PRODUCER_FENCE=host_signal`: 576B coherent mapped host allocation (eight region words for the tiled build), cache-line-separated full64bit generations, GPU system-release marker after the retained producer event, CPU acquire observation and <=1ms driver-error query cadence. Marker memory is freed only after its last GPU streams drain. Default remains `event`; only direct worker/two-ticket mode is supported.
-3. Partial producers with1/2/4tiles: row ranges in final attention projection/MoE combine, unchanged chunk positions, two existing ZIP buffers, separate RX reuse and TX prefix readiness. Only ready bytes may post; consumers wait for every completion. Test geometry2MiB/window8,4/4,8/2 only after tiling benefit.
-4. Checked GU64k6 register layout: real engine verification of the measured~1.1% kernel gain. Dense split-K2 only for qualifying FP32-outputk10/m256, rows>=512, Kmultiple256 and <=128MiB scratch; restore and reproduce the frozen independent oracle before arithmetic-reordering qualification.
-5. Original-row Engram task stealing: optional unclaimed four-gram leases, <=64rows/grant, one outstanding lease, auxiliary8 then16readers, local priority and immediate publication of local rows. Full generation/ID checks; no duplicate local/remote claim. Auxiliary payload budget128MiB/rank.
+- `zig/src/families/dsv41/prompt_tiles.zig:27–72`, `begin`, `attention`, `moe`,
+  prepares the existing gather and publishes row regions. Minimum256 rows per
+  region, at most4 regions; unsupported edits/2D/shapes retain the existing path.
+- `zig/src/families/dsv41/rdma_bulk_tiles.zig:6–90`, `rowEnds`, `readyChunks`,
+  `Tiles.prepare/publish/advance`, separates RX-buffer reuse from TX-producer
+  readiness. Only complete ready network chunks post; the last partial chunk
+  waits for the final producer. CPU release/acquire publishes region metadata,
+  and HIP system-release events establish GPU readiness.
+- `zig/src/families/dsv41/rdma_bulk_worker.zig:5–100`, `runQueue`, advances the
+  existing bounded two-ticket queue with one CQ owner. Consumers still wait for
+  the complete gather. No additional payload buffer is allocated. Ticket/site/
+  epoch and full64-bit sequence validation remain in force.
+- `zig/src/families/dsv41/model.zig:961–970`, `fillChunk`, and
+  `rdma_proxy.zig:67–75`, `setProducerPoll`, apply the separate optional cadence.
+  `rdma_bulk_settings.zig:43–45`, `Settings.pollForRows`, keeps chunks below the
+  configured threshold busy-polling. Larger chunks may sleep while waiting for
+  a producer; active CQ progress continues polling.
 
-Statistics: pair matching inputs, bootstrap/t confidence with process/run clustering; six then12 then24 pairs if needed. Report speed, CPU seconds/token, memory and any sensor energy separately. No isolated gain is a production t/s claim. New-text first-look and warm-prefix classes stay separate; prompt cache tokens must be0. All raw first measurements are retained.
+Both mechanisms are optional. Defaults remain1 producer region,0 microsecond
+pause and0 threshold. Transport memory registration and RC WRITE completion
+protocol are unchanged. These changes do not alter kernel parameters, NIC
+configuration, precision, model files, original Engram tables, context capacity,
+stream count or the OpenAI API/custom metadata.
 
-Qualification: both-rank GPU-produced patterns, odd lengths, two-slot wrap, delayed producers/consumers, abort/peer loss; then exact token/logit controls for exact variants. Numerical variants must pass existing frozen bounds and quality/determinism/batch checks. Retained candidates undergo short p95 TTFT, mixed decode, C8, vision/tools/reasoning/DSpark, ZIP boundaries and private cache restart. Increase contexts131K/262K and beyond only after smaller improvements.
+## Separate profiles
 
-All private work uses independent20minute windows (15work+5recovery), >=8GiB available/rank and >=60seconds ready service between windows. Incremental resident allocation<=512MiB/rank, auxiliary lookup<=128MiB. Compile only offline on Andromeda; copy/hash-check artifacts on Vivian. No packages, kernel/firmware/network changes, NVMe replacement or production promotion.
+Both use `TF_COLL_BULK=rdma_dmabuf`, `PROGRESS=worker`, `INFLIGHT=2`,
+`SCHED=oldest_first`, `CHUNK_MIB=4`, `WINDOW=4`, `SIGNAL_EVERY=1`, `CPU=7`.
+Names other than the first are prefixed with `TF_COLL_BULK_`.
 
-Current (2026-12-06): producer prefixes, coherent markers, private atomic cadence controls and original-row leases are implemented on separate research branches. Immutable native e6ae547 (producer prefixes/cadence) and e38b42b (row leases) were built offline on Andromeda and copied/hash-verified, with full committed source snapshots unpacked on both machines. Original checkouts are preserved. See the investigation workspace reports/DMA-GAIN-RESULTS.md and raw results/receipts.
+| Profile | PRODUCER_TILES | PRODUCER_POLL_US | PRODUCER_POLL_MIN_ROWS | Purpose |
+|---|---:|---:|---:|---|
+| Existing DMA-on |1|0|0|Captured running6f baseline|
+| Speed candidate |2|0|0|Earlier transfer of GPU-ready regions|
+| Qualified CPU profile |1|25|2048|Lower process CPU/token while preserving latency guards|
 
-Two producer regions showed exact FP32/token outputs and positive effects in30/30 pairs across4K/8K/16K/32K/65K: approximately0.8–1.1% higher engine prefill throughput. This compares producer1 versus2 with direct DMA-BUF already enabled; it is not the earlier TCP→DMA gain. Further independent, shared-workload and cache/ZIP guards remain before retention. Four regions and link geometry are pending. No2000t/s or DGX Spark parity claim.
+`PRODUCER_FENCE=event` remains selected for both new profiles. Do not combine the
+CPU saving with the speed estimate: partial-ticket CQ polling changes the worker
+behavior. Neither a lower CPU count nor the isolated kernel result proves higher
+engine throughput or lower wall power.
 
-Polling25 reduced process CPU/token, but a controlled512-token shared p95 increased4.6%, so the CPU profile is unqualified. Marker and bank-rename engine screens showed no retained speed benefit. Row leases passed raw-byte and original4K-golden/full-vocabulary correctness; timing screens remain separate. Missing historical independent oracle blocks split-K arithmetic qualification. No production default or deployment changed.
+The immutable tested build is `deploy/dma-adaptive-cadence-v1`, source commit
+`7c845b73210d63aa71094fb6385dc3afce703ac8`. Later commits change investigation
+controllers/documentation only. Both hosts have identical hashed native files,
+GPU objects and this committed source snapshot. Andromeda built it offline;
+Vivian was not rebuilt. Original checkouts and their local changes are preserved.
+
+## Evidence and limits
+
+The two-region crossover improves uncached engine throughput about0.8–1.1% at
+4K–65K, with exact generated-token and full FP32 vocabulary hashes. An independent
+reverse window reproduces a positive effect at every tested size. The fixed
+public-configuration6f-versus-new-build comparison uses independent ABBA restarts;
+its final run-cluster confidence expansion is recorded separately. Do not use
+within-process repeats as independent confidence clusters.
+
+The CPU profile passes short shared p95 TTFT (512 ratio1.012142,4K1.000045), solo
+decode ratio0.995243, mixed maximum-gap ratio1.007084, C8 and vision. Six4K/32K
+pairs and an independent reverse65K window show about25–32% lower process CPU
+per token at32K/65K, with no demonstrated throughput change. This comparison uses
+its own matching-binary busy-poll control, not old6f production CPU measurements.
+
+147 build steps and810 tests passed. GPU-produced known patterns on both ranks,
+odd lengths, delayed producers, ticket wrap and actual partial-publication
+failures passed. Selected two-region model checks include shared decode, eight
+streams, vision, tool/reasoning/DSpark/API cases, ZIP boundaries and private
+persistent-cache restart. Exact full-logit/token screens extend through262K.
+The latest profile has no new near-million-token throughput qualification;
+capacity remains unchanged. All cold-prefill timing records have0 engine cached
+tokens; filesystem caches were not purged.131K single-pair gains are confounded
+by lookup warming and cannot be attributed to producer tiling.
+
+The2000 uncached t/s target and dual DGX Spark parity remain unachieved. Kernel
+execution still occupies most of the traced65K interval; long-context index and
+expert/dense compute, plus input-dependent lookup I/O, remain relevant. Host
+collective call durations include GPU/peer waits and cannot be counted as wire
+transfer time or added to overlapping kernel/I/O durations.
+
+## Experiments not selected
+
+- Four regions did not establish a meaningful advantage over two;4K outlier is
+  retained.2MiB/window8 and8MiB/window2 did not improve the selected4MiB/window4.
+- Coherent `host_signal` producer markers retained events and passed correctness
+  gates, but showed no end-to-end speed gain; event remains selected.
+- Static10/25us cadence failed512-token p95 guards. The qualified CPU policy
+  filters small chunks; it is not approval of the original static pause.
+- A checked register-bank rename improves an isolated GU kernel about1.1%, but
+  its engine screen did not establish a gain. It is an optional archived bundle,
+  not the selected build's kernel.
+- Bounded original four-gram leases preserve table bytes and pass numerical
+  qualification, but repeated32K/65K and first-look16K screens do not establish a
+  speed gain. Their native source is isolated on `perf/dmabuf-engram-steal`.
+- Split-K arithmetic changes remain unqualified: the independent1067cf0 oracle
+  is absent on both machines and the user knows of no backup. Frozen numerical
+  budgets are retained. Matching current source does not replace that oracle.
+
+## Reproduction and recovery
+
+`static_gain_trial.py` compares public static settings against captured6f using
+four ABBA processes, one retained warmup/process, exact tokens/full logits and
+separate functional checks. `static_gain_suite.py` predeclares12 then24 matched
+observations, one independent window as one confidence cluster, and stage-
+adjusted intervals. A failure stops the suite. All live controllers use approved
+15minute work plus5minute recovery watchdog windows and at least62seconds
+verified healthy production between windows, with8GiB MemAvailable per rank.
+No automatic promotion is performed.
+
+Raw JSON, request resource samples, failed receipts, qualification composites and
+all14 investigation reports remain under `~/tfp/prefill-optimization`. See
+`reports/DMA-GAIN-RESULTS.md` and the portable evidence delivered alongside this
+file for final numerical results. Enabling instructions are in
+[DMA-PREFILL-PROFILES.md](DMA-PREFILL-PROFILES.md).
