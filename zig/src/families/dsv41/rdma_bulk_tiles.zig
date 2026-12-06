@@ -29,6 +29,8 @@ pub const Tiles = struct {
     observed: [2]usize = .{ 0, 0 }, // worker owned while the ticket is live
     ends: [2][4]usize = undefined, // immutable between command publication and finish
     count: [2]usize = .{ 0, 0 },
+    prepared_gathers: u64 = 0,
+    published_regions: u64 = 0,
 
     pub fn init(d: *const gpu.Driver) !Tiles {
         var events: [10]gpu.Event = undefined;
@@ -43,10 +45,12 @@ pub const Tiles = struct {
         return .{ .reuse = events[0..2].*, .ready = .{ events[2..6].*, events[6..10].* } };
     }
     pub fn close(t: *Tiles) void {
+        std.log.info("bulk_rdma_tiles prepared_gathers={d} published_regions={d}", .{ t.prepared_gathers, t.published_regions });
         for (&t.reuse) |*event| event.deinit();
         for (&t.ready) |*row| for (row) |*event| event.deinit();
     }
     pub fn prepare(t: *Tiles, index: usize, ends: []const usize, stream: gpu.Stream) !void {
+        t.prepared_gathers += 1;
         t.published[index].store(0, .monotonic);
         t.observed[index] = 0;
         t.count[index] = ends.len;
@@ -58,6 +62,7 @@ pub const Tiles = struct {
             if (slot.command.tiles == 0 or tile >= t.count[i] or t.published[i].load(.acquire) != tile) return error.BadSetting;
             try t.ready[i][tile].record(slot.command.stream);
             if (b.markers) |*m| try m.record(i * 4 + tile, ticket, slot.command.stream);
+            t.published_regions += 1;
             t.published[i].store(tile + 1, .release);
             b.notify();
             return;
