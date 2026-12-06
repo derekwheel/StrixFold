@@ -87,11 +87,18 @@ def report(runs):
         modes[mode] = dict(samples=len(rows), median_tps=statistics.median(r['engine_prefill_tps'] for r in rows),
                            median_ttft=statistics.median(r['ttft_seconds'] for r in rows),
                            min_tps=min(r['engine_prefill_tps'] for r in rows), max_tps=max(r['engine_prefill_tps'] for r in rows))
+    # Two predeclared stage checks/context: use97.5% intervals for retention
+    # (Bonferroni gives at least95% coverage across the12/24 checks).
+    staged_t = {4:4.176534846, 10:2.685010846}.get(len(effects))
+    stage_ci = None
+    if staged_t is not None:
+        stage_margin = staged_t * statistics.stdev(effects)/math.sqrt(len(effects))
+        stage_ci = [100*math.expm1(mean-stage_margin),100*math.expm1(mean+stage_margin)]
     return dict(tokens=tokens, runs=runs, clusters=len(effects), paired_observations=len(all_rows)//2,
                 mean_window_gain_percent=100*math.expm1(mean), ci95_window_percent=ci,
                 window_effects_percent=[100*math.expm1(x) for x in effects], summary=modes,
-                speed_gain_qualified=ci[0]>0, exact_tokens=True, full_logits_equal=True,
-                caveats='Each window has four restarted processes in ABBA order, one retained warmup/process. CI uses equally weighted independent window means; within-window repeats are not independent clusters. Same two frozen code fixtures; engine caches0, filesystem unpurged. Checkpoints at12 then24 pairs. Repeated CI checks are descriptive, not a sequential-error-controlled proof. No cross-workload or 2K claim.')
+                stage_adjusted_ci_percent=stage_ci, speed_gain_qualified=stage_ci is not None and stage_ci[0]>0, exact_tokens=True, full_logits_equal=True,
+                caveats='Each window has four restarted processes in ABBA order, one retained warmup/process. CI uses equally weighted independent window means; within-window repeats are not independent clusters. Same two frozen code fixtures; engine caches0, filesystem unpurged. Checkpoints at12 then24 pairs. Retention uses97.5% pointwise stage intervals at the two predeclared12/24 checks/context (Bonferroni95% simultaneous stage coverage). No cross-workload or 2K claim.')
 
 
 def main():
@@ -102,7 +109,7 @@ def main():
     plan=dict(created_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), controller_commit=commit,
               stages=[12,24], initial={32768:a.initial32,65536:a.initial65}, extra_windows_per_context=[3,6],
               reps_per_new_process=1, recovery_gap_seconds=62,
-              stop='After a complete checkpoint batch if lower95% CI>0; otherwise continue to24 and report inconclusive. Any failure stops the suite.')
+              stop='After a complete checkpoint batch if lower stage-adjusted95%-coverage CI>0; otherwise continue to24 and report inconclusive. Any failure stops the suite.')
     (W/'results/dma-static-confirmation-plan.json').write_text(json.dumps(plan,indent=2))
     if a.after_steal:
         deadline=time.monotonic()+7200
