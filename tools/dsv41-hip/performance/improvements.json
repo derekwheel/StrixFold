@@ -49,7 +49,7 @@
         "tools/dsv41-hip/performance/history/ARCHITECTURE.md",
         "tools/dsv41-hip/performance/history/BENCHMARK-RESULTS.md"
       ],
-      "scope": "Historical integrated scratch/right-sizing saved approximately1.6GiB. Memory is reported separately from throughput.",
+      "scope": "Reduces allocations relative to an unshared larger-batch implementation. Not a demonstrated net resident-memory reduction versus original19e with its smaller2048-row batches; current sampled memory is recorded separately.",
       "evidence_sha256": {
         "tools/dsv41-hip/performance/history/ARCHITECTURE.md": "5e76893ae0d692ce81b5292015302c5fc6944b9eab812a7617a3b8057d2848e5",
         "tools/dsv41-hip/performance/history/BENCHMARK-RESULTS.md": "0afcae314647b93e4c9b7bd9c03cc9c3e1ebb00bc2b8838215d1c19c2a58accb"
@@ -65,7 +65,7 @@
         "tools/dsv41-hip/performance/history/ARCHITECTURE.md",
         "tools/dsv41-hip/performance/history/BENCHMARK-RESULTS.md"
       ],
-      "scope": "Historical allocation saving160MiB; no isolated TPS gain claimed.",
+      "scope": "Historical allocation saving160MiB at the larger batch size; no isolated TPS gain or net original19e resident-memory reduction claimed.",
       "evidence_sha256": {
         "tools/dsv41-hip/performance/history/ARCHITECTURE.md": "5e76893ae0d692ce81b5292015302c5fc6944b9eab812a7617a3b8057d2848e5",
         "tools/dsv41-hip/performance/history/BENCHMARK-RESULTS.md": "0afcae314647b93e4c9b7bd9c03cc9c3e1ebb00bc2b8838215d1c19c2a58accb"

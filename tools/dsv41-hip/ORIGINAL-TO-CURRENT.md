@@ -67,6 +67,9 @@ legacy bulk transport/one producer region. `dma-on` selects direct DMA-BUF,
 two tickets, oldest-first progress and two producer regions. The separate
 one-region CPU profile saves about 25–32% process CPU/token versus its same-binary
 busy-poll control; no throughput or wall-power gain is added to the table.
+Scratch reuse saves allocations versus an unshared larger-batch design. It is
+not a claim of net resident-memory reduction against original production with
+its smaller batches; both hosts' sampled memory is retained in each snapshot.
 The [previous-DMA-on incremental result](DMA-GAIN-RESULTS.md) (+0.737% at 32K,
 +0.861% at 65K versus 6f) is separate, not the complete original-production gain.
 
