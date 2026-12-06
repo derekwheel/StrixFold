@@ -2,6 +2,9 @@
 
 # tools/dsv41-hip: the Strix Halo port's tools and notes
 
+The [original-to-current performance report](ORIGINAL-TO-CURRENT.md) compares
+fixed original production with branch DMA-off and DMA-on, including TTFT.
+
 Start with [BUILD_AND_RUN.md](BUILD_AND_RUN.md): it is the one guide to building, deploying, serving and measuring.
 
 For the `jmejiaperez` branch's optional direct GPU-buffer bulk RDMA on the existing

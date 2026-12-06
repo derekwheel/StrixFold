@@ -1,11 +1,11 @@
 # Original production to current jmejiaperez
 
-The reference is the actual original production binary **19e0e7d**, whose225
+The reference is the actual original production binary **19e0e7d**, whose 225
 native file hashes and original configuration hash are frozen in Git. The
 current tested native build is **7c845b7**. Later branch commits add tools,
 documentation and evidence without changing its native source. Original
 production files remain unchanged. The captured running service restored after
-each trial is older DMA-on6f; it is a recovery identity, not the measurement base.
+each trial is older DMA-on 6f; it is a recovery identity, not the measurement base.
 
 ## Initial matched comparison
 
@@ -41,14 +41,14 @@ every warmup, all raw observations and resource counters are in the
 
 Rates and TTFT are pooled medians. Gains average paired log-rate differences
 within each independent window; they need not equal ratios of pooled medians.
-Intervals are98.3333% at the2/4/8-window checkpoints, controlling three looks
-at95% per comparison, not globally across all contexts/comparisons. Repeats
+Intervals are 98.3333% at the 2/4/8-window checkpoints, controlling three looks
+at 95% per comparison, not globally across all contexts/comparisons. Repeats
 inside one process are not independent samples. The confirmation protocol and
 all first-look observations are retained.
 
 Both prompt-cache tiers are disabled; every timed token is uncached. Filesystem
 caches are unpurged. These are frozen realtext-v1 code token arrays sent to the
-completions endpoint, one active request,64output-token reservation. TTFT is
+completions endpoint, one active request, 64 output-token reservation. TTFT is
 client time to first nonempty streamed text; engine prefill uses its separate
 timer. Chat tokenization, concurrent load and naturally cold SSD pages require
 separate workloads. Older numeric-prompt rates are not interchangeable with
@@ -65,17 +65,17 @@ two producer regions; and a separate adaptive lower-CPU profile.
 `dma-off` includes the common batching, Engram and memory changes but selects
 legacy bulk transport/one producer region. `dma-on` selects direct DMA-BUF,
 two tickets, oldest-first progress and two producer regions. The separate
-one-region CPU profile saves about25–32%processCPU/token versus its same-binary
+one-region CPU profile saves about 25–32% process CPU/token versus its same-binary
 busy-poll control; no throughput or wall-power gain is added to the table.
-The [previous-DMA-on incremental result](DMA-GAIN-RESULTS.md) (+0.737%32K,
-+0.861%65K versus6f) is separate, not the complete original-production gain.
+The [previous-DMA-on incremental result](DMA-GAIN-RESULTS.md) (+0.737% at 32K,
++0.861% at 65K versus 6f) is separate, not the complete original-production gain.
 
-Model precision, original tables, DSpark, vision, API metadata,8stream capacity
-and configured1046510-token context remain unchanged. This cumulative benchmark
-covers4K–65K; the latest near-million throughput and dual DGX Spark parity are
-not established. The2000uncached tokens/s goal remains unmet.
+Model precision, original tables, DSpark, vision, API metadata, 8-stream capacity
+and configured 1,046,510-token context remain unchanged. This cumulative benchmark
+covers 4K–65K; the latest near-million throughput and dual DGX Spark parity are
+not established. The 2,000 uncached tokens/s goal remains unmet.
 
 Use [the repository controller and regression workflow](PERFORMANCE-REGRESSIONS.md)
 for exact build selection, snapshot replay and future branch comparisons.
-The external workspace helper remains the older6f recovery tool. Preparing
+The external workspace helper remains the older 6f recovery tool. Preparing
 configs or updating branch files does not activate a candidate in production.
