@@ -1,0 +1,19 @@
+{
+  "created_utc": "2026-12-06T17:06:59.591766+00:00",
+  "benchmark_commit": "9a527b5",
+  "original_reference": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+  "native_candidate": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "checkpoints_pairs": [
+    6,
+    12,
+    24
+  ],
+  "checkpoints_independent_windows": [
+    2,
+    4,
+    8
+  ],
+  "stage_interval_confidence": 0.9833333333333333,
+  "criterion": "Stop a group when all three throughput comparison stage intervals exclude0 positively; stop on any confirmed negative interval; otherwise expand whole ABC/CBA blocks through24pairs and report remaining uncertainty. No native edits or promotions.",
+  "note": "Pilot32K already observed. This stage protocol confirms cumulative and component estimates; all pilot/outlier/warmup data retained."
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "prompt_logits": "request",
+    "sha256": "15948e5994abffbb5d030b90f626e463a9f27163cd7ad3f0ffa9ff689900e839",
+    "rows": 42
+  },
+  {
+    "prompt_logits": "request",
+    "sha256": "901a1b5a908c2480efee33bf0209de36779aca777b8cd1b42bfce9caf6f31e25",
+    "rows": 65536
+  },
+  {
+    "prompt_logits": "request",
+    "sha256": "901a1b5a908c2480efee33bf0209de36779aca777b8cd1b42bfce9caf6f31e25",
+    "rows": 65536
+  },
+  {
+    "prompt_logits": "request",
+    "sha256": "901a1b5a908c2480efee33bf0209de36779aca777b8cd1b42bfce9caf6f31e25",
+    "rows": 65536
+  },
+  {
+    "prompt_logits": "request",
+    "sha256": "901a1b5a908c2480efee33bf0209de36779aca777b8cd1b42bfce9caf6f31e25",
+    "rows": 65536
+  }
+]

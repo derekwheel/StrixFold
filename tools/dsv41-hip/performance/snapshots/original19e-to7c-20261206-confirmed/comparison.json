@@ -1,0 +1,673 @@
+{
+  "schema": "strixfold-cumulative-production-comparison/1",
+  "original_reference": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+  "candidate_native": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "runs": [
+    "production-compare-20261206T163204Z-32768-ABC",
+    "production-compare-20261206T164018Z-32768-CBA",
+    "production-compare-20261206T164822Z-65536-ABC",
+    "production-compare-20261206T170021Z-65536-CBA",
+    "production-compare-20261206T171219Z-16384-ABC",
+    "production-compare-20261206T172033Z-16384-CBA",
+    "production-compare-20261206T172922Z-32768-ABC",
+    "production-compare-20261206T173727Z-32768-CBA",
+    "production-compare-20261206T174530Z-65536-ABC",
+    "production-compare-20261206T175729Z-65536-CBA",
+    "production-compare-20261206T180930Z-16384-ABC",
+    "production-compare-20261206T181742Z-16384-CBA"
+  ],
+  "cases": [
+    {
+      "tokens": 4096,
+      "modes": {
+        "original": {
+          "samples": 12,
+          "median_tps": 1488.7334144703152,
+          "median_ttft": 2.752422021498205,
+          "min_tps": 1468.6409656888036,
+          "max_tps": 1505.80152682981
+        },
+        "dma_off": {
+          "samples": 12,
+          "median_tps": 1625.6184650977382,
+          "median_ttft": 2.520721541979583,
+          "min_tps": 1622.7958442797435,
+          "max_tps": 1649.3311068437172
+        },
+        "dma_on": {
+          "samples": 12,
+          "median_tps": 1708.1193059736318,
+          "median_ttft": 2.3989749225147534,
+          "min_tps": 1690.583581527733,
+          "max_tps": 1723.2007781328514
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 9.575739356510603,
+            "clusters": 4,
+            "ci95_percent": [
+              8.71853197078027,
+              10.439705520977462
+            ],
+            "stage_adjusted_ci_percent": [
+              8.270270305302523,
+              10.896949104023001
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -8.735334234931628,
+            "clusters": 4,
+            "ci95_percent": [
+              -9.447356849521727,
+              -8.017712930054316
+            ],
+            "stage_adjusted_ci_percent": [
+              -9.819702752678106,
+              -7.637926781650761
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "original_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 14.680577563480798,
+            "clusters": 4,
+            "ci95_percent": [
+              13.024022791309195,
+              16.36141189716006
+            ],
+            "stage_adjusted_ci_percent": [
+              12.162175337467449,
+              17.255526033831035
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -12.79752780396472,
+            "clusters": 4,
+            "ci95_percent": [
+              -14.052141883629925,
+              -11.524599638022195
+            ],
+            "stage_adjusted_ci_percent": [
+              -14.70490279737355,
+              -10.847499956115279
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "dma_off_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 4.65873033296296,
+            "clusters": 4,
+            "ci95_percent": [
+              3.805777705265302,
+              5.5186915126042475
+            ],
+            "stage_adjusted_ci_percent": [
+              3.3598531952732693,
+              5.973929879853693
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -4.451003611287977,
+            "clusters": 4,
+            "ci95_percent": [
+              -5.22549725575683,
+              -3.670180834109862
+            ],
+            "stage_adjusted_ci_percent": [
+              -5.630417082159512,
+              -3.2568500505245077
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "271c4150c03ad744757ab69c004e5b30ce1c9a96384060fde260e89224f342cb",
+          "271c4150c03ad744757ab69c004e5b30ce1c9a96384060fde260e89224f342cb",
+          20261205
+        ],
+        [
+          "98d5563605b2a94c1ca0574f04b1444179cf12f381670c585181f0e0b932c088",
+          "98d5563605b2a94c1ca0574f04b1444179cf12f381670c585181f0e0b932c088",
+          20261206
+        ]
+      ]
+    },
+    {
+      "tokens": 8192,
+      "modes": {
+        "original": {
+          "samples": 12,
+          "median_tps": 1536.131340808869,
+          "median_ttft": 5.334591680497397,
+          "min_tps": 1518.258110180095,
+          "max_tps": 1550.8895085883908
+        },
+        "dma_off": {
+          "samples": 12,
+          "median_tps": 1701.2945422543148,
+          "median_ttft": 4.816799910506234,
+          "min_tps": 1652.3991253903062,
+          "max_tps": 1705.0440330951712
+        },
+        "dma_on": {
+          "samples": 12,
+          "median_tps": 1752.7260775655498,
+          "median_ttft": 4.675545406003948,
+          "min_tps": 1725.532125081701,
+          "max_tps": 1771.1632058140501
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 10.19562650409692,
+            "clusters": 4,
+            "ci95_percent": [
+              9.199573839191467,
+              11.20076456078903
+            ],
+            "stage_adjusted_ci_percent": [
+              8.679192944378615,
+              11.733219318671091
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -9.249344399172863,
+            "clusters": 4,
+            "ci95_percent": [
+              -10.069370297573112,
+              -8.421841154330448
+            ],
+            "stage_adjusted_ci_percent": [
+              -10.497788176224859,
+              -7.983486394777203
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "original_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 14.117084206871747,
+            "clusters": 4,
+            "ci95_percent": [
+              12.92166390763693,
+              15.325159559551324
+            ],
+            "stage_adjusted_ci_percent": [
+              12.297816183988669,
+              15.965825074833681
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -12.366524039818835,
+            "clusters": 4,
+            "ci95_percent": [
+              -13.281898606123496,
+              -11.441487008778791
+            ],
+            "stage_adjusted_ci_percent": [
+              -13.759611352645498,
+              -10.950933439476918
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "dma_off_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 3.5586327944049887,
+            "clusters": 4,
+            "ci95_percent": [
+              1.8220068106461107,
+              5.324877815363506
+            ],
+            "stage_adjusted_ci_percent": [
+              0.9201296370430392,
+              6.266118214636066
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -3.4348838804615327,
+            "clusters": 4,
+            "ci95_percent": [
+              -5.052299553902405,
+              -1.789915844526348
+            ],
+            "stage_adjusted_ci_percent": [
+              -5.892280629546795,
+              -0.9133181256580131
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "0d367fc10cebf90ba2e8a812cf110c101ee0b20370a75e5e390b1e6fe51aac08",
+          "0d367fc10cebf90ba2e8a812cf110c101ee0b20370a75e5e390b1e6fe51aac08",
+          20261206
+        ],
+        [
+          "12a4ea437479d16540ec88d04bbe3812bec966763e197e17406111718a785020",
+          "12a4ea437479d16540ec88d04bbe3812bec966763e197e17406111718a785020",
+          20261205
+        ]
+      ]
+    },
+    {
+      "tokens": 16384,
+      "modes": {
+        "original": {
+          "samples": 12,
+          "median_tps": 1559.146789486198,
+          "median_ttft": 10.510789707506774,
+          "min_tps": 1537.0050091503583,
+          "max_tps": 1566.1725091605408
+        },
+        "dma_off": {
+          "samples": 12,
+          "median_tps": 1727.6036528650852,
+          "median_ttft": 9.486351969506359,
+          "min_tps": 1719.878197688577,
+          "max_tps": 1730.4438666675255
+        },
+        "dma_on": {
+          "samples": 12,
+          "median_tps": 1777.061193353832,
+          "median_ttft": 9.222339864005335,
+          "min_tps": 1761.2517098944097,
+          "max_tps": 1789.4865263700785
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 10.911993350420746,
+            "clusters": 4,
+            "ci95_percent": [
+              10.132546785430943,
+              11.696956331451105
+            ],
+            "stage_adjusted_ci_percent": [
+              9.72469934730585,
+              12.112134661919423
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -9.83593147058192,
+            "clusters": 4,
+            "ci95_percent": [
+              -10.470239382015823,
+              -9.19712956157972
+            ],
+            "stage_adjusted_ci_percent": [
+              -10.802140747440454,
+              -8.859256019148006
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "original_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 14.069057800556179,
+            "clusters": 4,
+            "ci95_percent": [
+              13.5993846532284,
+              14.54067279700571
+            ],
+            "stage_adjusted_ci_percent": [
+              13.353077323420054,
+              14.789560678457633
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -12.33088220673468,
+            "clusters": 4,
+            "ci95_percent": [
+              -12.692933597520186,
+              -11.967329434503537
+            ],
+            "stage_adjusted_ci_percent": [
+              -12.882799828875902,
+              -11.775467995389125
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "dma_off_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 2.846459030053541,
+            "clusters": 4,
+            "ci95_percent": [
+              2.1487863839552643,
+              3.5488967559764975
+            ],
+            "stage_adjusted_ci_percent": [
+              1.783658883090979,
+              3.920356676995751
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -2.7671230644818623,
+            "clusters": 4,
+            "ci95_percent": [
+              -3.424684557607692,
+              -2.105084370165841
+            ],
+            "stage_adjusted_ci_percent": [
+              -3.7688253810452417,
+              -1.7549936951990117
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "a63aa1ded8b82553fb0bf04943123e1a600e57c301fe7a33dc1ad0cfd9700097",
+          "a63aa1ded8b82553fb0bf04943123e1a600e57c301fe7a33dc1ad0cfd9700097",
+          20261205
+        ],
+        [
+          "fec9d463d8dd45cd30c32f5a77a0c834d66b99824a63ebc68cb188691afd8d10",
+          "fec9d463d8dd45cd30c32f5a77a0c834d66b99824a63ebc68cb188691afd8d10",
+          20261206
+        ]
+      ]
+    },
+    {
+      "tokens": 32768,
+      "modes": {
+        "original": {
+          "samples": 12,
+          "median_tps": 1571.2996757627575,
+          "median_ttft": 20.858565139002167,
+          "min_tps": 1551.732555711759,
+          "max_tps": 1584.2677110740108
+        },
+        "dma_off": {
+          "samples": 12,
+          "median_tps": 1730.0587923243543,
+          "median_ttft": 18.94456752447877,
+          "min_tps": 1685.5011614053562,
+          "max_tps": 1740.2549467123936
+        },
+        "dma_on": {
+          "samples": 12,
+          "median_tps": 1792.7695506631728,
+          "median_ttft": 18.281820850505028,
+          "min_tps": 1776.971045263305,
+          "max_tps": 1800.0643162628623
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 9.591794504033,
+            "clusters": 4,
+            "ci95_percent": [
+              7.427625257314513,
+              11.799561740721234
+            ],
+            "stage_adjusted_ci_percent": [
+              6.306315434959166,
+              12.978813850080561
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -8.750118940446534,
+            "clusters": 4,
+            "ci95_percent": [
+              -10.552548236031157,
+              -6.911369422189114
+            ],
+            "stage_adjusted_ci_percent": [
+              -11.486427874652092,
+              -5.929219740549182
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "original_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 13.924711464091677,
+            "clusters": 4,
+            "ci95_percent": [
+              12.931148915724059,
+              14.927015325613347
+            ],
+            "stage_adjusted_ci_percent": [
+              12.411941887469137,
+              15.457838947121047
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -12.22080476100522,
+            "clusters": 4,
+            "ci95_percent": [
+              -12.98509615121505,
+              -11.449800252659168
+            ],
+            "stage_adjusted_ci_percent": [
+              -13.38449709085924,
+              -11.041478049394142
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "dma_off_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 3.953687390253685,
+            "clusters": 4,
+            "ci95_percent": [
+              1.9444035468428402,
+              6.002573422925826
+            ],
+            "stage_adjusted_ci_percent": [
+              0.903003717940701,
+              7.096604896303993
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -3.803496267894936,
+            "clusters": 4,
+            "ci95_percent": [
+              -5.661833540977163,
+              -1.9085522051097665
+            ],
+            "stage_adjusted_ci_percent": [
+              -6.625006549182366,
+              -0.8967284677236761
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "499aacb0655fa92e085578618a691b36194f81cb354bff76dbbb379073aeded5",
+          "499aacb0655fa92e085578618a691b36194f81cb354bff76dbbb379073aeded5",
+          20261206
+        ],
+        [
+          "9f693829103099e4cd0c18345885c470f89c3d4ee08aa7e09d4d1fbe2acfbd72",
+          "9f693829103099e4cd0c18345885c470f89c3d4ee08aa7e09d4d1fbe2acfbd72",
+          20261205
+        ]
+      ]
+    },
+    {
+      "tokens": 65536,
+      "modes": {
+        "original": {
+          "samples": 12,
+          "median_tps": 1559.6449724022987,
+          "median_ttft": 42.02720220500487,
+          "min_tps": 1557.15915301814,
+          "max_tps": 1563.8389353754108
+        },
+        "dma_off": {
+          "samples": 12,
+          "median_tps": 1719.8089537424335,
+          "median_ttft": 38.11425095499726,
+          "min_tps": 1703.9651275798915,
+          "max_tps": 1723.3576548283122
+        },
+        "dma_on": {
+          "samples": 12,
+          "median_tps": 1767.117195440605,
+          "median_ttft": 37.094012336980086,
+          "min_tps": 1762.5295828014812,
+          "max_tps": 1780.4887438341652
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 10.094332599598303,
+            "clusters": 4,
+            "ci95_percent": [
+              9.227056745931046,
+              10.96849472694868
+            ],
+            "stage_adjusted_ci_percent": [
+              8.77354900753614,
+              11.431153815816131
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -9.167168627307227,
+            "clusters": 4,
+            "ci95_percent": [
+              -9.882729621757733,
+              -8.445925841401765
+            ],
+            "stage_adjusted_ci_percent": [
+              -10.256903991702114,
+              -8.064200789137386
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "original_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 13.414762687606663,
+            "clusters": 4,
+            "ci95_percent": [
+              12.8686625429767,
+              13.963505065795934
+            ],
+            "stage_adjusted_ci_percent": [
+              12.582428294948315,
+              14.253250620845847
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -11.82582807435367,
+            "clusters": 4,
+            "ci95_percent": [
+              -12.250437798353571,
+              -11.399163714259961
+            ],
+            "stage_adjusted_ci_percent": [
+              -12.47299367728112,
+              -11.173877396108228
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        },
+        "dma_off_to_dma_on": {
+          "pairs": 12,
+          "throughput": {
+            "percent": 3.015986390584174,
+            "clusters": 4,
+            "ci95_percent": [
+              2.540827757507914,
+              3.4933468366506784
+            ],
+            "stage_adjusted_ci_percent": [
+              2.291738264341131,
+              3.745362353710887
+            ]
+          },
+          "throughput_result": "improvement",
+          "stage_adjusted_result": "improvement",
+          "ttft_change": {
+            "percent": -2.9269807038578324,
+            "clusters": 4,
+            "ci95_percent": [
+              -3.3743339012760067,
+              -2.477556370567375
+            ],
+            "stage_adjusted_ci_percent": [
+              -3.608847850883988,
+              -2.240290055962278
+            ]
+          },
+          "interpretation": "Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window."
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "2a182ecb0096043927717e414103a6ecd351b0998dfd555965ad30da4f65508d",
+          "2a182ecb0096043927717e414103a6ecd351b0998dfd555965ad30da4f65508d",
+          20261206
+        ],
+        [
+          "84a0f6f4d4f751b660414cc0039160a7eb4c8254f7e06b941512ec4b7b2a8553",
+          "84a0f6f4d4f751b660414cc0039160a7eb4c8254f7e06b941512ec4b7b2a8553",
+          20261205
+        ]
+      ]
+    }
+  ],
+  "confidence_policy": "Window clusters;95% pointwise intervals plus98.3333% intervals at2/4/8windows (default6/12/24paired observations), controlling three stage checks at95% per comparison. Fixed original reference.",
+  "limits": "Fixed original-production reference; never an intermediate DMA baseline. All values are direct same-input comparisons, with no added historical percentages. Cache tiers disabled, filesystem unpurged, pretokenized completions,64output reservation,one request active,all model features/capacity preserved. Few independent windows can produce wide intervals; within-process repeats are not independent clusters."
+}

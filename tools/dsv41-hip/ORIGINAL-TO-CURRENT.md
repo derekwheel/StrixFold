@@ -7,37 +7,42 @@ documentation and evidence without changing its native source. Original
 production files remain unchanged. The captured running service restored after
 each trial is older DMA-on 6f; it is a recovery identity, not the measurement base.
 
-## Initial matched comparison
+## Confirmed matched comparison
 
-This is the retained first checkpoint: six measured requests per mode/context,
-two independent restarted three-mode windows. Confirmation is in progress;
-wide intervals below are not a qualified small gain. Source/input identities,
-every warmup, all raw observations and resource counters are in the
-[immutable initial snapshot](performance/snapshots/original19e-to7c-20261206-initial/comparison.json).
+Each mode/context has 12 measured requests from 4 independent restarted windows,
+with one retained warmup per process/context and 3 repeats. All 15 throughput
+comparisons have positive stage-adjusted intervals at the 12-pair checkpoint.
+The [final snapshot](performance/snapshots/original19e-to7c-20261206-confirmed/comparison.json) contains 351 hashed evidence
+files plus its manifest: all 240 raw requests (180 measured and 60 warmups),
+exact inputs, vocabulary records, resource samples, restart receipts and the
+dated confirmation plan. It reproduces the analysis from its copied files.
+The [initial checkpoint](performance/snapshots/original19e-to7c-20261206-initial/comparison.json)
+remains unchanged. Initial ABC/CBA used seed 20261205; the additional ABC/CBA
+block used 20261205/20261206. Seeds are not equally represented.
 
 | Uncached tokens | Original19e tokens/s | Branch DMA-off tokens/s | Branch DMA-on tokens/s |
 |---:|---:|---:|---:|
-|4,096|1,490.55|1,625.87|1,701.65|
-|8,192|1,534.21|1,694.26|1,746.71|
-|16,384|1,553.50|1,726.16|1,772.35|
-|32,768|1,572.71|1,713.15|1,795.62|
-|65,536|1,558.80|1,721.21|1,770.49|
+|4,096|1,488.73|1,625.62|1,708.12|
+|8,192|1,536.13|1,701.29|1,752.73|
+|16,384|1,559.15|1,727.60|1,777.06|
+|32,768|1,571.30|1,730.06|1,792.77|
+|65,536|1,559.64|1,719.81|1,767.12|
 
 | Uncached tokens | Original TTFT s | DMA-off TTFT s | DMA-on TTFT s | Saved with DMA-on s |
 |---:|---:|---:|---:|---:|
-|4,096|2.7491|2.5203|2.4081|0.3410|
-|8,192|5.3413|4.8370|4.6917|0.6496|
-|16,384|10.5491|9.4940|9.2469|1.3023|
-|32,768|20.8396|19.1331|18.2530|2.5866|
-|65,536|42.0499|38.0830|37.0233|5.0267|
+|4,096|2.7524|2.5207|2.3990|0.3534|
+|8,192|5.3346|4.8168|4.6755|0.6590|
+|16,384|10.5108|9.4864|9.2223|1.2884|
+|32,768|20.8586|18.9446|18.2818|2.5767|
+|65,536|42.0272|38.1143|37.0940|4.9332|
 
-| Tokens | Original→OFF paired gain | Original→ON paired gain | OFF→ON paired gain |
+| Tokens | Original→OFF paired gain and interval | Original→ON paired gain and interval | OFF→ON paired gain and interval |
 |---:|---|---|---|
-|4,096|+9.587% [+3.506,+16.025]% (improvement)|+14.480% [-10.215,+45.968]% (inconclusive)|+4.465% [-13.256,+25.808]% (inconclusive)|
-|8,192|+10.178% [-12.707,+39.063]% (inconclusive)|+14.131% [-12.258,+48.455]% (inconclusive)|+3.587% [-36.905,+70.065]% (inconclusive)|
-|16,384|+11.190% [-4.692,+29.720]% (inconclusive)|+14.305% [+10.472,+18.270]% (improvement)|+2.801% [-14.838,+24.093]% (inconclusive)|
-|32,768|+8.872% [-29.496,+68.120]% (inconclusive)|+14.125% [+4.952,+24.099]% (improvement)|+4.825% [-26.184,+48.859]% (inconclusive)|
-|65,536|+10.396% [+7.558,+13.308]% (improvement)|+13.627% [+5.042,+22.914]% (improvement)|+2.927% [-2.340,+8.477]% (inconclusive)|
+|4,096|+9.576% [+8.270,+10.897]%|+14.681% [+12.162,+17.256]%|+4.659% [+3.360,+5.974]%|
+|8,192|+10.196% [+8.679,+11.733]%|+14.117% [+12.298,+15.966]%|+3.559% [+0.920,+6.266]%|
+|16,384|+10.912% [+9.725,+12.112]%|+14.069% [+13.353,+14.790]%|+2.846% [+1.784,+3.920]%|
+|32,768|+9.592% [+6.306,+12.979]%|+13.925% [+12.412,+15.458]%|+3.954% [+0.903,+7.097]%|
+|65,536|+10.094% [+8.774,+11.431]%|+13.415% [+12.582,+14.253]%|+3.016% [+2.292,+3.745]%|
 
 Rates and TTFT are pooled medians. Gains average paired log-rate differences
 within each independent window; they need not equal ratios of pooled medians.
@@ -82,3 +87,21 @@ Use [the repository controller and regression workflow](PERFORMANCE-REGRESSIONS.
 for exact build selection, snapshot replay and future branch comparisons.
 The external workspace helper remains the older 6f recovery tool. Preparing
 configs or updating branch files does not activate a candidate in production.
+
+## Validation and recovery
+
+The 53 offline Python checks (49 control/analysis and 4 standalone Engram replay),
+mocked lifecycle/configuration checks and shell syntax pass. Native source
+still matches the previously built/tested 7c artifact (147 build steps,
+810 native tests); no native rebuild was needed for these tools/documents.
+Generated IDs and full final-position FP32 vocabulary hashes match original
+production for every request at all 5 contexts. The final window restored the
+captured 6f service successfully. Both new 7c mode configurations are prepared
+separately on both hosts; no new mode was activated.
+
+The [validation evidence](performance/validation/original-comparison-20261206/README.md)
+records minimum sampled MemAvailable 12.382 GiB, no error-counter delta bracketing
+prefill, and no matching GPU/OOM/mlx5 fault signatures in the reviewed kernels.
+Full lifecycle CQ counters are nonzero around shutdown and are preserved with
+their timing analysis. Small OS-global swap deltas are retained; no claim of
+zero system swap or net original-production memory reduction is made.

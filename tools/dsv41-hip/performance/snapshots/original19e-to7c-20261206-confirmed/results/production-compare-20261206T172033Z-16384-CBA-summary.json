@@ -1,0 +1,225 @@
+{
+  "run": "production-compare-20261206T172033Z-16384-CBA",
+  "order": "CBA",
+  "seed": 20261205,
+  "reps": 3,
+  "sizes": [
+    4096,
+    8192,
+    16384
+  ],
+  "controller_commit": "9a527b5e589ec3ebd61804e5b8bc16c003f30e31",
+  "artifacts": {
+    "andromeda": {
+      "original_commit": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+      "original_native_files": 225,
+      "original_binary_sha256": "a5403f42fbe6c3740f440342974f9c363ca2d9ffd22002e1b8efa8506178fbbf",
+      "original_config_sha256": "12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315",
+      "candidate_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+      "candidate_native_files": 178
+    },
+    "vivian": {
+      "original_commit": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+      "original_native_files": 225,
+      "original_binary_sha256": "a5403f42fbe6c3740f440342974f9c363ca2d9ffd22002e1b8efa8506178fbbf",
+      "original_config_sha256": "12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315",
+      "candidate_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+      "candidate_native_files": 178
+    }
+  },
+  "effective": [
+    {
+      "mode": "dma_on",
+      "effective": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_PROGRESS": "worker",
+            "TF_COLL_BULK_INFLIGHT": "2",
+            "TF_COLL_BULK_SCHED": "oldest_first",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK_PRODUCER_FENCE": "event",
+            "TF_COLL_BULK_PRODUCER_TILES": "2"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_PROGRESS": "worker",
+            "TF_COLL_BULK_INFLIGHT": "2",
+            "TF_COLL_BULK_SCHED": "oldest_first",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK_PRODUCER_FENCE": "event",
+            "TF_COLL_BULK_PRODUCER_TILES": "2"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "dma_off",
+      "effective": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK": "legacy",
+            "TF_COLL_BULK_PROGRESS": "inline",
+            "TF_COLL_BULK_INFLIGHT": "1",
+            "TF_COLL_BULK_SCHED": "round_robin",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK_PRODUCER_FENCE": "event",
+            "TF_COLL_BULK_PRODUCER_TILES": "1"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK": "legacy",
+            "TF_COLL_BULK_PROGRESS": "inline",
+            "TF_COLL_BULK_INFLIGHT": "1",
+            "TF_COLL_BULK_SCHED": "round_robin",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK_PRODUCER_FENCE": "event",
+            "TF_COLL_BULK_PRODUCER_TILES": "1"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "original",
+      "effective": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK": "legacy",
+            "TF_COLL_BULK_PROGRESS": "inline",
+            "TF_COLL_BULK_INFLIGHT": "1",
+            "TF_COLL_BULK_SCHED": "round_robin",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK_PRODUCER_FENCE": "event",
+            "TF_COLL_BULK_PRODUCER_TILES": "1"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK": "legacy",
+            "TF_COLL_BULK_PROGRESS": "inline",
+            "TF_COLL_BULK_INFLIGHT": "1",
+            "TF_COLL_BULK_SCHED": "round_robin",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK_PRODUCER_FENCE": "event",
+            "TF_COLL_BULK_PRODUCER_TILES": "1"
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "4096": {
+      "original": {
+        "samples": 3,
+        "median_tps": 1490.2674185919593,
+        "median_ttft": 2.749673398968298,
+        "min_tps": 1481.425220758037,
+        "max_tps": 1490.8326169135246
+      },
+      "dma_off": {
+        "samples": 3,
+        "median_tps": 1625.3265235749723,
+        "median_ttft": 2.521236823988147,
+        "min_tps": 1623.1038691372507,
+        "max_tps": 1649.3311068437172
+      },
+      "dma_on": {
+        "samples": 3,
+        "median_tps": 1717.4097804306691,
+        "median_ttft": 2.386135652952362,
+        "min_tps": 1700.7657182766295,
+        "max_tps": 1723.2007781328514
+      }
+    },
+    "8192": {
+      "original": {
+        "samples": 3,
+        "median_tps": 1538.5990784933447,
+        "median_ttft": 5.325949268008117,
+        "min_tps": 1518.258110180095,
+        "max_tps": 1545.4868745867207
+      },
+      "dma_off": {
+        "samples": 3,
+        "median_tps": 1685.450011243877,
+        "median_ttft": 4.86204869201174,
+        "min_tps": 1652.3991253903062,
+        "max_tps": 1702.3575740573344
+      },
+      "dma_on": {
+        "samples": 3,
+        "median_tps": 1767.390522972409,
+        "median_ttft": 4.636674280045554,
+        "min_tps": 1750.3424513383652,
+        "max_tps": 1771.1632058140501
+      }
+    },
+    "16384": {
+      "original": {
+        "samples": 3,
+        "median_tps": 1558.06181446683,
+        "median_ttft": 10.518099103006534,
+        "min_tps": 1555.9261136424352,
+        "max_tps": 1566.1725091605408
+      },
+      "dma_off": {
+        "samples": 3,
+        "median_tps": 1728.0837445583406,
+        "median_ttft": 9.48349967901595,
+        "min_tps": 1724.5139489432725,
+        "max_tps": 1730.314478108576
+      },
+      "dma_on": {
+        "samples": 3,
+        "median_tps": 1785.8162763027492,
+        "median_ttft": 9.177316682995297,
+        "min_tps": 1779.1082480518198,
+        "max_tps": 1789.4865263700785
+      }
+    }
+  },
+  "exact_generated_ids": true,
+  "full_final_vocabulary_equal": true,
+  "original_reference": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+  "latest_native": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "limits": "Original19e remains the fixed reference. Existing native artifacts, no rebuild. Both prompt caches disabled; filesystem caches unpurged. One retained warmup/context/process. Same token-ID inputs/model/features/output reserve. Raw repeats are not independent process clusters. No deployment/default/cache-root mutation."
+}
