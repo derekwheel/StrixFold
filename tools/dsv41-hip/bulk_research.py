@@ -87,7 +87,9 @@ def pair_collective(args):
             if args.inflight == 2:
                 script += ' --ticket-check 1'
             if args.tile_fault:
-                script=script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30','TF_COLL_PROGRESS_MS=500 TF_COLL_GPU_WAIT_S=1')
+                script=script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30','TF_COLL_PROGRESS_MS=5000 TF_COLL_GPU_WAIT_S=1')
+                if not re.fullmatch(r'[A-Za-z0-9_-]+',args.prefix.name):raise ValueError('Literal trace basename required')
+                script=script.replace('env TF_COLL_KIND=rdma ',f'env TF_DS_PREFILL_TRACE=1 TF_DS_PREFILL_TRACE_FILE="$HOME/tfp/prefill-optimization/results/{args.prefix.name}-rank{rank}.tfpt" TF_COLL_KIND=rdma ',1)
                 script+=' --tile-fault '+args.tile_fault
             if args.fault:
                 # Only our unloaded-model harness receives faults; production PIDs are never signaled.
@@ -108,6 +110,18 @@ def pair_collective(args):
                 proc.wait(timeout=15)
         for file in files:
             file.close()
+    if args.tile_fault and args.tile_fault!='kill':
+        import struct
+        remote='node0:tfp/prefill-optimization/results/'+args.prefix.name+'-rank0.tfpt'
+        local=args.prefix.with_name(args.prefix.name+'-rank0.tfpt')
+        subprocess.run(['scp','-q',remote,str(local)],check=True,timeout=15)
+        raw=local.read_bytes()
+        assert raw[:8]==b'TFPT0001'and(len(raw)-8)%48==0,'Incomplete partial fault trace'
+        events=[struct.unpack_from('<QQQQIIII',raw,i)for i in range(8,len(raw),48)]
+        ready=[r for r in events if r[-1]==25] # bulk_tile_ready, appended without renumbering existing kinds
+        writes=[r for r in events if r[-1]==20] # bulk_write_posted
+        assert len(ready)==1 and ready[0][2]==5<<20,'Expected exactly the first GPU producer prefix'
+        assert len(writes)==1 and writes[0][2]==4<<20 and writes[0][5]==0,'NIC crossed an unfinished producer prefix'
     for rank in (0, 1):
         text = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').read_text()
         if args.tile_fault:

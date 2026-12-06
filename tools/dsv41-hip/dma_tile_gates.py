@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline two-machine producer-prefix qualification; no model load, restore captured production."""
+import argparse
 import datetime
 import json
 from pathlib import Path
@@ -12,7 +13,8 @@ from research_window import Window,W
 
 
 def main():
-    commit=identity();bundle='dma-producer-tiles-v1'
+    parser=argparse.ArgumentParser();parser.add_argument('--bundle',default='dma-producer-tiles-v2');args=parser.parse_args()
+    commit=identity();bundle=args.bundle
     if not(W/'deploy'/bundle/'NATIVE-SHA256.json').is_file():raise RuntimeError('Require immutable completed build')
     rid='dma-tile-gates-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     reports=[]
@@ -39,7 +41,13 @@ def main():
             window.run(base+['--producer-tiles','4','--producer-fence','host_signal','--inplace','--fault',fault,'--prefix',str(prefix)],
                        'fault-'+fault,135,minimum=150)
             reports.append(dict(fault=fault,passed=True))
-        report=dict(run=rid,bundle=bundle,controller_commit=commit,checks=reports,passed=True,
+        for fence in ('event','host_signal'):
+            for fault in ('duplicate','out_of_order','abort','close','kill','withheld'):
+                prefix=W/'results'/(rid+'-partial-'+fence+'-'+fault)
+                window.run(base+['--producer-tiles','4','--producer-fence',fence,'--inplace','--tile-fault',fault,'--prefix',str(prefix)],
+                           'partial-'+fence+'-'+fault,135,minimum=150)
+                reports.append(dict(partial_failure=fault,producer_fence=fence,passed=True))
+        report=dict(run=rid,bundle=bundle,controller_commit=commit,checks=reports,passed=True,partial_failures_passed=True,
             limits='Standalone GPU-produced/verified original collective buffers, actual partial producers, coherent markers and expected failures; not end-to-end performance acceptance.')
         (W/'results'/(rid+'-summary.json')).write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
