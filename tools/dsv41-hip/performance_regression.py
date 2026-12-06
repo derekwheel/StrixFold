@@ -135,6 +135,8 @@ def cumulative(runs,workspace=W):
 def compare_snapshots(previous,current):
     if previous['original_reference']!=ORIGINAL or current['original_reference']!=ORIGINAL:
         raise ValueError('The original-production reference must remain fixed')
+    if previous.get('measurement_protocol')!=current.get('measurement_protocol'):
+        raise ValueError('Measurement protocols differ; keep restart-cold and warmup-based results separate')
     old={r['tokens']:r for r in previous['cases']};new={r['tokens']:r for r in current['cases']}
     if old.keys()!=new.keys():raise ValueError('Context grids differ; do not compare unmatched snapshots')
     rows=[]

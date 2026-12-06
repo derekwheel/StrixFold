@@ -36,6 +36,8 @@ class SnapshotTests(unittest.TestCase):
   with self.assertRaises(ValueError):compare_snapshots(a,b)
   b=copy.deepcopy(a);b['cases'][0]['workload_fingerprints']=[['different','bytes',0]]
   with self.assertRaises(ValueError):compare_snapshots(a,b)
+  b=copy.deepcopy(a);b['measurement_protocol']='first-full-request-per-restart/v1'
+  with self.assertRaises(ValueError):compare_snapshots(a,b)
 
 
 class OfflineEvidenceTests(unittest.TestCase):
