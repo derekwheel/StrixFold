@@ -107,7 +107,7 @@ def main():
   for rank in(0,1):
    observed=(W/'profiles'/(rid+f'-rank{rank}.log')).read_text()
    if f'bulk_rdma_runtime_producer_poll microseconds={a.value}'not in observed:raise RuntimeError('Cadence was not applied on both ranks')
-  report=dict(run=rid,bundle=a.bundle,native_commit=native,controller_commit=commit,poll_us=a.value,reverse=a.reverse,effective=verified,
+  report=dict(run=rid,bundle=a.bundle,native_commit=native,controller_commit=commit,poll_us=a.value,min_rows=a.min_rows,tiles=a.tiles,reverse=a.reverse,effective=verified,
    summary=stats,exact_tokens=True,full_logits_equal=True,
    limits='One native process, frozen code inputs, each seed warmed once, balanced opposite orders within seed. CI across seed blocks; confirm another independent window before retention. Both modes include the same private two-byte control at a prefill chunk boundary. Engine caches disabled; filesystem unpurged. Declared priming/warmups retained in raw data.')
   (W/'results'/(rid+'-summary.json')).write_text(json.dumps(report,indent=2))

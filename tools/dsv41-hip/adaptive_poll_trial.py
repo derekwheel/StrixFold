@@ -36,7 +36,7 @@ def main():
    '--value',str(a.value),'--cases',str(a.cases),'--output',str(raw)],'interleaved-shared-and-solo',600,minimum=250)
   records=json.loads(raw.with_suffix('.records.json').read_text())
   for index,row in enumerate(records):
-   row.update(controller_commit=commit,native_commit=native,bundle=a.bundle,config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
+   row.update(poll_min_rows=a.min_rows,tiles=a.tiles,controller_commit=commit,native_commit=native,bundle=a.bundle,config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
    (W/'results'/f'{rid}-request-{index:03}.json').write_text(json.dumps(row,indent=2))
   mixed={}
   if a.extended:
