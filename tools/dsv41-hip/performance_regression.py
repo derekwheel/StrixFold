@@ -2,6 +2,7 @@
 """Read-only fixed-original cumulative report and branch regression accounting."""
 import argparse
 import hashlib
+import functools
 import json
 import math
 from pathlib import Path
@@ -14,17 +15,43 @@ ROOT=Path(__file__).resolve().parent
 T95={1:12.706205,2:4.302653,3:3.182446,4:2.776445,5:2.570582,6:2.446912,7:2.364624,9:2.262157,11:2.200985,23:2.068658}
 
 
+def student_cdf(x,df):
+    # Integrate the Student-t density with t=sqrt(df)*tan(theta).
+    # Integer-degree cosine integrals use a closed recurrence, no external package.
+    theta=math.atan(x/math.sqrt(df));power=df-1
+    integral=theta if power%2==0 else math.sin(theta)
+    first=2 if power%2==0 else 3
+    for n in range(first,power+1,2):
+        integral=math.sin(theta)*math.cos(theta)**(n-1)/n+(n-1)*integral/n
+    factor=math.exp(math.lgamma((df+1)/2)-.5*math.log(math.pi)-math.lgamma(df/2))
+    return .5+factor*integral
+
+
+@functools.lru_cache(maxsize=32)
+def critical(df,confidence):
+    target=(1+confidence)/2;lo=0.;hi=1.
+    while student_cdf(hi,df)<target:hi*=2
+    for _ in range(80):
+        mid=(lo+hi)/2
+        if student_cdf(mid,df)<target:lo=mid
+        else:hi=mid
+    return (lo+hi)/2
+
+
 def interval(effects):
-    mean=statistics.mean(effects)
-    if len(effects)<2:return dict(percent=100*math.expm1(mean),ci95_percent=None,clusters=len(effects))
-    t=T95.get(len(effects)-1)
-    if t is None:raise ValueError('Unsupported confidence cluster count')
-    d=t*statistics.stdev(effects)/math.sqrt(len(effects))
-    return dict(percent=100*math.expm1(mean),ci95_percent=[100*math.expm1(mean-d),100*math.expm1(mean+d)],clusters=len(effects))
+    mean=statistics.mean(effects);count=len(effects)
+    result=dict(percent=100*math.expm1(mean),clusters=count,ci95_percent=None,stage_adjusted_ci_percent=None)
+    if count<2:return result
+    sem=statistics.stdev(effects)/math.sqrt(count)
+    for key,confidence in (('ci95_percent',.95),('stage_adjusted_ci_percent',1-.05/3)):
+        if key.startswith('stage')and count not in(2,4,8):continue
+        d=critical(count-1,confidence)*sem
+        result[key]=[100*math.expm1(mean-d),100*math.expm1(mean+d)]
+    return result
 
 
-def direction(effect):
-    ci=effect['ci95_percent']
+def direction(effect,interval_key='ci95_percent'):
+    ci=effect[interval_key]
     if ci is None:return 'insufficient independent runs'
     if ci[0]>0:return 'improvement'
     if ci[1]<0:return 'regression'
@@ -92,10 +119,10 @@ def cumulative(runs):
                     times.append(math.log(b['ttft_seconds']/a['ttft_seconds']));count+=1
                 speed.append(statistics.mean(rates));ttft.append(statistics.mean(times))
             throughput=interval(speed);latency=interval(ttft)
-            effects[control+'_to_'+candidate]=dict(pairs=count,throughput=throughput,throughput_result=direction(throughput),ttft_change=latency,
+            effects[control+'_to_'+candidate]=dict(pairs=count,throughput=throughput,throughput_result=direction(throughput),stage_adjusted_result=direction(throughput,'stage_adjusted_ci_percent'),ttft_change=latency,
                interpretation='Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window.')
         cases.append(dict(tokens=n,modes=modes,comparisons=effects))
-    return dict(schema='strixfold-cumulative-production-comparison/1',original_reference=ORIGINAL,candidate_native=CANDIDATE,runs=runs,cases=cases,
+    return dict(schema='strixfold-cumulative-production-comparison/1',original_reference=ORIGINAL,candidate_native=CANDIDATE,runs=runs,cases=cases,confidence_policy='Window clusters;95% pointwise intervals plus98.3333% intervals at6/12/24paired observations (2/4/8windows), controlling three stage checks at95% per comparison. Fixed original reference.',
                 limits='Fixed original-production reference; never an intermediate DMA baseline. All values are direct same-input comparisons, with no added historical percentages. Cache tiers disabled, filesystem unpurged, pretokenized completions,64output reservation,one request active,all model features/capacity preserved. Few independent windows can produce wide intervals; within-process repeats are not independent clusters.')
 
 
