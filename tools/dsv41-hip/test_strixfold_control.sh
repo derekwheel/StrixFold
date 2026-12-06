@@ -36,6 +36,7 @@ CONF
   check_builds() { return 0; }
   ssh() { return 0; }
   scp() { return 0; }
+  copy_config() { return 0; }
   prepare_configs >/dev/null
   [[ $(sha256sum "$PRODUCTION_CONF") == "$before" ]]
   for mode in on off; do

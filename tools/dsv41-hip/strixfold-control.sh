@@ -88,6 +88,25 @@ print('Verified latest tested branch native files on both hosts')
 CHECKPY
 }
 
+
+copy_config() {
+  python3 - "$1" <<'COPYPY'
+import hashlib,os,shlex,subprocess,sys
+from pathlib import Path
+p=Path(sys.argv[1]);data=p.read_bytes();relative=str(p.relative_to(Path.home()));digest=hashlib.sha256(data).hexdigest()
+program="import hashlib,os,sys\nfrom pathlib import Path\np=Path.home()/"+repr(relative)+"\ndata=sys.stdin.buffer.read()\nassert hashlib.sha256(data).hexdigest()=="+repr(digest)+"\n"+"""assert not p.is_symlink(),'Refuse remote symlink destination'
+p.parent.mkdir(parents=True,exist_ok=True)
+if p.exists():
+    assert p.read_bytes()==data,'Remote mode configuration differs; preserve it'
+else:
+    fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,'wb')as f:f.write(data)
+print('Matching separate mode configuration verified')
+"""
+subprocess.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10','node0','python3 -c '+shlex.quote(program)],input=data,check=True,timeout=30)
+COPYPY
+}
+
 prepare_configs() {
   check_builds || return
   python3 - "$PRODUCTION_CONF" "$WORKSPACE/config" <<'PY' || return
@@ -124,6 +143,8 @@ for mode in ("off", "on"):
     )
     target = directory / f"strixfold-dma-{mode}-7c845b73210d.conf"
     content = source + suffix.encode()
+    if target.is_symlink():
+        raise SystemExit("Refuse local symlink configuration destination")
     if target.exists():
         if target.read_bytes() != content:
             raise SystemExit(f"Config differs; review rather than overwrite: {target}")
@@ -135,10 +156,8 @@ for mode in ("off", "on"):
 PY
   bash -n "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" || return
   bash -n "$WORKSPACE/config/strixfold-dma-on-7c845b73210d.conf" || return
-  ssh -o BatchMode=yes -o ConnectTimeout=10 node0 \
-    'mkdir -p "$HOME/tfp/prefill-optimization/config"' || return
-  scp -p "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" \
-    "$WORKSPACE/config/strixfold-dma-on-7c845b73210d.conf" node0:tfp/prefill-optimization/config/
+  copy_config "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" || return
+  copy_config "$WORKSPACE/config/strixfold-dma-on-7c845b73210d.conf" || return
 }
 
 prepare_mode() {
