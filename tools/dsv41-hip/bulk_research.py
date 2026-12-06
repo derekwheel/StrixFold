@@ -86,6 +86,9 @@ def pair_collective(args):
                       f'--kit {root}/share/tensorfold/hip/gfx1151/dsv41" --bulk-reps {args.reps} --warmups {args.warmups} --inplace {int(args.inplace)}')
             if args.inflight == 2:
                 script += ' --ticket-check 1'
+            if args.tile_fault:
+                script=script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30','TF_COLL_PROGRESS_MS=500 TF_COLL_GPU_WAIT_S=1')
+                script+=' --tile-fault '+args.tile_fault
             if args.fault:
                 # Only our unloaded-model harness receives faults; production PIDs are never signaled.
                 script = script.replace('TF_COLL_PROGRESS_MS=10000 TF_COLL_GPU_WAIT_S=30',
@@ -97,7 +100,7 @@ def pair_collective(args):
             proc.stdin.write(script.encode())
             proc.stdin.close()
             processes.append(proc)
-        codes = wait_pair(processes, 135, expected_failure=bool(args.fault))
+        codes = wait_pair(processes, 135, expected_failure=bool(args.fault or args.tile_fault))
     finally:
         for proc in processes:
             if proc.poll() is None:
@@ -107,6 +110,12 @@ def pair_collective(args):
             file.close()
     for rank in (0, 1):
         text = args.prefix.with_name(args.prefix.name + f'-rank{rank}.log').read_text()
+        if args.tile_fault:
+            wanted=0 if rank==0 and args.tile_fault=='close'else 137 if rank==0 and args.tile_fault=='kill'else 3
+            assert codes[rank]==wanted,(rank,codes)
+            assert '"bulk_partial_failures":true'in text,'Native bundle lacks partial producer failure gates'
+            if wanted==3:assert re.search(r'tile-fault-result: rank=\d+ kind='+args.tile_fault+r' error=\w+ persistent=1',text)
+            continue
         if args.fault:
             if rank == 1 or args.fault in ('site', 'abort', 'ticket_site'):
                 assert codes[rank] == 3, (rank, codes)
@@ -168,12 +177,15 @@ def main():
     parser.add_argument('--early-rx', action='store_true')
     parser.add_argument('--producer-tiles',type=int,choices=(1,2,4),default=1)
     parser.add_argument('--producer-fence',choices=('event','host_signal'),default='event')
+    parser.add_argument('--tile-fault',choices=('duplicate','out_of_order','abort','close','kill','withheld'))
     parser.add_argument('--fault', choices=('kill', 'stall', 'site', 'abort', 'close', 'ticket_site'))
     parser.add_argument('--fault-gate', action='store_true')
     parser.add_argument('--post-sizes', help='Additional uncached numerical checks after API qualification')
     args = parser.parse_args()
     if args.early_rx and (args.modes != 'rdma_dmabuf' or args.bulk_progress != 'worker' or args.inflight != 2 or args.producer_poll_us):
         raise ValueError('Early RX requires an archived direct two-ticket worker bundle with poll0')
+    if args.tile_fault and(args.fault or args.inflight!=2 or args.producer_tiles!=4 or not args.inplace or args.modes!='rdma_dmabuf'):
+        raise ValueError('Partial failure gates require4tile in-place direct two-ticket mode')
     if args.fault=='ticket_site'and(args.inflight!=2 or args.modes!='rdma_dmabuf'):raise ValueError('Ticket fault requires direct two-ticket mode')
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)

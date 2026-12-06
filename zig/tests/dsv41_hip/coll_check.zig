@@ -799,7 +799,7 @@ pub fn main(init: std.process.Init) !u8 {
     const io = init.io;
     const args = try init.minimal.args.toSlice(gpa);
     if (args.len == 2 and std.mem.eql(u8, args[1], "--capabilities")) {
-        std.debug.print("{{\"harness_abi\":5,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true,\"bulk_producer_pacing\":true,\"bulk_schedulers\":[\"round_robin\",\"oldest_first\"]}}\n", .{});
+        std.debug.print("{{\"harness_abi\":5,\"inplace\":true,\"bulk_samples\":true,\"bulk_cases\":15,\"bulk_tickets\":true,\"bulk_partial_failures\":true,\"bulk_producer_pacing\":true,\"bulk_schedulers\":[\"round_robin\",\"oldest_first\"]}}\n", .{});
         return 0;
     }
     if (args.len < 4) {
@@ -825,6 +825,7 @@ pub fn main(init: std.process.Init) !u8 {
     var inplace = false;
     var ticket_check = false;
     var ticket_fault = false;
+    var tile_fault: ?[]const u8 = null;
     var work_mib: usize = 512;
     var work_us: u64 = 0;
     var i: usize = 4;
@@ -843,6 +844,7 @@ pub fn main(init: std.process.Init) !u8 {
         if (std.mem.eql(u8, args[i], "--overlap")) overlap_n = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--bulk-reps")) bulk_reps = try std.fmt.parseInt(usize, args[i + 1], 10);
         if (std.mem.eql(u8, args[i], "--warmups")) warmups = try std.fmt.parseInt(usize, args[i + 1], 10);
+        if (std.mem.eql(u8, args[i], "--tile-fault")) tile_fault = args[i + 1];
         if (std.mem.eql(u8, args[i], "--ticket-fault")) ticket_fault = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--ticket-check")) ticket_check = std.mem.eql(u8, args[i + 1], "1");
         if (std.mem.eql(u8, args[i], "--inplace")) inplace = std.mem.eql(u8, args[i + 1], "1");
@@ -886,6 +888,7 @@ pub fn main(init: std.process.Init) !u8 {
     defer std.heap.page_allocator.free(host);
     if (inplace and bulk_reps == 0) return error.BadInplaceMode;
     var e: Env = .{ .d = &d, .s = s, .c = c, .rank = rank, .send = send, .recv = recv, .host = host, .inplace = inplace };
+    if (tile_fault) |kind| return @import("tile_fault.zig").run(&e, kind);
     if (ticket_fault) return ticketFault(&e);
     if (fault != null or peer_mode) return faultRun(&e, fault, fault_at, fault_calls);
     var out: std.ArrayList(u8) = .empty;
