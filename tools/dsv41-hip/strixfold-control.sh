@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: strixfold.sh prepare
+Usage: bash tools/dsv41-hip/strixfold-control.sh prepare
        strixfold.sh start   base|dma-off|dma-on
        strixfold.sh restart base|dma-off|dma-on
        strixfold.sh stop
@@ -17,8 +17,8 @@ stop     Stop both ranks using the latest run's recorded configuration.
 status   Show both ranks and their GPU locks.
 
 base     Original production configuration and deployment.
-dma-off  Tested newer build, legacy TCP bulk path, inline progress.
-dma-on   Tested newer build, direct GPU DMA-BUF RDMA, worker, two gathers.
+dma-off  Latest tested branch build, legacy TCP bulk path, inline progress.
+dma-on   Latest tested branch build, direct GPU DMA-BUF RDMA, two producer regions.
 
 Run on Andromeda in a persistent terminal/tmux session. No arguments print help.
 Changing modes restarts both ranks. Model files and original caches stay intact.
@@ -28,8 +28,8 @@ EOF
 mode_config() {
   case "$1" in
     base) printf '%s\n' "$PRODUCTION_CONF" ;;
-    dma-off) printf '%s\n' "$WORKSPACE/config/strixfold-dma-off.conf" ;;
-    dma-on) printf '%s\n' "$WORKSPACE/config/strixfold-dma-on.conf" ;;
+    dma-off) printf '%s\n' "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" ;;
+    dma-on) printf '%s\n' "$WORKSPACE/config/strixfold-dma-on-7c845b73210d.conf" ;;
     *) printf 'Unknown mode: %s (use base, dma-off or dma-on)\n' "$1" >&2; return 2 ;;
   esac
 }
@@ -59,19 +59,19 @@ lifecycle() {
 }
 
 check_builds() {
-  python3 - "$WORKSPACE/deploy/rdma-overlap-cadence/DEPLOY.json" <<'PY' || return
+  python3 - "$WORKSPACE/deploy/dma-adaptive-cadence-v1/DEPLOY.json" <<'PY' || return
 import json, sys
 from pathlib import Path
 p = Path(sys.argv[1])
-expected = "6f2c542741dcece533ce66b08d412b7ed240436d"
+expected = "7c845b73210d63aa71094fb6385dc3afce703ac8"
 if json.loads(p.read_text())["commit"] != expected:
     raise SystemExit("Local tested-build identity differs; inspect before starting.")
 if not (p.parent / "native-hip/bin/tensorfold-native").is_file():
     raise SystemExit("Local tested binary is missing.")
 PY
   ssh -o BatchMode=yes -o ConnectTimeout=10 node0 \
-    'test -x "$HOME/tfp/prefill-optimization/deploy/rdma-overlap-cadence/native-hip/bin/tensorfold-native" && cat "$HOME/tfp/prefill-optimization/deploy/rdma-overlap-cadence/DEPLOY.json"' |
-    python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d["commit"]=="6f2c542741dcece533ce66b08d412b7ed240436d" else "Remote tested-build identity differs")'
+    'test -x "$HOME/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1/native-hip/bin/tensorfold-native" && cat "$HOME/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1/DEPLOY.json"' |
+    python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d["commit"]=="7c845b73210d63aa71094fb6385dc3afce703ac8" else "Remote tested-build identity differs")'
 }
 
 prepare_configs() {
@@ -92,20 +92,23 @@ for mode in ("off", "on"):
         "TF_COLL_BULK_CHUNK_MIB": "4", "TF_COLL_BULK_WINDOW": "4",
         "TF_COLL_BULK_SIGNAL_EVERY": "1", "TF_COLL_BULK_CPU": "7",
         "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+        "TF_COLL_BULK_PRODUCER_FENCE": "event",
+        "TF_COLL_BULK_PRODUCER_TILES": "2" if enabled else "1",
     }
     flags = " ".join(k + "=" + v for k, v in values.items())
-    cache = "vision-rdma-dmabuf-6f2c542" if enabled else "vision-rdma-legacy-6f2c542"
+    cache = "vision-rdma-dmabuf-7c845b73210d" if enabled else "vision-rdma-legacy-7c845b73210d"
     suffix = (
         "\n\n# strixfold-control.sh: separate config, original model/cache paths preserved.\n"
-        "DEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/rdma-overlap-cadence'\n"
+        "DEPLOY_DIR='$HOME/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1'\n"
         f"PROMPT_DISK_DIR='$HOME/strixfold-cache/{cache}'\n"
         "COLL_STATS=1\n"
         f"STRIXFOLD_BULK_ENV='{flags}'\n"
-        'WRAP0="/usr/bin/env $STRIXFOLD_BULK_ENV ${WRAP0:-}"\n'
-        'WRAP1="/usr/bin/env $STRIXFOLD_BULK_ENV ${WRAP1:-}"\n'
+        'WRAP0="${WRAP0:-} /usr/bin/env -u TF_COLL_BULK_PRODUCER_POLL_FILE -u TF_DS_PREFILL_PRODUCER_TILES_FILE $STRIXFOLD_BULK_ENV"\n'
+        'WRAP1="${WRAP1:-} /usr/bin/env -u TF_COLL_BULK_PRODUCER_POLL_FILE -u TF_DS_PREFILL_PRODUCER_TILES_FILE $STRIXFOLD_BULK_ENV"\n'
         "unset STRIXFOLD_BULK_ENV\n"
     )
-    target = directory / f"strixfold-dma-{mode}.conf"
+    target = directory / f"strixfold-dma-{mode}-7c845b73210d.conf"
     content = source + suffix.encode()
     if target.exists():
         if target.read_bytes() != content:
@@ -116,12 +119,12 @@ for mode in ("off", "on"):
         target.chmod(0o600)
     print(f"Prepared {target} SHA256={hashlib.sha256(content).hexdigest()}")
 PY
-  bash -n "$WORKSPACE/config/strixfold-dma-off.conf" || return
-  bash -n "$WORKSPACE/config/strixfold-dma-on.conf" || return
+  bash -n "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" || return
+  bash -n "$WORKSPACE/config/strixfold-dma-on-7c845b73210d.conf" || return
   ssh -o BatchMode=yes -o ConnectTimeout=10 node0 \
     'mkdir -p "$HOME/tfp/prefill-optimization/config"' || return
-  scp -p "$WORKSPACE/config/strixfold-dma-off.conf" \
-    "$WORKSPACE/config/strixfold-dma-on.conf" node0:tfp/prefill-optimization/config/
+  scp -p "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" \
+    "$WORKSPACE/config/strixfold-dma-on-7c845b73210d.conf" node0:tfp/prefill-optimization/config/
 }
 
 prepare_mode() {

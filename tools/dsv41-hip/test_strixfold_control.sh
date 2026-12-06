@@ -40,10 +40,10 @@ expect_calls() {
   }
 }
 dispatch start dma-on
-expect_calls 'prepare:dma-on up:/unused-workspace/config/strixfold-dma-on.conf status:/unused-workspace/config/strixfold-dma-on.conf'
+expect_calls 'prepare:dma-on up:/unused-workspace/config/strixfold-dma-on-7c845b73210d.conf status:/unused-workspace/config/strixfold-dma-on-7c845b73210d.conf'
 calls=()
 dispatch restart dma-off
-expect_calls 'prepare:dma-off down:/previous-mode.conf up:/unused-workspace/config/strixfold-dma-off.conf status:/unused-workspace/config/strixfold-dma-off.conf'
+expect_calls 'prepare:dma-off down:/previous-mode.conf up:/unused-workspace/config/strixfold-dma-off-7c845b73210d.conf status:/unused-workspace/config/strixfold-dma-off-7c845b73210d.conf'
 calls=()
 fail_prepare=1
 if dispatch restart dma-on; then exit 1; fi
@@ -57,7 +57,7 @@ calls=()
 fail_down=0
 fail_up=1
 if dispatch start dma-on; then exit 1; fi
-expect_calls 'prepare:dma-on up:/unused-workspace/config/strixfold-dma-on.conf'
+expect_calls 'prepare:dma-on up:/unused-workspace/config/strixfold-dma-on-7c845b73210d.conf'
 calls=()
 fail_up=0
 dispatch stop
