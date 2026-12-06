@@ -57,12 +57,18 @@ pub const RdmaProxy = struct {
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
     const Begun = struct { host: bool, bulk: bool = false, recv: u64, bytes: usize, stream: gpu.Stream, trace_seq: u64, trace_site: u32 };
-    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue, .producer_tiles = producerTiles, .gather_prepare = gatherPrepare, .gather_publish = gatherPublish };
+    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts, .direct_buffers = directBuffers, .register_device = registerDevice, .release_devices = releaseDevices, .gather_submit = gatherSubmit, .gather_finish = gatherFinish, .can_queue = canQueue, .producer_tiles = producerTiles, .set_producer_poll = setProducerPoll, .gather_prepare = gatherPrepare, .gather_publish = gatherPublish };
 
     fn canQueue(ptr: *anyopaque, previous: coll.Coll.Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         const b = t.bulk orelse return false;
         return b.settings.inflight == 2 and t.queue_count == 1 and previous.ticket != null and previous.stream != null and previous.stream.?.handle == stream.handle and previous.bytes > nic.capacity(t.slot_bytes) and bytes > nic.capacity(t.slot_bytes) and coll.disjointGathers(previous.send, previous.recv, previous.bytes, send, recv, bytes);
+    }
+    fn setProducerPoll(ptr: *anyopaque, microseconds: usize) coll.Error!void {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
+        const b = t.bulk orelse return t.misuse("producer cadence control requires bulk RDMA");
+        b.setProducerPoll(microseconds) catch |e| return t.failBulk(e);
     }
     fn producerTiles(ptr: *anyopaque) usize {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));

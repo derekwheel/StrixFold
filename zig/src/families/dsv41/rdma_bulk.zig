@@ -27,6 +27,7 @@ pub const Bulk = struct {
     gpa: std.mem.Allocator,
     d: *const gpu.Driver,
     settings: Settings,
+    producer_poll: std.atomic.Value(usize) = .init(0),
     verbs: nic.Verbs,
     n: nic.Nic,
     control_tx: Pinned,
@@ -132,7 +133,7 @@ pub const Bulk = struct {
             hsa = try Hsa.open();
             break :blk verbs.lib.lookup(DmabufMr, "ibv_reg_dmabuf_mr") orelse return error.NoDmabuf;
         } else null;
-        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
+        b.* = .{ .gpa = gpa, .d = d, .device = ctx.device, .settings = settings, .producer_poll = .init(settings.producer_poll_us), .verbs = verbs, .n = n, .control_tx = tx, .control_rx = rx, .copy = copy, .producer = producer, .producer2 = producer2, .uploaded = uploaded, .ready = ready, .gpu_wait_ns = gpu_wait_ns, .hsa = hsa, .reg_dmabuf = reg_dmabuf, .core = .{ .nic = &b.n, .control_tx = tx.host.bytes, .control_rx = rx.host.bytes, .epoch = epoch, .rank = rank, .window = settings.window, .signal_every = settings.signal_every, .peer_fd = peer_fd, .progress_ns = progress_ns, .arrival_ns = gpu_wait_ns + progress_ns } };
         b.queue = .{ .health = &b.core, .signal_every = settings.signal_every, .schedule = settings.schedule };
         b.markers = markers;
         b.tiles = tiles;
@@ -204,13 +205,21 @@ pub const Bulk = struct {
     }
 
     // Producer-only sleeps require no locally READY gather; active CQ progress keeps polling.
+    pub fn producerPoll(b: *Bulk) usize {
+        return b.producer_poll.load(.acquire);
+    }
+    pub fn setProducerPoll(b: *Bulk, microseconds: usize) !void {
+        if (microseconds > 100 or b.settings.progress != .worker) return error.BadSetting;
+        if (b.producer_poll.swap(microseconds, .acq_rel) != microseconds) std.log.info("bulk_rdma_runtime_producer_poll microseconds={d}", .{microseconds});
+    }
     pub fn pauseProducer(b: *Bulk) void {
-        if (b.settings.producer_poll_us == 0) {
+        const microseconds = b.producerPoll();
+        if (microseconds == 0) {
             std.atomic.spinLoopHint();
             return;
         }
         b.producer_pause_calls += 1;
-        var ts: std.c.timespec = .{ .sec = 0, .nsec = @intCast(b.settings.producer_poll_us * std.time.ns_per_us) };
+        var ts: std.c.timespec = .{ .sec = 0, .nsec = @intCast(microseconds * std.time.ns_per_us) };
         _ = std.c.nanosleep(&ts, null);
     }
 
@@ -557,7 +566,7 @@ pub const Bulk = struct {
         // not mutually exclusive critical-path components, and must never be added to GPU trace durations.
         std.log.info("bulk_rdma_timing rank={d} end_ns={d} producer_wait_ns={d} previous_upload_wait_ns={d} progress_loop_ns={d} registration_ns={d} data_doorbells={d} peer_health_checks={d}", .{ b.core.rank, b.end_ns, b.producer_wait_ns, b.previous_upload_wait_ns, b.progress_loop_ns, b.registration_ns, b.core.doorbells, b.core.peer_checks });
         if (b.settings.inflight == 2) std.log.info("bulk_rdma_queue doorbells={d} send_completions={d}", .{ b.queue.doorbells, b.queue.completions });
-        std.log.info("bulk_rdma_producer_poll queries={d} pause_us={d} pause_calls={d}", .{ b.gpu_wait_queries, b.settings.producer_poll_us, b.producer_pause_calls });
+        std.log.info("bulk_rdma_producer_poll queries={d} pause_us={d} pause_calls={d}", .{ b.gpu_wait_queries, b.producerPoll(), b.producer_pause_calls });
         if (b.markers) |m| std.log.info("bulk_rdma_host_signal marker_queries={d} hip_health_queries={d}", .{ m.queries, b.gpu_wait_queries });
         const gpa = b.gpa;
         gpa.destroy(b);

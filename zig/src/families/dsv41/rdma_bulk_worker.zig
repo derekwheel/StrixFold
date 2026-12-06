@@ -12,6 +12,7 @@ pub fn runQueue(b: anytype) !void {
         const stamp = b.notification.load(.acquire);
         var active = false;
         var producer_waiting = false;
+        const producer_poll_us = b.producerPoll();
         // Start producers in full-generation order, independent of the rotating local slot.
         for (0..2) |_| {
             var next: ?usize = null;
@@ -21,13 +22,13 @@ pub fn runQueue(b: anytype) !void {
             const i = next orelse break;
             active = true;
             const p = b.tickets[i].command;
-            if (b.settings.producer_poll_us != 0) {
+            if (producer_poll_us != 0) {
                 const now = clock();
                 if (now < b.tickets[i].next_query_ns) {
                     producer_waiting = true;
                     break; // only the event query waits; CQs below are still polled now
                 }
-                b.tickets[i].next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
+                b.tickets[i].next_query_ns = now + producer_poll_us * std.time.ns_per_us;
             }
             const producer_ready = if (p.tiles > 0) try b.tiles.?.reuse[i].done() else try b.producerComplete(i, p.ticket);
             if (!producer_ready) {
@@ -52,7 +53,7 @@ pub fn runQueue(b: anytype) !void {
             const now = clock();
             if (now -| p.queued_ns > b.gpu_wait_ns) return error.Timeout;
             if (now < t.next_query_ns) continue;
-            t.next_query_ns = now + b.settings.producer_poll_us * std.time.ns_per_us;
+            t.next_query_ns = now + producer_poll_us * std.time.ns_per_us;
             if (try tiles.advance(b, i)) {
                 b.producer_wait_ns += clock() -| p.queued_ns;
                 if (b.trace) |tr| tr.record(.gpu_ready_seen, p.trace_seq, p.site, p.bytes, 0);

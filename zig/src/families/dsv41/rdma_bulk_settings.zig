@@ -102,3 +102,17 @@ test "partial producers are bounded to direct two-ticket workers" {
     try std.testing.expectError(error.BadSetting, (Settings{ .producer_tiles = 2 }).validate());
     try std.testing.expectError(error.BadSetting, (Settings{ .producer_tiles = 3 }).validate());
 }
+
+pub fn parseProducerPoll(text: []const u8) !usize {
+    const value = try std.fmt.parseInt(usize, std.mem.trim(u8, text, " \r\n"), 10);
+    if (value > 100) return error.BadSetting;
+    return value;
+}
+
+test "private producer cadence controls preserve zero and reject unbounded waits" {
+    try std.testing.expectEqual(@as(usize, 0), try parseProducerPoll("00"));
+    try std.testing.expectEqual(@as(usize, 10), try parseProducerPoll("10"));
+    try std.testing.expectEqual(@as(usize, 25), try parseProducerPoll("25"));
+    try std.testing.expectError(error.BadSetting, parseProducerPoll("101"));
+    try std.testing.expectError(error.InvalidCharacter, parseProducerPoll("a"));
+}
