@@ -42,8 +42,10 @@ TF_SERVE_CONF="$HOME/tfp/prefill-optimization/config/strixfold-prefill-speed-7c8
 For CPU, replace `speed` with `cpu` in the configuration path. These are explicit
 operator actions, not actions performed by the preparation script. Verify health,
 resolved native commit 7c845b7 and both ranks' effective environment before relying
-on the chosen profile. The existing 6f control script's `dma-on` option stays
-pinned to the old captured baseline; it does not select this new build.
+on the chosen profile. The external `~/tfp/prefill-optimization/strixfold.sh` remains pinned to6f.
+The repository `tools/dsv41-hip/strixfold-control.sh` now selects the validated7c
+build for `dma-on` and `dma-off`, with original19e still selected by `base`.
+See [regression tracking and branch mode commands](PERFORMANCE-REGRESSIONS.md).
 
 Rollback after stopping the selected profile:
 

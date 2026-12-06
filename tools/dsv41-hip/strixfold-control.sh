@@ -4,11 +4,11 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: bash tools/dsv41-hip/strixfold-control.sh prepare
-       strixfold.sh start   base|dma-off|dma-on
-       strixfold.sh restart base|dma-off|dma-on
-       strixfold.sh stop
-       strixfold.sh status
+Usage: strixfold-control.sh prepare
+       strixfold-control.sh start   base|dma-off|dma-on
+       strixfold-control.sh restart base|dma-off|dma-on
+       strixfold-control.sh stop
+       strixfold-control.sh status
 
 prepare  Create/check separate configs and copy them to node0; no model starts.
 start    Start the chosen mode; an already-running server is not stopped.

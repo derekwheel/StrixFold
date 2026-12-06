@@ -44,7 +44,8 @@ def verify_ledger():
                 raise RuntimeError('Historical evidence changed: '+name)
         if row['status'].startswith('retained') and not row.get('evidence'):
             raise RuntimeError('A retained improvement must carry measurement/qualification evidence')
-    return dict(original_reference=ORIGINAL,improvements=len(rows),all_changes_on_branch=True)
+    subprocess.run(['git','diff','--quiet',CANDIDATE,'HEAD','--','zig'],cwd=ROOT,check=True)
+    return dict(original_reference=ORIGINAL,validated_native=CANDIDATE,improvements=len(rows),all_changes_on_branch=True,native_source_matches_tested_artifact=True)
 
 
 def cumulative(runs):

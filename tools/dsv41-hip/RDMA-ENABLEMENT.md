@@ -1,3 +1,5 @@
+> Latest branch modes: `bash tools/dsv41-hip/strixfold-control.sh` selects original19e for `base` and validated7c for `dma-off`/`dma-on`. The external `~/tfp/prefill-optimization/strixfold.sh` remains the older6f recovery tool. See [fixed-original regression tracking](PERFORMANCE-REGRESSIONS.md) for exact builds, committed improvements and cumulative comparison. Older6f instructions below remain historical.
+
 # Enable direct GPU-buffer RDMA on the Strix Halo pair
 
 The `jmejiaperez` branch supports optional bulk GPU DMA-BUF RDMA. It remains
