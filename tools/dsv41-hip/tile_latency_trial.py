@@ -12,6 +12,8 @@ def p95(v):return sorted(v)[math.ceil(.95*len(v))-1]
 
 
 def main():
+ client=SOURCE/'tools/dsv41-hip/tile_latency_client.py'
+ if not client.is_file():raise RuntimeError('Missing producer-region latency client before opening a window')
  p=argparse.ArgumentParser();p.add_argument('--value',type=int,choices=(2,4),required=True)
  p.add_argument('--cases',type=int,choices=(6,12,24),default=12);p.add_argument('--bundle',default='dma-producer-tiles-v2')
  p.add_argument('--extended',action='store_true');a=p.parse_args();commit=identity()
@@ -31,7 +33,7 @@ def main():
   window.start(config,rid)
   verified=effective(rid,{'TF_COLL_BULK':'rdma_dmabuf','TF_COLL_BULK_PRODUCER_TILES':'4','TF_COLL_BULK_PRODUCER_POLL_US':'0'})
   raw=W/'results'/(rid+'-client.jsonl')
-  window.run([sys.executable,str(SOURCE/'tools/dsv41-hip/poll_client.py'),'--label',rid,'--control-relative',relative,
+  window.run([sys.executable,str(client),'--label',rid,'--control-relative',relative,
    '--value',str(a.value),'--cases',str(a.cases),'--output',str(raw)],'interleaved-shared-and-solo',600,minimum=250)
   records=json.loads(raw.with_suffix('.records.json').read_text())
   for index,row in enumerate(records):
