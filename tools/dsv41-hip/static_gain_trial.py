@@ -23,7 +23,7 @@ def main():
    for rep in range(4):
     out=W/'results'/f'{run}-{rep}.json';fixture=W/'benchmarks/realtext-v1/code'/str(seed)/(str(a.tokens)+'.json')
     program=('import json;from pathlib import Path;from prefill_bench import run;ids=json.loads(Path('+repr(str(fixture))+').read_text());r=run("http://192.168.100.79:8181",ids,'+repr(run)+',max_tokens=64);assert r["cached_tokens"]==0;Path('+repr(str(out))+').write_text(json.dumps(r))')
-    env=os.environ.copy();env['PYTHONPATH']=str(W/'scripts');window.run([sys.executable,'-c',program],f'case-{block}-{rep}',105,env=env,minimum=125)
+    env=os.environ.copy();env['PYTHONPATH']=str(W/'scripts');window.run([sys.executable,'-c',program],f'case-{block}-{rep}',105,env=env,minimum=65)
     row=json.loads(out.read_text());row.update(resource_run=rid,mode=mode,block=block,repetition=rep,warmup=rep==0,seed=seed,bundle=bundle,tiles=1 if mode=='A'else a.tiles,controller_commit=commit,native_commit=json.loads((W/'deploy'/bundle/'DEPLOY.json').read_text())['commit'],config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),fixture_sha256=hashlib.sha256(fixture.read_bytes()).hexdigest())
     if seed in exact and exact[seed]!=row['token_ids_sha256']:raise RuntimeError('Fixed-startup generated tokens changed')
     exact[seed]=row['token_ids_sha256'];out.write_text(json.dumps(row,indent=2));rows.append(row)
