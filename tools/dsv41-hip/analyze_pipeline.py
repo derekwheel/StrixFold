@@ -11,7 +11,7 @@ import statistics
 from research_window import W
 
 LAYOUT=struct.Struct('<QQQQIIII')
-KINDS={i+1:k for i,k in enumerate(('gather_begin','rdma_stage_queued','rdma_ready_seen','rdma_posted','rdma_send_done','rdma_recv_done','rdma_done','tcp_fallback','gpu_wait_begin','gpu_ready_seen','tcp_exchange_begin','tcp_exchange_done','upload_queued','consume_queued','tcp_peer_seen','bulk_stage_queued','bulk_direct','bulk_ready_posted','bulk_peer_ready','bulk_write_posted','bulk_send_done','bulk_recv_done','bulk_done','bulk_end_enter'))}
+KINDS={i+1:k for i,k in enumerate(('gather_begin','rdma_stage_queued','rdma_ready_seen','rdma_posted','rdma_send_done','rdma_recv_done','rdma_done','tcp_fallback','gpu_wait_begin','gpu_ready_seen','tcp_exchange_begin','tcp_exchange_done','upload_queued','consume_queued','tcp_peer_seen','bulk_stage_queued','bulk_direct','bulk_ready_posted','bulk_peer_ready','bulk_write_posted','bulk_send_done','bulk_recv_done','bulk_done','bulk_end_enter','bulk_tile_ready'))}
 
 def decode(path,rank):
  data=path.read_bytes()

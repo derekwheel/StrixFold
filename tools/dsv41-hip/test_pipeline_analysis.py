@@ -14,6 +14,13 @@ class AnalysisTest(unittest.TestCase):
    p.write_bytes(b'TFPT0001'+a.LAYOUT.pack(100,1,64,0,4,0,0,1))
    self.assertEqual(a.decode(p,0)[0]['kind'],'gather_begin')
    with self.assertRaises(ValueError):a.decode(p,1)
+ def test_partial_producer_event_keeps_existing_event_numbers(self):
+  with tempfile.TemporaryDirectory()as d:
+   p=Path(d)/'trace'
+   p.write_bytes(b'TFPT0001'+a.LAYOUT.pack(100,1,64,0,4,0,0,24)+a.LAYOUT.pack(101,1,32,0,4,0,0,25))
+   rows=a.decode(p,0)
+   self.assertEqual([r['kind']for r in rows],['bulk_end_enter','bulk_tile_ready'])
+   self.assertEqual(rows[-1]['bytes'],32)
  def test_overlapping_intervals_not_double_counted(self):
   self.assertEqual(a.merge([(0,10),(5,12),(12,20)]),[(0,20)])
   self.assertEqual(a.intersect([(0,10),(5,20)],[(3,8),(7,15)]),[(3,15)])
