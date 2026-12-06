@@ -2,6 +2,7 @@
 """Summarize existing per-request JSON and sampled system counters; no live requests or model access."""
 import argparse
 import json
+import os
 from pathlib import Path
 import statistics
 
@@ -17,6 +18,13 @@ def process(s):
     for e in s['process_io'].values():
         for k,v in pairs(e.get('io')).items():out[k]=out.get(k,0)+v
     return out
+
+
+def cpu_ticks(entry):
+    fields=(entry.get('stat')or'').rsplit(')',1)
+    if len(fields)!=2:return None
+    fields=fields[1].split()
+    return int(fields[11])+int(fields[12])
 
 
 def analyze(run):
@@ -37,6 +45,15 @@ def analyze(run):
             clocks=[int(g['hwmon']['freq1_input'])/1e6 for s in ss for g in s['gpu'].values()if g.get('hwmon',{}).get('freq1_input')]
             cpu_a=list(map(int,a['cpu_stat'].splitlines()[0].split()[1:9]));cpu_b=list(map(int,b['cpu_stat'].splitlines()[0].split()[1:9]))
             delta=[y-x for x,y in zip(cpu_a,cpu_b)]
+            ticks=[]
+            for pid in set(a['process_io'])&set(b['process_io']):
+                left,right=cpu_ticks(a['process_io'][pid]),cpu_ticks(b['process_io'][pid])
+                if left is not None and right is not None and right>=left:ticks.append(right-left)
+            cores=sum(ticks)/os.sysconf('SC_CLK_TCK')/dt if ticks else None
+            powers=[int(g['hwmon'].get('power1_average')or g['hwmon'].get('power1_input'))/1e6
+                    for sample in ss for g in sample['gpu'].values()
+                    if g.get('hwmon',{}).get('power1_average')or g.get('hwmon',{}).get('power1_input')]
+
             rdma={};errors={}
             for dev,cs in b['rdma'].items():
                 for key,value in cs.items():
@@ -48,6 +65,9 @@ def analyze(run):
                 mem_available_min_gib=min(s['memory']['MemAvailable']for s in ss)/2**30,
                 gpu_busy_mean_percent=statistics.mean(busy)if busy else None,gpu_clock_mean_mhz=statistics.mean(clocks)if clocks else None,
                 cpu_busy_percent=100*(sum(delta)-delta[3]-delta[4])/sum(delta),
+                engine_cpu_cores=cores,engine_cpu_seconds_per_1000_tokens=1000*cores/r['engine_prefill_tps']if cores is not None else None,
+                reported_power_mean_w=statistics.mean(powers)if powers else None,
+                reported_energy_joules_per_token=statistics.mean(powers)/r['engine_prefill_tps']if powers else None,
                 process_io_deltas={k:ib[k]-ia.get(k,ib[k])for k in ib},
                 swapin_pages=vm_b.get('pswpin',0)-vm_a.get('pswpin',0),swapout_pages=vm_b.get('pswpout',0)-vm_a.get('pswpout',0),
                 rdma_tx_mean_gbps=rdma.get('counters/port_xmit_data',0)*8/dt/1e9,
