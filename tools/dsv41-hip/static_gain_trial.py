@@ -8,7 +8,7 @@ from research_window import Window,W
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bundle',default='dma-adaptive-cadence-v1');p.add_argument('--tiles',type=int,choices=(2,4),required=True)
- p.add_argument('--tokens',type=int,choices=(32768,65536),required=True);p.add_argument('--api',action='store_true');a=p.parse_args();commit=identity()
+ p.add_argument('--tokens',type=int,choices=(32768,65536),required=True);p.add_argument('--api',action='store_true');p.add_argument('--reps',type=int,choices=(1,3),default=3);a=p.parse_args();commit=identity()
  rid='dma-static-final-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+f'-{a.tokens}-tiles{a.tiles}';rows=[];exact={};logits={};all_effective=[];api_config=None
  with Window(rid)as window:
   recovery=json.loads(window.path.read_text())['recovery_config'];window.sample(rid)
@@ -20,7 +20,7 @@ def main():
    for rank in(0,1):text+=f'WRAP{rank}="${{WRAP{rank}}} /usr/bin/env -u TF_COLL_BULK_PRODUCER_POLL_FILE -u TF_DS_PREFILL_PRODUCER_TILES_FILE {flags}"\n'
    config.write_text(text);config.chmod(0o600);window.run(['scp','-q',str(config),'node0:tfp/prefill-optimization/config/'],'copy-'+str(block),15);window.start(config,run)
    verified=effective(run,settings|{'TF_COLL_BULK':'rdma_dmabuf','TF_COLL_BULK_CHUNK_MIB':'4','TF_COLL_BULK_WINDOW':'4'});all_effective.append(dict(block=block,mode=mode,settings=verified))
-   for rep in range(4):
+   for rep in range(a.reps+1):
     out=W/'results'/f'{run}-{rep}.json';fixture=W/'benchmarks/realtext-v1/code'/str(seed)/(str(a.tokens)+'.json')
     program=('import json;from pathlib import Path;from prefill_bench import run;ids=json.loads(Path('+repr(str(fixture))+').read_text());r=run("http://192.168.100.79:8181",ids,'+repr(run)+',max_tokens=64);assert r["cached_tokens"]==0;Path('+repr(str(out))+').write_text(json.dumps(r))')
     env=os.environ.copy();env['PYTHONPATH']=str(W/'scripts');window.run([sys.executable,'-c',program],f'case-{block}-{rep}',105,env=env,minimum=65)
@@ -30,8 +30,8 @@ def main():
    if mode=='B':api_config=config
    window.stop(config,run);log=W/'profiles'/(run+'-rank0.log');window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',str(log)],'log-'+str(block),15)
    (W/'profiles'/(run+'-rank1.log')).write_bytes((W/'runs'/run/'rank1.log').read_bytes())
-   entries=[json.loads(l)for l in log.read_text().splitlines()if l.startswith('{"prompt_logits"')and json.loads(l)['rows']==a.tokens][:4]
-   if len(entries)!=4:raise RuntimeError('Incomplete fixed-startup logits')
+   entries=[json.loads(l)for l in log.read_text().splitlines()if l.startswith('{"prompt_logits"')and json.loads(l)['rows']==a.tokens][:a.reps+1]
+   if len(entries)!=a.reps+1:raise RuntimeError('Incomplete fixed-startup logits')
    for entry in entries:
     if seed in logits and entry['sha256']!=logits[seed]:raise RuntimeError('Fixed-startup full FP32 vocabulary logits changed')
     logits[seed]=entry['sha256']
@@ -53,9 +53,9 @@ def main():
    by={m:[r for r in rows if r['seed']==seed and r['mode']==m and not r['warmup']]for m in('A','B')}
    effects.append(statistics.mean(math.log(b['engine_prefill_tps']/x['engine_prefill_tps'])for x,b in zip(by['A'],by['B'])))
   mean=statistics.mean(effects);margin=12.706205*statistics.stdev(effects)/math.sqrt(2)
-  report=dict(run=rid,tokens=a.tokens,tiles=a.tiles,candidate_bundle=a.bundle,controller_commit=commit,summary=summaries,effective=all_effective,
+  report=dict(run=rid,tokens=a.tokens,tiles=a.tiles,candidate_bundle=a.bundle,reps_per_process=a.reps,controller_commit=commit,summary=summaries,effective=all_effective,
    paired_effect_percent=100*math.expm1(mean),ci95_process_pair_percent=[100*math.expm1(mean-margin),100*math.expm1(mean+margin)],exact_tokens=True,full_logits_equal=True,
-   limits='Four fixed-startup processes in ABBA order, three measured repeats after one retained per-process warmup, two matched process/seed pairs. Student-t CI clusters by process pair (only2clusters). Public static settings, no private control-file reads. Engine caches0; filesystem unpurged. Compare full FP32 logits and every generated token. No automatic production promotion.')
+   limits=f'Four fixed-startup processes in ABBA order, {a.reps} measured repeats after one retained per-process warmup, two matched process/seed pairs. Student-t CI clusters by process pair (only2clusters). Public static settings, no private control-file reads. Engine caches0; filesystem unpurged. Compare full FP32 logits and every generated token. No automatic production promotion.')
   (W/'results'/(rid+'-summary.json')).write_text(json.dumps(report,indent=2))
  print(json.dumps(report),flush=True)
 
