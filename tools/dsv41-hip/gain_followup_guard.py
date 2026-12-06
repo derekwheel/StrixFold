@@ -40,7 +40,7 @@ def main():
   control(relative,after)
   for name,script,extra in(('c8','multi_prefill_check.py',[]),('vision','vision_check.py',['--boundary'])):
    if name not in checks:continue
-   out=W/'results'/(rid+'-'+name+'.json');window.run([sys.executable,str(W/'scripts'/script),'--output',str(out),*extra],name,150,minimum=160 if name=='c8'else45);outputs[name]=json.loads(out.read_text())
+   out=W/'results'/(rid+'-'+name+'.json');window.run([sys.executable,str(W/'scripts'/script),'--output',str(out),*extra],name,150,minimum=160 if name=='c8' else 45);outputs[name]=json.loads(out.read_text())
   window.stop(config,rid);log=W/'profiles'/(rid+'-rank0.log');window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{rid}/rank0.log',str(log)],'rank0-log',15);(W/'profiles'/(rid+'-rank1.log')).write_bytes((W/'runs'/rid/'rank1.log').read_bytes())
   report=dict(run=rid,kind=a.kind,value=a.value,min_rows=a.min_rows,bundle=a.bundle,controller_commit=commit,native_commit=json.loads((W/'deploy'/a.bundle/'DEPLOY.json').read_text())['commit'],checks=checks,effective=verified,passed=all(r['passed']for r in outputs.values()))
   if'mixed'in checks:
