@@ -37,7 +37,11 @@ def verify_ledger():
     assert len(frozen['native_files'])==225
     rows=json.loads((ROOT/'performance/improvements.json').read_text())['improvements']
     for row in rows:
-        subprocess.run(['git','merge-base','--is-ancestor',row['commit'],'HEAD'],cwd=ROOT,check=True)
+        for commit in [row['commit'],*row.get('supporting_commits',[])]:
+            subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+        for name,digest in row.get('evidence_sha256',{}).items():
+            if hashlib.sha256((ROOT.parents[1]/name).read_bytes()).hexdigest()!=digest:
+                raise RuntimeError('Historical evidence changed: '+name)
         if row['status'].startswith('retained') and not row.get('evidence'):
             raise RuntimeError('A retained improvement must carry measurement/qualification evidence')
     return dict(original_reference=ORIGINAL,improvements=len(rows),all_changes_on_branch=True)
