@@ -91,3 +91,22 @@ GPU/dependency waits, and must not be added or treated as network-only time.
 These counters motivate follow-up profiling; no causal explanation is established
 from two observations. The500K and approved1M trials retain the same native
 build and profile settings for this comparison.
+
+## Completed500K checkpoint
+
+[Complete120K/250K/500K observations and raw evidence](performance/snapshots/original19e-to7c-long-20261206-500k/comparison.json)
+retain both orders and all18recovered trial windows. No warmups are discarded.
+
+|Mode|Median uncached t/s|Observed t/s range|Median TTFTs|Observed TTFTs range|
+|---|---:|---:|---:|---:|
+|original|970.91|840.60–1101.22|524.4746|454.0868–594.8624|
+|dma_off|1419.71|1377.50–1461.93|352.5462|342.0629–363.0295|
+|dma_on|1459.51|1403.79–1515.22|343.1328|330.0333–356.2324|
+
+All generated IDs and full final FP32 vocabulary hashes match original production.
+DMA-on was faster than DMA-off in each500K pass. Two observations and variable
+I/O/system state do not qualify a precise small improvement. The original's
+large range remains visible. The approved1M trials now follow with40minute
+windows (35work+5recovery); actual duration/authorization are in their receipts.
+The plan's normal15/5budget field describes smaller cases; the million exception
+is separate. No1M result is inferred from the smaller contexts.
