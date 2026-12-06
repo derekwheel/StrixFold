@@ -46,3 +46,22 @@ The active benchmark checkout is the pinned
 Its native source is unchanged from7c. The main development branch may receive
 documentation/evidence changes while that controller remains fixed.
 Progress: `~/tfp/prefill-optimization/reports/long-original-suite.log`.
+
+## Completed120K checkpoint
+
+[Committed raw observations](performance/snapshots/original19e-to7c-long-20261206-120k/comparison.json)
+include both ABC/CBA blocks and full resource traces. These are two first-after-start
+samples per mode; no confidence-qualified percentage or independent DMA gain is claimed.
+
+|Mode|Median uncached t/s|Observed t/s range|Median TTFTs|Observed TTFTs range|
+|---|---:|---:|---:|---:|
+|original|1117.56|935.81–1299.31|110.3074|92.3700–128.2448|
+|dma_off|1650.95|1634.06–1667.84|72.7060|71.9622–73.4497|
+|dma_on|1643.49|1558.17–1728.82|73.2258|69.4247–77.0268|
+
+All generated IDs and full final FP32 vocabulary hashes match. DMA-on won one
+pass and lost one versus DMA-off. First original GPU activity was about58% and
+physical reads4.69GiB/5.07GiB on Andromeda/Vivian; first DMA-off was about92%
+with4.11GiB/1.30GiB. I/O and filesystem state are material; the large initial
+original-to-branch difference is not an isolated compute/transport speedup.
+The250K/500K suite continues, followed by the approved1M queue.

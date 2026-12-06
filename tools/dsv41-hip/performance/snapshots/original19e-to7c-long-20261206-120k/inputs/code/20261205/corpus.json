@@ -1,0 +1,1229 @@
+{
+  "schema": "strixfold-realtext-long/1",
+  "source_commit": "092453d22ca4ace209cff0842633384d4e20f38d",
+  "seed": 20261205,
+  "full_tokens": 1445316,
+  "original_corpus_sha256": "4f3416514a74483713f96249019b5b07ec53ce80edc77f94043e333d56e77b2a",
+  "text_sha256": "b554c5e29244c1c852d5ddff086c5040ba9bd98c0cdd574afd7068f4f492c36a",
+  "added_members": [
+    {
+      "path": "tools/zig/k3_budget.py",
+      "sha256": "b415e652255260e177185c5cfeeda561b2835de705237f261bd4ced2abc1b8bd"
+    },
+    {
+      "path": "zig/src/families/nemotron/simd_attention.zig",
+      "sha256": "fbb990148ccc7cf6c8ee68174ac569d662ca23f8a48d40736023117cbcaf89da"
+    },
+    {
+      "path": "zig/src/core/prompt_cache_test.zig",
+      "sha256": "637e03a569824110870a109402d0fa19f8a1302ff147b67be775a472734abdf2"
+    },
+    {
+      "path": "zig/src/core/lane_host_end_test.zig",
+      "sha256": "5ff09e9fa2055c572a7ea43235194450340f3c7887d1117a8ce11064b4211810"
+    },
+    {
+      "path": "zig/src/native/cuda_memory.zig",
+      "sha256": "cd415b3df9b1976a2945402099616f5c8e08226734818d11461fe72c312050c9"
+    },
+    {
+      "path": "zig/src/fabric/producer.zig",
+      "sha256": "a3832ac23c6f3651f33dba9ed9b6169b1f234760d4e4f75f33159192be688623"
+    },
+    {
+      "path": "zig/src/cluster/plan_test.zig",
+      "sha256": "254112952d1f7213cc7a29c6a52140c6e4af9235a0d21fcce14307c460136265"
+    },
+    {
+      "path": "zig/src/server/openai.zig",
+      "sha256": "35f2a1472b3b180c07a6374faad0305ad0c05dbf8c510a86c50a59dd1112bb37"
+    },
+    {
+      "path": "zig/src/families/dsv41/vision.zig",
+      "sha256": "bb0552778fc5af6908907f827a172f524d4c70470fb868cdae293f705c144f01"
+    },
+    {
+      "path": "zig/src/cluster/pull_test.zig",
+      "sha256": "fdaaaf62d35212ff5e5d26bcdaddbc1fdc2584e03ca4b54ab2b36e03b87a451d"
+    },
+    {
+      "path": "zig/src/families/kimi_k3/layer.zig",
+      "sha256": "e4999eb0bb2da1e232a6151414e3d40d30eb904cbe3e49709fda50425f6c77b1"
+    },
+    {
+      "path": "zig/src/server/prompt.zig",
+      "sha256": "54b5b6a038353407bc6277789962af750a4700bd03c5a5b1cd96f657d70f1f48"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/a_served.sh",
+      "sha256": "c0a4525f1b9df9334f0f8c964497a0ebd2052c8859fa71faf4ac16f6cc71f8d5"
+    },
+    {
+      "path": "tools/zig/test_lanes.sh",
+      "sha256": "b8177be28f366426e6b66ebfe915448de96a9acf6de9f1b3208539b7d57638d7"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/build_pf.sh",
+      "sha256": "1b68df3ee5a18b23cbd38d9806a0007d18f40fc1c4009a58a9b8d062b20ada5e"
+    },
+    {
+      "path": "zig/src/core/lanes/events.zig",
+      "sha256": "a291d5ffc8fd84d6107734103ce351dd0ab4721875f0246cd86054c221f24100"
+    },
+    {
+      "path": "zig/src/families/qwen3_5/kernels.zig",
+      "sha256": "ae7843d03d71d3770deae83390db5e9ebfd872249e012f82811c510746173bfd"
+    },
+    {
+      "path": "zig/src/server/telemetry_reply_test.zig",
+      "sha256": "fa1d26c13d3b993af0f8e260e89475141da89a0dc6e6632d5f8e2994bec0c640"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_hiphc.py",
+      "sha256": "3fe31afbccd566041e39b1d571fba836ee0bb504180267ccbd6b5f903c943470"
+    },
+    {
+      "path": "zig/src/server/idle_trim_test.zig",
+      "sha256": "3d64f04bea820e8dd819af7685acb55c5be6a6435543ae679432541d77ed513f"
+    },
+    {
+      "path": "zig/src/server/structure_test.zig",
+      "sha256": "593407ca992eb654d237317c1bf1bfd8b1df90387c9a9132b6951909f35064dd"
+    },
+    {
+      "path": "zig/tests/nemotron_bench.zig",
+      "sha256": "0fd75799e14bd751d0cd3f821e8d14736d772c9fd07948b4855f3c39014b4f9e"
+    },
+    {
+      "path": "tools/dsv41-hip/analyze_bulk_research.py",
+      "sha256": "7b8233a8e9ab5ba9bb563ca52efd90f740a07df722a3f49e2ea8a2c87e2ce963"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_hipindex.py",
+      "sha256": "ce7fff7f6fb3a04f0e4813a3bbd2b7ea23cf550255f34455b87ef87b0500c54c"
+    },
+    {
+      "path": "tools/dsv41-hip/test_pipeline_analysis.py",
+      "sha256": "155af6bf4254b21a06b739878e0f10409cd12f6b3d179ce37623c2690c46184b"
+    },
+    {
+      "path": "zig/src/families/kimi_k3/weights.zig",
+      "sha256": "9ae5a0e33f03ddb1864c9f43ff94c32c5a1006e9ab914eb50e085d1ba8d0c62f"
+    },
+    {
+      "path": "zig/tests/basic.zig",
+      "sha256": "f94aac326e3bd951fff4f9f57fb27baed6513707bffca2b3aeb69ba4f0a14ddc"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/sum.py",
+      "sha256": "bfdaeada89d62ccabc2265f25cfbc8f92e5e9fae23f1f219c9edcda4ea419c03"
+    },
+    {
+      "path": "zig/tests/wide_probe.zig",
+      "sha256": "f3fcb404928545382f5515a99d69ab654bb6c39841f5dd729b144fce4bd01642"
+    },
+    {
+      "path": "tools/dsv41-hip/prepare_inputs.py",
+      "sha256": "89fd2177bf6c530a1be5ddbe6757bef7b7f27312d922033be688a74a29d1fb1d"
+    },
+    {
+      "path": "zig/src/core/lanes/lanes.zig",
+      "sha256": "80b90b8656b3ebbc97b8ff4c81e542d44759750bfdbbe25b1bcdb4b6e5e66351"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/serve_run.sh",
+      "sha256": "7ab03550b12fe16cd6411992fc1cb574e81449f8eb93c9623312b744b68cab64"
+    },
+    {
+      "path": "zig/src/core/prompt_disk_namespace_test.zig",
+      "sha256": "c5cb13f4a9c650de11b17ee0ff03c8402f2a89057972fef025a7b28a0b29ba22"
+    },
+    {
+      "path": "zig/src/core/prompt_disk_index.zig",
+      "sha256": "bee6e6bc519d3aac057a975294c3d4f7419a99077bcae3b6d22e6843dc432eab"
+    },
+    {
+      "path": "zig/src/families/dsv41/rdma_bulk_core.zig",
+      "sha256": "4cdc3edd037dc1ebd5ea59be4b5037b34733a93539dca016795fc52e554848d4"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/zrec.py",
+      "sha256": "d13c516bcfbf2ae15a7dfc29fc2fcdd95a40f304bb66b8538cac11afff55c656"
+    },
+    {
+      "path": "zig/src/server/tool_streaming.zig",
+      "sha256": "16f04080bc003db5a2c8bc5e27723de271094197115b5bd11bde95252bdb4859"
+    },
+    {
+      "path": "tools/zig/flashnext_export_mlx.py",
+      "sha256": "9ef6cf6b02c0eb5072a5feb711ff028df719e6dc90691e5c6369414e4080d518"
+    },
+    {
+      "path": "zig/src/cluster/exchange.zig",
+      "sha256": "2bb4e846bf8a1a947b75c956f9966fbedb88fd79c4e3f95f7e1b1d189c38f176"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_blas32.py",
+      "sha256": "ce6f88db7db8c84f92f3b201e0ecc531c4abc6ba5de5e87c221a87270001ffe2"
+    },
+    {
+      "path": "zig/src/families/dsv41/picture_test.zig",
+      "sha256": "db2a5bb63a2f8a4d4b9c154851a261421221ddc0ac66292a0f0c784a8a688052"
+    },
+    {
+      "path": "zig/tests/cuda/check.zig",
+      "sha256": "a5f1274dd50d39daa8524148399e5dae85adc92f0aed2839aed96a2c4c5f4c42"
+    },
+    {
+      "path": "tools/dsv41-hip/struct/struct_run.sh",
+      "sha256": "ec478d88c4ff586f7cff9b4f8530844c560dc03dfb134590563bdec3febdd831"
+    },
+    {
+      "path": "zig/src/cluster/launch_test.zig",
+      "sha256": "7e90a1c3a1740312bb89d4c6d168197fcfd7d8c0ef94b00ab9aef13c9fdbda23"
+    },
+    {
+      "path": "zig/src/gpu/hip/memory.zig",
+      "sha256": "cd51ce8571e18d936dd9679abe3ff1ab725afafa9a9610558e58325e601b42b8"
+    },
+    {
+      "path": "zig/src/tensorfold.zig",
+      "sha256": "c6cb5b069b5d34172c36d8a8eddebfd169f2ef8ef83b6c7414d887522f828fac"
+    },
+    {
+      "path": "zig/src/families/dsv41/rdma_bulk_worker.zig",
+      "sha256": "23dfb2ddecf18362df2eecd791492b49c23cbd3238b5aaca2e11e413750eb6fb"
+    },
+    {
+      "path": "tools/dsv41-hip/snapshot_files.py",
+      "sha256": "bd1ad8247f255d95995ee222689f9a4ffb3a5daeab128e6391b03240270d1bc7"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/calibrate.py",
+      "sha256": "770843e9df06107ae58b343476aeb8233330c16490664c483ebc3cf30aba0c05"
+    },
+    {
+      "path": "zig/tests/server/freeze_golden.py",
+      "sha256": "94679cbaa36310e127cb972a83cff17e8503c7472a58c446f48895cb15354823"
+    },
+    {
+      "path": "tools/strixfold/doctor.py",
+      "sha256": "7efa49a1ca1eeeaa4df23f89071128ca7af189360c666bb0084367991102f1bd"
+    },
+    {
+      "path": "zig/tests/dispatch_bench.zig",
+      "sha256": "708696082665a135202591dbf968ce89b86444888362989d3ac18516f7ddb567"
+    },
+    {
+      "path": "zig/src/families/nemotron/tree.zig",
+      "sha256": "7009cbf931fb8dc94acb87688a823476583913fe23f540070ea53f0982a851da"
+    },
+    {
+      "path": "tools/dsv41-hip/engram_io_microbench.cpp",
+      "sha256": "4d0b1216bc8ff375ad07b7ba2ce60acefc732b8d4d13e1955a124da00d9667dd"
+    },
+    {
+      "path": "zig/src/families/dsv41/pil.zig",
+      "sha256": "578874403f9b29400f49a35c7cd89e6f2c2d0343e1b309d97e623aa467788894"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/mkconf.sh",
+      "sha256": "3c7097b50acf2c7dfa814965622586ecd42b5b15c67704f0aa768b7edaa164e7"
+    },
+    {
+      "path": "zig/src/families/dsv41/hipblas_abi_check.c",
+      "sha256": "2b19e045f4845081891ebab014465db7675e1d8961bf4f672077ab0e5de938ef"
+    },
+    {
+      "path": "zig/tests/fabric_sendrecv.zig",
+      "sha256": "04375f2ad5095b402d04f83b7c1a175d257683971bded3bd1b2f02fcc5356b94"
+    },
+    {
+      "path": "zig/src/gpu/msgpack.zig",
+      "sha256": "5fbf3a238f105825fe3407985a0668628ac9db398021bbc720fcb6fd58a9195d"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/zrec_fixtures.py",
+      "sha256": "cf110aae3bf1437e42cd61160c48267705c2d3a247bce1de6cc7e3606dda5927"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/mk_r2.py",
+      "sha256": "9a1fe6f62d70cbbc3b1a388690b8f35c5275916abd11f2b056a3d7ffeb505c44"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/zrec_sample.py",
+      "sha256": "5d39d6e83562ae82de9ddbafe95413029f4d92773f62bbefe9a71e9502164474"
+    },
+    {
+      "path": "tools/draft_vocab.py",
+      "sha256": "399270dde9798467182cf9df3b9fcea648a9505e6d26b212ad6bb34397d80a78"
+    },
+    {
+      "path": "zig/src/families/qwen3_5/forward.zig",
+      "sha256": "1cb13c3d7dd99f61763b106b7f240f9a9be740f6aa83dde9823542278d431f50"
+    },
+    {
+      "path": "tools/zig/lanes_units.py",
+      "sha256": "498daa27b45d273c7213b0ee6280daa15a5d8a5a5d16388a6bcfd6d81dfa0e53"
+    },
+    {
+      "path": "zig/src/server/errors.zig",
+      "sha256": "dfe1f50e5b1a46a4cb57a67e15b60439d2cdc720bb81d4b1f3d8f80898032323"
+    },
+    {
+      "path": "zig/src/server/text_rig_test.zig",
+      "sha256": "13d397d26aea7406bc5e8b1fdac6b26d3939aedb7e44c200763029777d60bf34"
+    },
+    {
+      "path": "zig/src/cluster/bringup.zig",
+      "sha256": "0519af93df592c2ed4161e0d1ddc4bc302f164dd7f184d0c17acf619935dec1b"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/a_served.py",
+      "sha256": "4db79ae136980499605e6a5eb460a9d3dc1766713b138232923041357e770828"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/q20s.sh",
+      "sha256": "b0cbe40ff0ff3bbdde098b87fb7dbbd1e2ae9cc81b168f51e84b390b45f26644"
+    },
+    {
+      "path": "zig/src/families/flashnext/roles_gen.zig",
+      "sha256": "ffc360290847e37d5b431069a4a2c5334fe6bbc3f0d714e985740e5a7487e156"
+    },
+    {
+      "path": "zig/src/core/tokenizer/model.zig",
+      "sha256": "499e82cf44baa49bf8bfc6c296b6c8838e55b634066630cf402cd5d1703fbcca"
+    },
+    {
+      "path": "tools/dsv41-hip/test_prefill_bench.py",
+      "sha256": "a258a742d1227851d752db0c600528179bf72ba43d2fcdbdfcb79c756101ec65"
+    },
+    {
+      "path": "tools/dsv41-hip/hip_probe.hip",
+      "sha256": "4ac0ce3efa27f3706dffb4014dd7afa14d56cca5908b5e3c257bc7628aa3d347"
+    },
+    {
+      "path": "zig/tests/cuda/libs_tests.zig",
+      "sha256": "823954cee62e8289898d6e48c6d3bd91b7fecb7df1fa11fe3a1215fb221471e3"
+    },
+    {
+      "path": "zig/tests/cuda/box/run.sh",
+      "sha256": "2ac389f248849de7d12e54383459797ca2f3983e11025eed0d56383cf46c70e2"
+    },
+    {
+      "path": "zig/src/server/grammar.zig",
+      "sha256": "2eceee422c42d1a0d5d39061bec616d63b792b435c8efcc92169514ddbe9d8e0"
+    },
+    {
+      "path": "tools/dsv41-zig/kit/pack_kit.py",
+      "sha256": "b610461af85d0c8997c8ac79071af2ce04c032b1bed3eb2ee43ffcc25673db45"
+    },
+    {
+      "path": "zig/src/cuda/triton.zig",
+      "sha256": "a5f2429072cc19bb01092609f86ae22255f71bc5f9c7751015e8077cce6f49f6"
+    },
+    {
+      "path": "zig/src/core/lane_host_test.zig",
+      "sha256": "f2f4d5a21518d08d701721f4ed246b4770ff9d5f316bdc28dc54a0958ba8a290"
+    },
+    {
+      "path": "zig/tests/dsv41_hip/vision_check.zig",
+      "sha256": "7a49aeaab2cd8cb7bb8f94577de21cced693767144231a3b069763a252f2988a"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/a23_speed.sh",
+      "sha256": "604ea2e83ff88e838621aaf23e4fc1441a6f7d34852aaad25179e8de9690b68b"
+    },
+    {
+      "path": "zig/src/gpu/hip/aot.zig",
+      "sha256": "47df4a127844f10e207ca77ed66c8a44d474b84440b76e7e2962515c7bc88c48"
+    },
+    {
+      "path": "zig/src/core/tokenizer/check.zig",
+      "sha256": "c947d13fb742cb5a79d4e9d4162a42f52968e505e4ad63ab6000fc1dd1ff8f09"
+    },
+    {
+      "path": "tools/zig/unicode_tables.py",
+      "sha256": "898b0cb7ce2c8ac792dd1108ae2020c676ddb9bce9e44915fcbf7e13515d8221"
+    },
+    {
+      "path": "tools/dsv41-hip/test_serve_images.sh",
+      "sha256": "787c0865b386f87b2cc1edf959b4468714fc8eac12e7889994738ea080357930"
+    },
+    {
+      "path": "zig/src/cluster/model.zig",
+      "sha256": "42f3b46eeaaaf1ace503e59552efe2aaace8a2c1ca3610a36b56c68d5e0a7fd8"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/deploy_at.sh",
+      "sha256": "e9824eb71d3a3a01136ddc76ef74d21d2316d9799180944a8c4a2f12988bf124"
+    },
+    {
+      "path": "zig/src/server/routes.zig",
+      "sha256": "56e6e4370606fa94a7142e8a827934996847ca3e51a9570aba716a9b015d5cb3"
+    },
+    {
+      "path": "zig/src/core/lanes/plan_lanes.zig",
+      "sha256": "26fd403fc67799ce963dbaf4ef8d6512a33708e7e61ad5b88ae1a43f1f5d9c55"
+    },
+    {
+      "path": "zig/tests/server/wire.py",
+      "sha256": "48b0fab99eb52b38664df4d838ad61915d730d77b6dfa7885d63c187d21927cf"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/zrec_lanereq.py",
+      "sha256": "7f437f13e033bcbc1a40f638f14b657daebd560e662f64803662c700ff131a3c"
+    },
+    {
+      "path": "zig/src/core/lane_host_hint_test.zig",
+      "sha256": "e8be2804aea3e82fbde5d18a732c5b630317f7a45b314c6792bb8d689254e60a"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/q22.sh",
+      "sha256": "9417e2fe3ff8c2d5b0b53efafe1c8c732495a3db8e78325998448d18a9e779c8"
+    },
+    {
+      "path": "zig/src/gpu/cuda_facade.zig",
+      "sha256": "33c49c3bf968be3dd4d45e3d6f0c550cb754e18ecb0eddb24b964ad9d7045770"
+    },
+    {
+      "path": "tools/zig/k3_synth.py",
+      "sha256": "d5a0eb1daaee17bc2a6324988059a9bd1d9d0cad7168e25d7c3e6be69b8193c9"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/ds41_vision_reference.cpp",
+      "sha256": "6da16d4bde61e74b7e6492e66a738361101526bc18a4472d2005e8b633970b36"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/zrec_replies.py",
+      "sha256": "9b3adcfffafe001d83a85898a0d90c8194dfe1fe8c80ffc2c8a8687fa4c0dde5"
+    },
+    {
+      "path": "zig/src/core/frags.zig",
+      "sha256": "d99f4222d78bd4c59401f8268b543fc4d6d362e396ee5352870fad303787f9e3"
+    },
+    {
+      "path": "tools/zig/check_logprob_ops.py",
+      "sha256": "df9a9eccf2d6fcee9947817e263ed74e67a5aea17a15d294296f09119bf24dc0"
+    },
+    {
+      "path": "zig/src/server/server_recovery_test.zig",
+      "sha256": "bfcc404a39a05ccdb0ec18e5f1c8de0a4fb812bd3b06b553789ed4f5f3cca23f"
+    },
+    {
+      "path": "zig/src/core/prompt_cache.zig",
+      "sha256": "2529f02ad7a1ceab859a51c3db4542dce345b0d21c05d84f9cd1cf286a6bf85a"
+    },
+    {
+      "path": "zig/tests/server/parity.py",
+      "sha256": "a5a7fede4ae71dd75237ff6d94a6141be49d9f3f70e9779498e743b23d88cec9"
+    },
+    {
+      "path": "tools/dsv41-hip/kit_pin.sh",
+      "sha256": "197281370ff1d293f2bc976a7c0ce313c542d3a8ac19217e263a26e766a08036"
+    },
+    {
+      "path": "zig/src/fabric/verbs.zig",
+      "sha256": "9924bdba59ed3008c3701a6a8cb7e65fb3b099586ec99bc07c18bea60bea5504"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/ds41_vision_prep.cpp",
+      "sha256": "311559e9c8117882c27994a3cc85763b91a320e80256b66d70e3b3472450b291"
+    },
+    {
+      "path": "tools/zig/record_lanes.py",
+      "sha256": "690fdab7155a390ad884a993d2fd598819746ab4ee22c0d388edee84352aac2e"
+    },
+    {
+      "path": "tools/zig/ops_compare.py",
+      "sha256": "e64619b56114b4f5bc4d7d5d0534f9b8d41644012b17952e013f498bc401acd3"
+    },
+    {
+      "path": "zig/src/server/json_write.zig",
+      "sha256": "4110ecd27fa4d1dfad15aba9d95a5eeb26b75cbbd36fad85752c8fb80751c765"
+    },
+    {
+      "path": "zig/src/server/http_body.zig",
+      "sha256": "142af62203e710c0753bc1f993afd9e617ce2913a195678a2da737be7df66622"
+    },
+    {
+      "path": "zig/tests/glm_run.zig",
+      "sha256": "8f2017bad15a6be8b6d5a01a983be71d3d3d9c85b296f1cc6fc43faa276dc0a2"
+    },
+    {
+      "path": "tools/zig/pack_compare.py",
+      "sha256": "53d154852c4c98328a4f20cb4b930ba2fc463fabea3c4c04eef3101d71c4b700"
+    },
+    {
+      "path": "zig/tests/fabric_collective.zig",
+      "sha256": "3b2558405407a2c9cdf1b5ea8ea92438a60b3672bb2a19af5cd758f2941ebfc4"
+    },
+    {
+      "path": "zig/src/families/nemotron/cuda_triton.zig",
+      "sha256": "a2f1c2614be50135cee39f2f706b082192f6c087b8849ba987c604052b57be51"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/q26.sh",
+      "sha256": "caf6d9a8a1e94101bb9257a31bc11e3d7e6e47e78273c7f13ece107a9d7b0d97"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_hipgate_perf.py",
+      "sha256": "4995bbd9c82e6859becfd5a79f62584a8aea17a8c7fffeff9a00088078f77aa6"
+    },
+    {
+      "path": "tools/dsv41-hip/storage_research.py",
+      "sha256": "4c2c72659d9c34f46599aa7f19b9837490c572e95aefd00e07e3f0185a372c1c"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/hc/test_hc_fuse.py",
+      "sha256": "0ebff91e147b6414e3e2e1a9179100569f23c6dc9cfdcba91dce370399a95cca"
+    },
+    {
+      "path": "zig/tests/qwen36_row_seam.zig",
+      "sha256": "8280cad535db0519a9ecb080dacf7c8b84edc6959c09bb7a6ca16f6032fb1f2a"
+    },
+    {
+      "path": "zig/tests/fabric_library.zig",
+      "sha256": "c2c4f98e0ae3c7c3cce090b1512f125e4e70176c5fb5a1f878d00a2be8f41828"
+    },
+    {
+      "path": "tools/dsv41-hip/bulk_research.py",
+      "sha256": "9d22b9c0223caadeca3d8ccb8fe5853e4aa8814e449daf171ab42104aae36d48"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/hiprt.py",
+      "sha256": "5936ad6395819084e3469b475720ec5e8a3b99580bae3ec4b91052229ea98f0a"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_wmma.py",
+      "sha256": "9e97e1841ed764e868527f63b3260c9af6f024885f9f4bca9d0b0685a9e09a28"
+    },
+    {
+      "path": "zig/src/families/dsv41/encoder_test.zig",
+      "sha256": "ab5ca76bec9346e0b60ee15b2eb953d8e7531ef8dbf5a8d076098199d57fbcee"
+    },
+    {
+      "path": "tools/zig/capture_qwen35.py",
+      "sha256": "1e39ddb691b899897d2d38930a025cbbc653ac3101187d8db648725e112f5d0c"
+    },
+    {
+      "path": "tools/dsv41-hip/test_verify_inputs.py",
+      "sha256": "4c1811ebd8e6f1b2ff5a2d68ae01db71dd9250472a21a1e199c4c58b6a8c294e"
+    },
+    {
+      "path": "zig/src/server/json_parse.zig",
+      "sha256": "c8b1601849f32b7efef398871cdbca5d60736772e3135fb592cb7729d53b4940"
+    },
+    {
+      "path": "zig/tests/cuda/nemotron/gate.py",
+      "sha256": "5bf227e89b35fe2af06df7925ed71559c0bf426976547ca7f1750de5dd0012fe"
+    },
+    {
+      "path": "zig/tests/cuda/nemotron/box/build.sh",
+      "sha256": "0114c657e1914b109a41a215d579e845917d6dd0e252cecfe0b195193c5ac62c"
+    },
+    {
+      "path": "zig/src/families/nemotron/nemotron.zig",
+      "sha256": "de264bc2d92fb0797f3cf18b04a583abb8a8511168b9514b5e846440ed1b503f"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/fetch_golden.sh",
+      "sha256": "102c49f722bf3d79be12da4bc090f4d3c8ee859d0186a86169ee73ce733df2f5"
+    },
+    {
+      "path": "zig/tests/cuda/fixture.zig",
+      "sha256": "a58fee2ba6f1ecf4e86946eadefd2800907bb1c7f97f503b3b493ea5e35161d1"
+    },
+    {
+      "path": "zig/kernels/hip/dsv41/vision.hip",
+      "sha256": "bd94525a9f6004f894aab67738d886eca3fb36ced8732317fd928679bc15dd97"
+    },
+    {
+      "path": "zig/src/families/nemotron/cuda_source.zig",
+      "sha256": "0450169e639a16048ec79c1dd53586dbd9a9675e5de4474ccc8f911f035abbdd"
+    },
+    {
+      "path": "zig/src/core/engine_api.zig",
+      "sha256": "4012af988db038db129e43f35fb653dd1acc40b96c8f517c23b1bde7910a0d31"
+    },
+    {
+      "path": "zig/src/cluster/pull.zig",
+      "sha256": "a40fbc4c1737b18f78034983d5a398665ea752c1520639565c45be5bed2ed8ea"
+    },
+    {
+      "path": "zig/src/families/glm/forward.zig",
+      "sha256": "14a5dbca760428c297211e09cdca634aefa3ec5a6904715a211000d0cba156c9"
+    },
+    {
+      "path": "zig/src/families/nemotron/state.zig",
+      "sha256": "aeafbaeee2876a7f56bac850f01410f3f6a3f4e34f88a9ff5e6a40ec1cd6fd7b"
+    },
+    {
+      "path": "tools/dsv41-hip/link/llink_prompt8.py",
+      "sha256": "7af7068d7317c326770b8ff5d10c77b6026164a9e0037694d55a7d6938647671"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/ztrace.c",
+      "sha256": "5c14f92166141dfdb2fcbed9f9c8a543eec927e622aeb15355fd353d0ddd75b2"
+    },
+    {
+      "path": "zig/src/families/glm/slots.zig",
+      "sha256": "24bb6458b51ec4c100c30f53c82565036564cf901cb922a26e7c833bde189da6"
+    },
+    {
+      "path": "zig/tests/server/corpus_real.py",
+      "sha256": "174b95481d29d7741fac2047d26131a650476e0a05658ac4d8bc5328f46e5d93"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/bincmp.py",
+      "sha256": "2e15bffbee195fa9c80673aa8e55a0a484b9867c41998f1486656cfefa336a86"
+    },
+    {
+      "path": "zig/src/core/stagger.zig",
+      "sha256": "483903f36aae2cb628eabffdf99f2db1b2daaaea8a49f08e1713fe94c3bb3821"
+    },
+    {
+      "path": "zig/src/fabric/mcdma.zig",
+      "sha256": "003f45f80a0f328f2d7fb3d9eb397299934316c3b94bb6b0c134c7c9141613ad"
+    },
+    {
+      "path": "zig/src/server/clock.zig",
+      "sha256": "13b472f7c5c4ce573ef6542617d0e6f4feaa86ab6fe795ce25d5e3a0f5ea752c"
+    },
+    {
+      "path": "zig/src/server/status_routes.zig",
+      "sha256": "91887d934aa5ae57b43db0d0c7b5d6f9fa323a966792c85ce0d4ca9c2afc5415"
+    },
+    {
+      "path": "zig/src/families/glm/checks.zig",
+      "sha256": "331ffbe1eba067f0f1d7092b72c4db8edc0832862282e99f6961c7ebe4e4c2f2"
+    },
+    {
+      "path": "tools/dsv41-hip/prepare_inputs.sh",
+      "sha256": "fe4a763928f5cc1fcdae783b1795da26dc2c93b8f7b6b1b001a85d558c9fc7e7"
+    },
+    {
+      "path": "zig/src/metal/objc.zig",
+      "sha256": "6427c279ca93680151263e90a05b3abb1cb4825d8177146161b9c840aff701a7"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_cover.py",
+      "sha256": "5306c7570b675b2da83aefed211478341e096dc1de84daad36de57386b255230"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_attn.py",
+      "sha256": "ec9fcc63c3ddf7486280f06d288447e90b30e453c9bd16a29d513f3336b5b93d"
+    },
+    {
+      "path": "zig/src/server/pyrepr.zig",
+      "sha256": "dc5b2d5d1baafc1880b3173eaf4475dea2c5e04ef9bf82d276a0f797d7879e77"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/package_golden.sh",
+      "sha256": "d6fca928ffae7c9059be4400ab41d80e24ec486cb9f58893ac5e84534711a145"
+    },
+    {
+      "path": "zig/src/families/nemotron/cuda_lone.zig",
+      "sha256": "0dfa0bd049ec96216ac1d4143c5ac86d8f6b28cd274bbbf572c43975f018a269"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/hc/q34.sh",
+      "sha256": "b0535b21cad13abdcfc92b18dd330f05ec40e94098390d4b2d2d1206ddeb2b7c"
+    },
+    {
+      "path": "zig/src/cluster/membership_test.zig",
+      "sha256": "28db2dfd5cc75e104b80a942cf36e37aaf711d1cb5520e92be4a386d5adc95db"
+    },
+    {
+      "path": "zig/src/families/qwen3_5/weights.zig",
+      "sha256": "a4ab911ec3e68c3bc5f7a8e2e65f8597b872eb2d29f21ceba95160075ed64250"
+    },
+    {
+      "path": "tools/zig/prefill_kernels.py",
+      "sha256": "cc793048d92a60faf7ef61edc849c3ee626f61e5bad1e8ee4e224a73d9797610"
+    },
+    {
+      "path": "zig/src/families/glm/prompt.zig",
+      "sha256": "4263c9c7dac11bb0d1f7e937000df36368ef4e40aee763a273ed51c1c0f6c527"
+    },
+    {
+      "path": "zig/src/families/nemotron/cuda_costs.zig",
+      "sha256": "aba22cc18e8b64dc2283615f7e09c626382f209f4dc7b833cfda0f595fe655fb"
+    },
+    {
+      "path": "tools/zig/oracle_nemotron_chunked.py",
+      "sha256": "dd603598821366afdfe27d863b07d07e921b14fabc6a68101c843f54c04d661c"
+    },
+    {
+      "path": "zig/src/core/lane_host_cut_test.zig",
+      "sha256": "dc3cada24190049a634f9fc62b4bfc2a235dd94629ac474677edf7a42c178333"
+    },
+    {
+      "path": "zig/src/cluster/config.zig",
+      "sha256": "5a5c2d815d7abc36717b81727089f888817264ec020df07c1eb7b2d12dba7272"
+    },
+    {
+      "path": "zig/src/server/sse_keepalive_test.zig",
+      "sha256": "eb88381d49f6aa2c0cfeb091d5bab82c9cca1627dcece07c285ae79a59acf7ff"
+    },
+    {
+      "path": "zig/src/families/flashnext/gdn.zig",
+      "sha256": "9ba93790e547385449463ef610f7fa2c6d17cee08711800313ea1e5eea575069"
+    },
+    {
+      "path": "zig/src/families/flashnext/pack.zig",
+      "sha256": "fc45d4f0394157538ddc4c15129444bb7d4529ec5e5f1f0c5bc34b75466a8c91"
+    },
+    {
+      "path": "zig/src/cuda/launch.zig",
+      "sha256": "ded213fbe4fa7cdaca57bfede9340dd70f2aa820dc53cc2d0c8218254f1a0f6a"
+    },
+    {
+      "path": "zig/src/families/nemotron/gpu_round_api.zig",
+      "sha256": "d0ae4772b63737458e8a3827154414652121cbe5d4cc739b93a009c99ba63672"
+    },
+    {
+      "path": "tools/dsv41-hip/test_serve_hc_inline.sh",
+      "sha256": "068c898d508e21d218ee10a4de2e5a28a3bc4d0a5fc7410ac7ebc41e7ebe610d"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/mkexp2.py",
+      "sha256": "3634edbcad30b9f0a408f31c92b38e24d96a67f6b42f2c89983f814fb248bab5"
+    },
+    {
+      "path": "zig/src/fabric/fake.zig",
+      "sha256": "e2c9a7c4ebcb71af87f4bba043e587b474b93bdc6ab9d60fbe1f3896b4061842"
+    },
+    {
+      "path": "tools/dsv41-hip/struct/struct_serve.py",
+      "sha256": "3610d993aa533c47f92e09e87edeb3ea70723edf746197328027167e772d5511"
+    },
+    {
+      "path": "tools/bench_openai.py",
+      "sha256": "b643bec25b8e38f34308aa8713f54f84bfae7616fb2e10320566cbe9844300a5"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/mall.hip",
+      "sha256": "94a46e089dfae432275d552fa2d058fbb9148c9a86829a40f2d39f2f6af6814c"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/wmma_probe.hip",
+      "sha256": "a52ad0c74ecc6deb9d827f4391311c62dc63e4ebc3afaec31b4bce23ddef38ac"
+    },
+    {
+      "path": "zig/src/cuda/module.zig",
+      "sha256": "f69372707682089d7a236ded0a22f15b3ee15aa79b17cfadd488ccc85dad2585"
+    },
+    {
+      "path": "zig/src/core/lanes/gpu_full.zig",
+      "sha256": "1d78d225005e08c9def59174cbb493743fc2a165e6ee504c2b1b2d511d46ed8c"
+    },
+    {
+      "path": "tools/dsv41-hip/gates.py",
+      "sha256": "6ba6dfd5f47e2b6dc79f127ff4bacb53951658c51962bbd71329ea35e118b3c6"
+    },
+    {
+      "path": "tools/zig/lean_check.py",
+      "sha256": "e37e3b1dd5a6475387b5ddb4b90a899413a2261f6bc06a563893ee10694b22af"
+    },
+    {
+      "path": "zig/src/families/flashnext/dense.zig",
+      "sha256": "8f724c10b285ad04969e345c9cc7f2642abac95831056de409038c11aea9e672"
+    },
+    {
+      "path": "zig/src/families/nemotron/cuda_kernels.zig",
+      "sha256": "aa6d36ea913b008209c5eb47c7ec06a0f1f1f9b5b73b66d31586f693e7b14b74"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/main.cpp",
+      "sha256": "c1eb76678e1933b45d1c639179ba52158c14ccd7722aa1488ce484f1d332021c"
+    },
+    {
+      "path": "tools/zig/ab_nemotron.py",
+      "sha256": "9fc2bbdefcdbe15fc9341d69433e106a898d101d1e31f5103d74a99da76f4bcf"
+    },
+    {
+      "path": "tools/dsv41-hip/link/llink_tf.sh",
+      "sha256": "8e5e342758a0bb2844dae172ce4e71cde205af541d70b69dfbf43341e5726bb1"
+    },
+    {
+      "path": "zig/src/server/fields.zig",
+      "sha256": "1efad5b20afcbb03c1eab0af1dfb0a6b76f7df615badcec82558a11903e6cb3e"
+    },
+    {
+      "path": "zig/tests/kimi_k3/gpu.zig",
+      "sha256": "6e02e5df9ea718c702a24c91a862d183fbce9fcc58c9ed9796ee0c625e64a78a"
+    },
+    {
+      "path": "zig/src/core/lanes/grammar/machine.zig",
+      "sha256": "064cd2751944ab23a4136a65f9e083df040e5b288a075533413ff70084276735"
+    },
+    {
+      "path": "tools/zig/oracle_nemotron_rows.py",
+      "sha256": "ed176ae3cd9e17971dcfbf22803f90ea201a082044266ee081ea8346b33d30a4"
+    },
+    {
+      "path": "tools/zig/mlx_op_cases.py",
+      "sha256": "9e97990b6cca09ff342434ddad2b0b07023e466d15fc33b67728ce4437f2c091"
+    },
+    {
+      "path": "zig/tests/flashnext_reuse.zig",
+      "sha256": "6c50658be941d6df55c5c2bf2229f2eacdb4e8395c8e682003ce8b44c81ab81c"
+    },
+    {
+      "path": "zig/src/core/lanes/accept.zig",
+      "sha256": "004325e7ab03aedc750aae013de26760021cbad7af1b06a7386fb6e0fe8abb43"
+    },
+    {
+      "path": "zig/src/gpu/hip_facade.zig",
+      "sha256": "c47b7bf29b12cd5f80c9353adb72fb62e06ce6b98040de9a435b431ffa9d4615"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/zrec_check.py",
+      "sha256": "c5bb1c9b192188294ca1575c1e1d536322b9774aa6d22aaf26c362278aa859b1"
+    },
+    {
+      "path": "zig/src/families/dsv41/picture.zig",
+      "sha256": "4f93a638366831a80e672b73b028988180e78e8a6bb8873277e7a74875c339db"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/sclk_sample.py",
+      "sha256": "eef38785ff6449084ff54df0f064e3f2b5ff8678d36224ddcf8c56e575040109"
+    },
+    {
+      "path": "tools/dsv41-hip/deploy_rank0.sh",
+      "sha256": "a10980af6021e7979cf5cc3accbdc3da216176ec8c7eb7d65369524e1bc7a4fe"
+    },
+    {
+      "path": "tools/dsv41-hip/analyze_counters.py",
+      "sha256": "a1d608d1c95adc9abd086b807bbc7f1dd60ab4d1e09e77ff4e34aeee17ac664d"
+    },
+    {
+      "path": "tools/look/look_at_image.py",
+      "sha256": "fc4bf68a899e5f59c533d291a1bffbd3936672ad1014e0e6be0b9fc3fd353f3f"
+    },
+    {
+      "path": "zig/src/server/image_memo_test.zig",
+      "sha256": "7bf100b4457b87a67aba32fe7da6bd32b30f5eb9f376ed99ab187fc1435361d2"
+    },
+    {
+      "path": "zig/tests/lanes_units.zig",
+      "sha256": "2393d7707b8fd2dadc9b9094130e0927e9eb138a6bd89e4443326ba61b5b4036"
+    },
+    {
+      "path": "zig/src/core/template/methods.zig",
+      "sha256": "22b61cf5dc253840ce31fafa9b74c26d144f2be21245cdbabb4880f7b117124c"
+    },
+    {
+      "path": "zig/src/core/lanes/windows.zig",
+      "sha256": "6b5ab1c45db219b8d9510766e658871df70a42e31ce2660cc04aacd78328bafe"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_topk_perf.py",
+      "sha256": "4ac9cd82fdde1316ec417f6ef3b193b8336ccf7dafae7cc0447fae466b6c7844"
+    },
+    {
+      "path": "zig/src/families/kimi_k3/config.zig",
+      "sha256": "74c96e6d7ef5c2f2de7c86641626e2f644b5470ff6368cf1b8caf18f5414889c"
+    },
+    {
+      "path": "zig/src/cuda/nccl.zig",
+      "sha256": "cdf07bd4eb4d93b9f40518f583bdec847ca493151c725a9f52ba48d3d38a8228"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/mkconf.py",
+      "sha256": "bbcfb6cfbecf5a32855872d6ddb9ef818b9d02a5618c0a4b524b206d8302c96b"
+    },
+    {
+      "path": "zig/src/core/prompt_disk_format.zig",
+      "sha256": "0f7e3187683acc7ef10d4a3cbdafd760e64d0fba32dee3c03ac6759ec1eeba8a"
+    },
+    {
+      "path": "zig/src/core/template/unicode_data.zig",
+      "sha256": "9fb5fdf74c6237048d491d4e960c22b35f2210af37aa3b2e47bb850c2281580b"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/q23b.sh",
+      "sha256": "77650d194f316b72542bf69d083ce080651b93051512d5dd0db724681faa12c6"
+    },
+    {
+      "path": "zig/src/server/shared_messages_test.zig",
+      "sha256": "1f867f7053ddcc3a2bf10bc7f183eb4b5815676083aa97abc06a6c661b52fcd4"
+    },
+    {
+      "path": "zig/src/server/anthropic_translate.zig",
+      "sha256": "e2f7845d38e4c99feeed3600a38149dc986b68bc774d3cc2a1ffb71924c91886"
+    },
+    {
+      "path": "zig/kernels/cuda/torch_ops/argmax_order.h",
+      "sha256": "95348356c3d741c62d74d0ca7d310df27f16f8eb1aa7bc44d3ffdc0b3bab3c02"
+    },
+    {
+      "path": "zig/src/core/fence.zig",
+      "sha256": "c3c14eee4cc3476b0e9efd67501209d0727c7dbf70b4789af3f412eb5d9af9a5"
+    },
+    {
+      "path": "tools/zig/qwen35_fidelity.py",
+      "sha256": "d08a61d3e2fc2d15d74c19273f7d20ba575ce9a1a92fc3a0c13b97aaecc51016"
+    },
+    {
+      "path": "tools/dsv41-zig/kit/make_vision_sidecar.py",
+      "sha256": "18ad4517d9c3d056bc25302a1c20bdffa9de08d3df6b564f91cd1ab57592cdac"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/build.sh",
+      "sha256": "c51d7aecb8b79c3336c4de329387415c8df32b9895046861e824dc7ac921994c"
+    },
+    {
+      "path": "zig/src/cluster/status.zig",
+      "sha256": "55c26419215e23b3f1d34033e2eb62095597d92aa15d60d2cbcc1a1679684a7f"
+    },
+    {
+      "path": "zig/kernels/hip/dsv41/aux_hc.hip",
+      "sha256": "eaaff9db71b943fdc3e5712710b5fed7f7a6705b407c245d43b1e651d25e6db0"
+    },
+    {
+      "path": "zig/tests/fixture.zig",
+      "sha256": "3bbbfdf97b7c9507402522a1e8073a6a6af5ae1d9d84ed66d2624624d4a7c50e"
+    },
+    {
+      "path": "zig/src/families/glm/glm.zig",
+      "sha256": "d817ac23ca8703a70f6eeebb646566a58f797891d49ebae189a126aec23a6588"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/asm.sh",
+      "sha256": "daf7414021dd7fa996b6f1e63738a9c098e0671c1f62baa98192bbf34fd37632"
+    },
+    {
+      "path": "zig/src/families/dsv41/disk.zig",
+      "sha256": "c8340f46d4f6d43c5dff719c37f5f79381ceffa8eea33daad5584b9c24861531"
+    },
+    {
+      "path": "zig/tests/nemotron_fixtures.zig",
+      "sha256": "9dd2629eaeb6721d1e16f921846b76e3c69c2c9888f6e187375651bf7055ac2a"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/mallg.hip",
+      "sha256": "69a91436ca5ae29ff515eeb123de76ced8a224a3f316c9ad955bcdde5f34fabd"
+    },
+    {
+      "path": "zig/src/cuda/kernels.zig",
+      "sha256": "2c8d7d30576aa0829b09b2c36b596b255a43f6437c21e18ecde33144c56cc60f"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/qual_serve.sh",
+      "sha256": "a99bd9174dcc497ba2ead21cf595bafa35a62f860469c784c6be3ae4d5f13dc2"
+    },
+    {
+      "path": "zig/src/server/json.zig",
+      "sha256": "343d18cb52ac15c786754c402435609697b45b808d192c2e2c4ed1a49fffb0f8"
+    },
+    {
+      "path": "zig/src/families/nemotron/prefill.zig",
+      "sha256": "2983c7a9abca4071b006b107c612199f3683a32d81cb34a847a57e5a4279f306"
+    },
+    {
+      "path": "zig/src/families/nemotron/timing.zig",
+      "sha256": "3a3b53b1d19243d3d274ab718a74dd772fb2d92938a43350792c29651ca9dfcb"
+    },
+    {
+      "path": "zig/src/families/dsv41/comm.zig",
+      "sha256": "578784d60587dd0af87cc4f604e277496e044a0a69fa6263187b3b293a15b827"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/mkdev.py",
+      "sha256": "7cea451ba3040612b07b025e4f880f8b5b9c61407e4e9e41aa94525dce1c769a"
+    },
+    {
+      "path": "zig/src/core/segments.zig",
+      "sha256": "ce04a5a3e1d7a6735ab8af65bd230b27833c51915adea54d9bf9cf322398d8c7"
+    },
+    {
+      "path": "zig/src/core/moe_route.zig",
+      "sha256": "aa0c7c3a3977c00b58bb1bc38a0611bac03e4673411925a2e19c903187f89dee"
+    },
+    {
+      "path": "zig/src/core/template/tests.zig",
+      "sha256": "33153653756963395fcf2594c878cb7458ac3bc9a02a7c3c225d501f7ec2c3dc"
+    },
+    {
+      "path": "zig/src/families/nemotron/cuda_decode.zig",
+      "sha256": "69cd6f5e945abe6695f17adc9da8e9a90c04ee7bda30d9c5fda77c3427de93b7"
+    },
+    {
+      "path": "zig/tests/qwen35_check.zig",
+      "sha256": "43fe31df9218aeb5a698f43f97456ab61c49b0d88270ae355ce93cd30b2165ad"
+    },
+    {
+      "path": "zig/src/cuda/aot.zig",
+      "sha256": "4d6f41826a2296e3eab248392be4c3f15ca5844de5b7851ae9a7f7c0e23cddc1"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/hc/hc_session.py",
+      "sha256": "c0eb263973a91f982b848396bfe2ccf88bc7e4306fcd4759610919bbd95b42a8"
+    },
+    {
+      "path": "zig/src/families/dsv41/round.zig",
+      "sha256": "2790629bd927a1784194dba36c7b7a2dd11ff3f0e494a26c349ab5ccec8df45c"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_hipattn.py",
+      "sha256": "b381030542e4a96b2a4c6fbf367c24c47f6bb5ad0547d26be3feb9aa116b0b08"
+    },
+    {
+      "path": "tools/dsv41-hip/vision-reference/make_golden.sh",
+      "sha256": "7a5a5f8bccad6e8eb1b4b23c697ffc2f6411dd3356653b8e5e0e9dba89f3e513"
+    },
+    {
+      "path": "zig/tests/cuda/runtime_tests.zig",
+      "sha256": "b0f82911262766db12a800460a5ad708c0f08da79a87aec8330efcfbc424d8ca"
+    },
+    {
+      "path": "zig/tests/dsv41_hip/hsaco_xcheck.zig",
+      "sha256": "160d6bf3943516b8edfaee15666a5f9f08ec8c7ed23ca794bbf33b676d130d3e"
+    },
+    {
+      "path": "zig/src/cluster/cost.zig",
+      "sha256": "d22868ab5a9bc9d8309c92bd388ed030a998898947ac43aa2ef2c13cb034f775"
+    },
+    {
+      "path": "zig/src/cluster/probe.zig",
+      "sha256": "1327f7c26a3ea45b2d0875e6b80c0cc9429d1574f22d4077a437cfddd12c08d0"
+    },
+    {
+      "path": "zig/src/gpu/staging.zig",
+      "sha256": "3828a911d717d0ac497a63b791a3770365816621c9c960a981c869a3cfc2ce95"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_attn_ab.py",
+      "sha256": "f80a5a8dd3b59c33d487b386b99f82cad78555d70eed321c1f7cd9f017e41fe3"
+    },
+    {
+      "path": "zig/src/families/dsv41/rdma_core.zig",
+      "sha256": "c31e0ae35657a2b2d0bb0389a7f3a1278d4e4e12c0f0a3eca170688060f4221b"
+    },
+    {
+      "path": "zig/src/core/template/lexer.zig",
+      "sha256": "a7ffed9d8bead16a1d4ee485027a3036b7d7ebec0c78f69b848e19d80d23332e"
+    },
+    {
+      "path": "zig/src/server/responses_translate.zig",
+      "sha256": "412242ba5237d04429b7c37772e823811355b8739d536b7ad9c389d72f41876e"
+    },
+    {
+      "path": "zig/kernels/hip/dsv41/exl3_pf.hip",
+      "sha256": "1309366028442cc76ee6761c07fe7e2faf5f3557cea8be84b4e77a78e7d2a823"
+    },
+    {
+      "path": "zig/src/families/dsv41/pair_exit.zig",
+      "sha256": "9df1838ad8822c5f1854e31a06b114ed6e84a4ec2912586ad9f3aae285c4ca6a"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/served_faults.sh",
+      "sha256": "5be78a20f46cbe6db54c99f09f9f6e5ef3b1768a6c08a2236e53a6586975b28e"
+    },
+    {
+      "path": "tools/zig/check_prefill_layers.py",
+      "sha256": "5c71d4ddce9d47a796c9d4eb32b6cd40cf337323409e0163232ba1c31988c3e6"
+    },
+    {
+      "path": "zig/kernels/metal/nemotron/kernels.zig",
+      "sha256": "7707514bb13f5500e19e433c2277deaa1fc12dec06f1ac863ff9208268eb4936"
+    },
+    {
+      "path": "zig/src/fabric/verbs_link.zig",
+      "sha256": "e7fdfdb165c828e4ea9fb6da75fc1015688d939fec52ec9e540793f44b0a6fca"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_runs.py",
+      "sha256": "340157cc819d1760586691885ae3446c8450fae45342bed644ae2f455e992fbb"
+    },
+    {
+      "path": "zig/tests/lanes_replay.zig",
+      "sha256": "d14846dd4eb0beac6de128544244da2b7cbaef167849b44f9514e8db8efaa8be"
+    },
+    {
+      "path": "tools/dsv41-hip/link/llink_tfgrade.py",
+      "sha256": "c6a57fa27b32634de25b47d2203c84badbe4e7ff388ca70675e322165488ee8d"
+    },
+    {
+      "path": "zig/src/gpu/hip/context.zig",
+      "sha256": "203d0a98faa0fd24743dd53605544be721a0ecda973c633e313abc434c8441d0"
+    },
+    {
+      "path": "zig/src/families/glm/kernels.zig",
+      "sha256": "5f1eedf5f4db5ce520c5f4f0b0efc34a0a7b74e48f656559b264941780ab73cf"
+    },
+    {
+      "path": "zig/kernels/metal/glm/kernels.zig",
+      "sha256": "a1066a59df2616571007a842fe49c915dd2b0a78916472d30ba28bc943053f93"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/t_hc.py",
+      "sha256": "fac4de8bb8ce00ff5bb5820d272460e19188dc2fd40cf4eb59bc537d93039805"
+    },
+    {
+      "path": "zig/build/hip_dsv41.zig",
+      "sha256": "74354661ebdd2925a2b1a49a2c06ca401907b324a6fe8f797ee1d8e01d8b5f59"
+    },
+    {
+      "path": "tools/dsv41-hip/qualify.sh",
+      "sha256": "a0b85628599a9d43f9c5b5d1c7bba5485650e33f9d3cd9a3aab7c3bb5fccafd3"
+    },
+    {
+      "path": "zig/src/core/lanes/backend.zig",
+      "sha256": "64eb2178e4cef276a06175568ee3becb47c02112342f43a8d8aefd6a6a42810a"
+    },
+    {
+      "path": "zig/src/server/late_system_test.zig",
+      "sha256": "f01cf2e1e010e21b55545c2f750b00fd5aff3c1ff9a25d2b1f1a344253a7174d"
+    },
+    {
+      "path": "zig/tests/dsv41_hip/abi_test.zig",
+      "sha256": "064216cfdfc5e3441254c41e97dc0f976828eaafe5ebcd7f99b08141bb7b1816"
+    },
+    {
+      "path": "tools/zig/flashnext_fuse_xsum.py",
+      "sha256": "54e5797fc9de8d9b30b3cc4adf52b0c27b9cebcf561edc169d7906b4e3997621"
+    },
+    {
+      "path": "zig/tests/wide_heads.zig",
+      "sha256": "3283e48b449a4e06bde9afc6d1ff5b92d86bd1b317da4fe228f3791ecb4e1aa2"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/hc/recomp.py",
+      "sha256": "4e997a2013afbddfe4cac394057746a98dcdf795549a5e34e2226ea2fe74be20"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_hiprope_perf.py",
+      "sha256": "252a03debc00af2ebfb9fcb7fdeec1cf76fff1b67ff9de0e6b2659455bdb393f"
+    },
+    {
+      "path": "zig/kernels/metal/flashnext/sources_gen.zig",
+      "sha256": "eaa8be2380360b956477fced06879097d7224615ebc3de77e8cc6ba47db4e94e"
+    },
+    {
+      "path": "zig/src/fabric/layout.zig",
+      "sha256": "976a126bb1cb7884376feeab34d322d945aac048895c541f990ed6c5983ea66f"
+    },
+    {
+      "path": "zig/src/server/compact_mem.zig",
+      "sha256": "b789c27acce5545a89a5c79cfc70228b9c166f3365b818e9ec155606c8f7472f"
+    },
+    {
+      "path": "tools/dsv41-hip/prefill_bench.py",
+      "sha256": "9f055c4f942514531477b4d4e6b689ff21072c0ab8f385c249c0a7e97ab4dd70"
+    },
+    {
+      "path": "tools/zig/check_topk_ops.py",
+      "sha256": "64d4d1763c047b092e30b69b6c46a5ea5bf223bb19fde6617f2357587935a772"
+    },
+    {
+      "path": "zig/kernels/hip/dsv41/aux_index.hip",
+      "sha256": "192de1fe8e82f86ba17924e1a2aa2e5e0cbd91ea9810192bde4acb24d33194db"
+    },
+    {
+      "path": "zig/src/server/tool_parse_test.zig",
+      "sha256": "53e8a544a1604af7f01715148800af0cdcad09874c94f15123cd723fee0c0fa4"
+    },
+    {
+      "path": "tools/zig/check_torch_ops.py",
+      "sha256": "78ed1f8220598c43ac3fe269f27f5e9e56d040bd6d573c15b6effbc352cfaf2f"
+    },
+    {
+      "path": "zig/src/fabric/wire.zig",
+      "sha256": "82378dc8adab257dd5e1abd9e914eb19f7b770d15078b7bd49f43ee472a8e584"
+    },
+    {
+      "path": "zig/tests/cuda/oracle/oracle.py",
+      "sha256": "c4c743185629fc750cb9430dad2c569984bee8da85c77246f98313578471cf73"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_crossover.py",
+      "sha256": "cb3f55fe08d523b79f27a9089ad3ec09d56d81628469f5012152a6c4c230ef8f"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/qual_lib.sh",
+      "sha256": "a5dedac5b22ca023cf8f7ef240dc4b629bd28836e6f6c1643db221c96408ed11"
+    },
+    {
+      "path": "zig/src/families/nemotron/copy_lanes.zig",
+      "sha256": "1128c8ac0eb27cb900fc8b10f733ed503bcfe0f966f4c7c1a043dc5808d7fc6f"
+    },
+    {
+      "path": "tools/dsv41-hip/tri/x_wmma_rate.py",
+      "sha256": "32eeefcacee65e8e5519004f5680acb86e901cbb920528538649705ef8d971b9"
+    },
+    {
+      "path": "tools/dsv41-hip/qual/gpu_tests.sh",
+      "sha256": "cb04218e402030468f81c7d69a366046796d9cffb8ef6e88afb308a352591647"
+    },
+    {
+      "path": "tools/dsv41-hip/bench_stream.py",
+      "sha256": "983a205d719b5de278a42392e4465c00e4f81521599263f793d18f017d2af983"
+    },
+    {
+      "path": "zig/src/cuda/driver.zig",
+      "sha256": "1bfd07dc3d11d476eabb98777b81d11a86ce3b896643b605414050b79971f491"
+    },
+    {
+      "path": "tools/dsv41-zig/rec/launch_fixtures.py",
+      "sha256": "8aef06bb7a2d90a91cad0f7d17c73f866d57982eea5384eae6c9eb12986fb25d"
+    },
+    {
+      "path": "zig/src/core/hc.zig",
+      "sha256": "eed8756f2c1b57f481df1f0ff5570e506021a599ce8f56ec85667431f6a4a898"
+    },
+    {
+      "path": "zig/src/native/metal.zig",
+      "sha256": "0755d8c954fbc4971aaa98c62583a39087600b1165af08e89f46534bf5643b32"
+    },
+    {
+      "path": "zig/src/families/kimi_k3/kernels.zig",
+      "sha256": "cd55d0159e25c7eb1cb161d058e1a259644d7c8629e72133dc501377c55344af"
+    },
+    {
+      "path": "tools/zig/prefill_layers.py",
+      "sha256": "27437f50d39103c9e7e0f6925eca89367848565a0d8e46256d2d76a104be8b50"
+    },
+    {
+      "path": "zig/tests/nemotron_dense.zig",
+      "sha256": "448ad76bcc959aea6fa0ed7e7c4144c0b681c298c0c9fdc01b06cb6396cbf72e"
+    },
+    {
+      "path": "zig/src/families/flashnext/snapshot.zig",
+      "sha256": "6cec872729c1c3ea3bc53c18d41d6a1279ee54cb6a43c88d4a4850c4d4e1f099"
+    },
+    {
+      "path": "zig/src/core/prompt_imprint_test.zig",
+      "sha256": "490fbcdc3b905c1982e4dd8fbb521ef54484742443e6178b58ac16c397325350"
+    },
+    {
+      "path": "zig/src/server/leave.zig",
+      "sha256": "5e8b3378bcf5424ee54c3fae5deb497231115c1dcc0cc1ea13dccd5e27ccb44f"
+    },
+    {
+      "path": "tools/dsv41-hip/link/tcplat2.c",
+      "sha256": "6acc432fc4beb40ca4e75fb35e23f7f9f3fb8c84755ee366af3d66df5147ad35"
+    },
+    {
+      "path": "zig/src/core/lane_host_gate_test.zig",
+      "sha256": "e5d0db08ff5e6b39b6abd28bddd5e2fcd8f866d221d3c96abdccdeb8c326cfb4"
+    },
+    {
+      "path": "tools/dsv41-hip/exl3/kdec/build_harness.sh",
+      "sha256": "96f9fada390c71a31961db52e299c9f883dd100def61fc4c5aa49c41c9378ccb"
+    },
+    {
+      "path": "zig/tests/grid_sync_bench.zig",
+      "sha256": "f3c1083ae19c71db7270ae8198729d961ece0a159b1bd230036ef7a5c8a37254"
+    }
+  ],
+  "fixtures": {
+    "120000": "3fea4c2626d9341f34cd7d87e4af62c13883484b3ba96cf28b95c7e9ff2a57c5",
+    "250000": "cc866b379ddb7134d6a48af9977b32e365a1ba2556959c1cff1aa99a2cc9f2d9",
+    "500000": "5ef87e6f412403ea8dceb036d33619e999db977da0dfbed45f6b489d29188cb3",
+    "1000000": "db591979624042b70ff1041fe4c9a8df809bc81376db047bf68c359a204fe4ef"
+  },
+  "method": "Original source-code prefix plus distinct additional pinned Zig/HIP/C/C++/Python/shell files. No whole-prefix repetition. Exact-token slices retain the original128 ending IDs. This is an extension corpus, not identical corpus coverage to4K\u201365K."
+}
