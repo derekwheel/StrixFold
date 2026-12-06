@@ -1,8 +1,12 @@
-import datetime,json,tempfile,unittest
+import datetime,json,tempfile,unittest,subprocess,sys
 from pathlib import Path
 from research_window import Window,validate_extended_window
 
 class AuthorizationTests(unittest.TestCase):
+ def test_suite_default_only_prints_a_plan(self):
+  p=Path(__file__).with_name('long_production_suite.py')
+  r=subprocess.run([sys.executable,str(p),'--sizes','120000'],capture_output=True,text=True,check=True)
+  self.assertEqual(json.loads(r.stdout)['sizes'],[120000])
  def test_default_cap_needs_no_new_authorization(self):
   self.assertIsNone(validate_extended_window(None,20,None))
   with self.assertRaises(ValueError):Window('no-extension',minutes=40,watch=False)

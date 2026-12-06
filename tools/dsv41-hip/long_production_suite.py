@@ -52,7 +52,7 @@ def main():
                 if n==1000000:
                     if not a.approval:raise RuntimeError('One-million-token extension requires user-approved window record; smaller results preserved and service restored')
                     command+=['--minutes','40','--approval',str(a.approval)]
-                subprocess.run(command,cwd=ROOT.parents[1],check=True,timeout=2420 if n==1000000 else1220)
+                subprocess.run(command,cwd=ROOT.parents[1],check=True,timeout=2420 if n==1000000 else 1220)
                 rows=completed(n,block,a.seed);check(rows)
             print(json.dumps(dict(tokens=n,block=block,exact_ids_and_full_vocabulary=True,results={m:dict(tps=r['engine_prefill_tps'],ttft=r['ttft_seconds'],run=r['run'])for m,r in rows.items()})),flush=True)
     print('LONG PRODUCTION SUITE COMPLETE; captured service restored.',flush=True)
