@@ -25,11 +25,13 @@ work,5minutes recovery, independent watchdog, at least8GiB available memory,
 and at least62seconds healthy production between windows. Existing active6f
 configuration is captured/restored each time; no candidate is promoted.
 
-The1M exception is pending explicit user approval. The default20minute cap
-remains. Up to40minutes (35work+5recovery) is accepted only with a recorded,
+The user approved the1M exception at2026-12-06 20:06UTC. The default20minute cap
+remains for other workloads. Up to40minutes (35work+5recovery) is accepted only with a recorded,
 unexpired user authorization scoped to exactly1000000tokens. The independent
-resource samplers cover the full authorized duration. No extended run starts
-just because time elapsed or because the approval file is absent.
+resource samplers cover the full authorized duration. The scoped approval is recorded in `receipts/user-approved-million-windows-20261206.json`
+and expires after24hours. No extended run starts without that authorization.
+`queue_long_million.py` waits for successful completion/recovery of the smaller
+suite, then starts the two million-token ABC/CBA blocks serially.
 
 Code: `long_production_suite.py` prints a plan by default; explicit `--run`
 starts the approved experiment. `long_production_results.py` reports completed

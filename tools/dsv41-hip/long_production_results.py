@@ -58,6 +58,11 @@ def freeze(out):
         summary=json.loads((W/'results'/(run+'-summary.json')).read_text())
         for name in(run+'-summary.json',summary['request_file']):copy(W/'results'/name,Path('results')/name)
         copy(W/'receipts'/(run+'-window.json'),Path('receipts')/(run+'-window.json'))
+        receipt=json.loads((W/'receipts'/(run+'-window.json')).read_text())
+        if receipt.get('extended_authorization'):
+            auth=receipt['extended_authorization'];p=Path(auth['path'])
+            assert hashlib.sha256(p.read_bytes()).hexdigest()==auth['sha256']
+            if not(out/'authorizations'/p.name).exists():copy(p,Path('authorizations')/p.name)
         row=json.loads((W/'results'/summary['request_file']).read_text());fixtures[row['fixture_relative']]=row['fixture_sha256']
         resources=analyze(run);(out/'results'/(run+'-resources.json')).write_text(json.dumps(resources,indent=2)+'\n')
         for host in('andromeda','vivian'):
