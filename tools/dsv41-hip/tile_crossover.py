@@ -23,7 +23,7 @@ def main():
  p.add_argument('--bundle',default='dma-producer-tiles-v2')
  p.add_argument('--tiles',type=int,choices=(2,4),default=2)
  p.add_argument('--sizes',default='4096,8192,16384,32768')
- p.add_argument('--pairs',type=int,choices=(2,4,6,12),default=6)
+ p.add_argument('--pairs',type=int,choices=(1,2,4,6,12),default=6)
  p.add_argument('--reverse',action='store_true')
  p.add_argument('--api',action='store_true')
  a=p.parse_args()
