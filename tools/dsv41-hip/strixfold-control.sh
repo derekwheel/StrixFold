@@ -116,7 +116,7 @@ prepare_configs() {
   check_builds || return
   python3 - "$PRODUCTION_CONF" "$WORKSPACE/config" <<'PY' || return
 from pathlib import Path
-import hashlib, sys
+import hashlib, os, sys
 base, directory = map(Path, sys.argv[1:])
 source = base.read_bytes()
 directory.mkdir(parents=True, exist_ok=True)
@@ -154,9 +154,9 @@ for mode in ("off", "on"):
         if target.read_bytes() != content:
             raise SystemExit(f"Config differs; review rather than overwrite: {target}")
     else:
-        with target.open("xb") as f:
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
             f.write(content)
-        target.chmod(0o600)
     print(f"Prepared {target} SHA256={hashlib.sha256(content).hexdigest()}")
 PY
   bash -n "$WORKSPACE/config/strixfold-dma-off-7c845b73210d.conf" || return
