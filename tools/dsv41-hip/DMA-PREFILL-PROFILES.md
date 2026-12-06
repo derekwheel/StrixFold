@@ -66,3 +66,11 @@ benchmark control-file variables.
 
 See [implementation, validation and limits](DMA-GAIN-IMPLEMENTATION.md). Neither
 profile reaches 2000 uncached t/s in the completed measurements.
+
+For the CPU profile, a short request can leave the shutdown statistic
+`pause_us=0`: it reports the current adaptive pause after the last chunk. The
+configured policy is still `TF_COLL_BULK_PRODUCER_POLL_US=25` with
+`TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS=2048`. Verify the effective environment on
+both ranks and the accumulated pause count. For the speed profile, a sufficiently
+large supported prompt should report nonzero `bulk_rdma_tiles prepared_gathers`
+and two published regions per prepared gather.

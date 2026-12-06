@@ -63,7 +63,7 @@ Vivian was not rebuilt. Original checkouts and their local changes are preserved
 ## Evidence and limits
 
 The two-region crossover improves uncached engine throughput about 0.8–1.1% at
-4K–65K, with exact generated-token and full FP32 vocabulary hashes. An independent
+4K–65K, with exact generated-token hashes and full FP32 vocabulary hashes at prompt completion. An independent
 reverse window reproduces a positive effect at every tested size. The fixed
 public-configuration6f-versus-new-build comparison uses independent ABBA restarts;
 its final run-cluster confidence expansion is recorded separately. Do not use
