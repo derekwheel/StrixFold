@@ -1,5 +1,11 @@
 # DMA-BUF prefill results — 2026-12-06
 
+This document measures the **increment from previous DMA-on 6f to 7c**.
+The fixed original-production reference is 19e0e7d. See
+[original-production regression tracking](PERFORMANCE-REGRESSIONS.md) for the
+separate three-way cumulative comparison; these incremental percentages are
+not the complete original-to-current gain.
+
 Direct DMA-BUF was already enabled in the captured production baseline 6f2c542. The new tested native build is 7c845b7; later commits contain tools, documentation and evidence. Original source trees, model files, Engram tables and cache roots are preserved. No candidate was permanently promoted.
 
 ## Fixed public profiles versus captured production

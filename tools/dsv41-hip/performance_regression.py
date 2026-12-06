@@ -75,11 +75,12 @@ def verify_ledger():
     return dict(original_reference=ORIGINAL,validated_native=CANDIDATE,improvements=len(rows),all_changes_on_branch=True,native_source_matches_tested_artifact=True)
 
 
-def cumulative(runs):
+def cumulative(runs,workspace=W):
+    workspace=Path(workspace)
     windows={};all_rows=[];claims={};identities={}
     for run in runs:
-        summary=json.loads((W/'results'/(run+'-summary.json')).read_text())
-        receipt=json.loads((W/'receipts'/(run+'-window.json')).read_text())
+        summary=json.loads((workspace/'results'/(run+'-summary.json')).read_text())
+        receipt=json.loads((workspace/'receipts'/(run+'-window.json')).read_text())
         assert receipt.get('finished')and receipt.get('restored')and not receipt.get('work_error')and not receipt.get('recovery_errors')
         assert summary['original_reference']==ORIGINAL and summary['latest_native']==CANDIDATE
         assert summary['exact_generated_ids']and summary['full_final_vocabulary_equal']
@@ -88,7 +89,7 @@ def cumulative(runs):
         rows=[]
         for mode in PROFILES:
             for n in summary['sizes']:
-                paths=sorted((W/'results').glob(f'{run}-{mode}-{n}-[0-9].json'))
+                paths=sorted((workspace/'results').glob(f'{run}-{mode}-{n}-[0-9].json'))
                 assert len(paths)==summary['reps']+1
                 for path in paths:
                     r=json.loads(path.read_text());assert r['mode']==mode
@@ -153,13 +154,14 @@ def compare_snapshots(previous,current):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=('verify','report','compare'));p.add_argument('--runs',nargs='+');p.add_argument('--output',type=Path)
     p.add_argument('--previous',type=Path);p.add_argument('--current',type=Path)
+    p.add_argument('--evidence-root',type=Path,default=W,help='Workspace or committed snapshot containing results/ and receipts/')
     a=p.parse_args()
     if a.command=='verify':print(json.dumps(verify_ledger()));return
     if a.command=='compare':
         if not a.previous or not a.current:p.error('compare requires --previous and --current')
         print(json.dumps(compare_snapshots(json.loads(a.previous.read_text()),json.loads(a.current.read_text())),indent=2));return
     if not a.runs or not a.output:p.error('report requires --runs and --output')
-    result=cumulative(a.runs)
+    result=cumulative(a.runs,a.evidence_root)
     with a.output.open('x')as f:json.dump(result,f,indent=2);f.write('\n')
     print(json.dumps(result))
 

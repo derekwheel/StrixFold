@@ -88,6 +88,47 @@ The directly measured result snapshots belong in `performance/snapshots/`, with
 a new filename for each candidate/benchmark version. The original identity file
 and older snapshots remain intact for later regression checks.
 
+Freeze completed windows into a new directory, including retained warmups,
+exact input arrays, vocabulary records, resource samples and an integrity manifest:
+
+```bash
+python3 tools/dsv41-hip/freeze_production_comparison.py \
+  --runs RUN_A RUN_B \
+  --output tools/dsv41-hip/performance/snapshots/NEW_VERSION
+```
+
+The exporter refuses an existing destination and verifies that the copied
+evidence reproduces the result. Configuration contents and environment dumps
+are excluded. To recompute without the machine's investigation directory:
+
+```bash
+python3 tools/dsv41-hip/performance_regression.py report \
+  --evidence-root tools/dsv41-hip/performance/snapshots/NEW_VERSION \
+  --runs RUN_A RUN_B --output /tmp/new-comparison.json
+```
+
+Compare a subsequent snapshot with the previous branch result:
+
+```bash
+python3 tools/dsv41-hip/performance_regression.py compare \
+  --previous tools/dsv41-hip/performance/snapshots/OLD_VERSION/comparison.json \
+  --current tools/dsv41-hip/performance/snapshots/NEW_VERSION/comparison.json
+```
+
+This refuses a changed original reference, context grid or frozen input set.
+It flags lower throughput, higher TTFT and loss of the original-normalized gain
+for each branch mode. A flag is a potential regression: separate sessions can
+have different filesystem and system state. Confirm it with paired previous
+and new artifacts using the same inputs and settings before attributing it to
+the source change. Keep both snapshots and the confirmation result in Git.
+
+`production_suite.py` prints the bounded measurement plan by default. Explicit
+`--run --benchmark-source CLEAN_CHECKOUT` uses the already approved windows.
+Each context group has predeclared 2/4/8 independent-window checkpoints,
+three repeats per process, and stage-adjusted intervals controlling those
+three checks per comparison. Stop on a confirmed regression; otherwise retain
+uncertainty if the 24-pair limit does not establish a positive interval.
+
 The branch selector also refuses a stale binary when `zig` differs from the
 validated native commit or has uncommitted native changes. It reports this before
 any stop/restart, preserving the source changes. This prevents a later source
