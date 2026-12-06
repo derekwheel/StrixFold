@@ -60,3 +60,57 @@ remaining exposed wait. Selective signaling4/8 and constant-flight geometry
 changes already failed to improve their measured controls; do not repeat them
 without a new bottleneck hypothesis. Larger end-to-end gains will also require
 expert/dense/index GPU work and workload-dependent original-table I/O research.
+
+## Replicated index-query rows: a higher-value long-context candidate
+
+Source evidence is more specific than a generic request for greater GPU
+utilization. `weights.zig:525–537` loads index-query and index-head-weight matrices
+without tensor sharding. `prompt.zig:1065–1138`, `indexer`, computes the complete
+query rows, scores and top-k output on both ranks. `tri_index.zig:68–79` dispatches
+the same32-head/128-dimension FP4-key score operation. Normal attention heads and
+MoE intermediate dimensions are already tensor-sharded; this index-query work
+has a separate replication opportunity.
+
+A candidate would partition complete query rows between the two GPUs, retain each
+row's original head/dimension arithmetic and integer tie ordering, then all-gather
+its final int64 selected indices before attention. The current model's top-k is
+**512**, not2048 (`config.zig:266`). At that width, half the rows sent by each rank
+cost2048 bytes per input query per indexed layer, before protocol overhead. For
+L fully processed indexed layers at2000tokens/s, the incremental ideal payload
+is0.032768×L Gb/s per direction. Actual replay and indexed-layer counts must come
+from the workload; multiplying every layer by the whole prompt is incorrect.
+This is a communication-volume calculation, not a demonstrated throughput gain.
+
+The existing older near-limit trace attributed205.726s of798.326s to index and
+selection. Halving *all* of that category with every other duration unchanged
+would conditionally save102.863s before new communication/synchronization costs;
+it still would not reach2000tokens/s. The latest7c build has no new near-limit
+trace, and a first implementation would cover only eligible rows/layers. Do not
+apply that older bound as an actual speed forecast.
+
+Required engineering work includes:
+
+- Correct views of query latents, hidden inputs, global positions, visibility,
+  compact top-k output strides and shared scratch; preserve causal/padded rows.
+- Candidate-pool and replay-cut ownership. A bounded first experiment could cover
+  indexed layers before the candidate source and retain the existing path for
+  short/replay-tail rows; later pool masks must remain complete where required.
+- Ticket capacity. `prompt_tiles.attention` currently prepares an attention ticket
+  **before** `attentionPrepare` invokes the indexer. A preceding ZIP gather can
+  already own the other ticket. Adding a blocking index all-gather at that point
+  can require a third ticket or deadlock. Refactor preparation or drain a proven
+  dependency while measuring the overlap cost; do not silently enlarge the queue.
+- A distinct checked collective site, matching peer configuration, full sequence/
+  epoch validation, registered cidx-buffer lifetime and whole-gather consumer wait.
+  The collective API already supports int64 raw-byte all-gather (`coll.zig:22–42`).
+- Direct-path selection: a half2048-row query block's512 indices is4MiB, within
+  the existing4.25MiB legacy slot. Merely adding an all-gather does not prove it
+  uses the DMA-BUF bulk path; verify the actual route and copy counts.
+
+Before any speed claim, compare every intermediate selected int64 index against
+the original full-row path using known/random/tied/causal/boundary inputs, then
+full final-position logits/generated IDs and mixed/cache/vision behavior. Measure
+where saved scoring exceeds the additional gather and changed ZIP dependencies.
+This candidate is **not implemented, built, benchmarked or enabled** in the
+current delivery; it requires a separate incremental native experiment. It does
+not require changing model precision or inventing the missing split-K oracle.
