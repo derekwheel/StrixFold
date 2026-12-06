@@ -4,6 +4,9 @@
 
 The [original-to-current performance report](ORIGINAL-TO-CURRENT.md) compares
 fixed original production with branch DMA-off and DMA-on, including TTFT.
+The separate [120K, 250K, 500K and one-million-token comparison](LONG-CONTEXT-COMPARISON.md)
+uses first-after-start requests, with no full-size warmup; keep its results
+separate from the earlier 4K–65K warmup-based protocol.
 
 Start with [BUILD_AND_RUN.md](BUILD_AND_RUN.md): it is the one guide to building, deploying, serving and measuring.
 

@@ -1,132 +1,138 @@
-# Exact long-context original-production comparison
+# Exact 120K–1M original-production comparison
 
-Requested prompt sizes are exactly120000,250000,500000 and1000000tokens, plus
-64output positions. The original reference remains19e0e7d; branch DMA-off/on
-both use validated7c845b7 with the same settings as the earlier comparison.
-Original production binaries/configuration and all previous snapshots stay intact.
+All **24 requests** completed: exactly **120000, 250000, 500000 and 1000000
+uncached prompt tokens**, two first-after-start observations per mode/context,
+64 output-token reservation. The original reference is **19e0e7d**; both branch
+modes use **7c845b7**. Later `jmejiaperez` commits contain tools, documentation and
+evidence; the tested native source has not changed. Original deployment files
+and configuration remain unchanged. The captured **6f DMA-on** service was
+restored after every window; it is the recovery identity, not the measurement base.
 
-Two logical blocks use ABC then CBA order, with the same frozen input IDs.
-Each mode runs one full uncached first-after-start prompt in its own process
-and recovered window. The42token readiness probe is excluded. There is no
-full-size warmup; both primary observations are retained, not discarded as
-warmups. Prompt-cache tiers are0 and filesystem pages remain unpurged.
-This protocol is separate from the4K–65K declared-warmup experiment. Two process
-samples provide a screen and observed range, not a precise small-gain claim.
+## Uncached prefill throughput
 
-`prepare_long_realtext.py` extends the pinned092453d code corpus with additional
-distinct source files. It verifies the original first262016token IDs and retains
-its original128ending IDs when slicing. No entire-prefix repetition is used to
-fill500K/1M. New corpus files/manifests live under `benchmarks/realtext-long-v1/`;
-old `realtext-v1` files remain unchanged. Each mode receives identical arrays.
-Every generated token and full final-position FP32 vocabulary hash must match.
+Medians in tokens/s, from the engine's prefill timer:
 
-The120K/250K/500K suite runs in the existing20minute windows, with15minutes
-work,5minutes recovery, independent watchdog, at least8GiB available memory,
-and at least62seconds healthy production between windows. Existing active6f
-configuration is captured/restored each time; no candidate is promoted.
+| Prompt tokens | Original production | Branch DMA-off | Branch DMA-on |
+|---:|---:|---:|---:|
+|120,000|1,117.56|1,650.95|1,643.49|
+|250,000|1,113.86|1,591.37|1,511.37|
+|500,000|970.91|1,419.71|1,459.51|
+|1,000,000|995.42|1,261.88|1,293.86|
 
-The user approved the1M exception at2026-12-06 20:06UTC. The default20minute cap
-remains for other workloads. Up to40minutes (35work+5recovery) is accepted only with a recorded,
-unexpired user authorization scoped to exactly1000000tokens. The independent
-resource samplers cover the full authorized duration. The scoped approval is recorded in `receipts/user-approved-million-windows-20261206.json`
-and expires after24hours. No extended run starts without that authorization.
-`queue_long_million.py` waits for successful completion/recovery of the smaller
-suite, then starts the two million-token ABC/CBA blocks serially.
+## Time to first token
 
-Code: `long_production_suite.py` prints a plan by default; explicit `--run`
-starts the approved experiment. `long_production_results.py` reports completed
-logical blocks and retains pending blocks. `--freeze NEW_DIRECTORY` copies
-raw results, exact inputs, logs' hashes, vocabulary records, resource samples,
-receipts and plans; copied evidence must reproduce the analysis. Snapshot
-comparison rejects a changed measurement protocol as well as a moving original
-reference or unmatched inputs. All controls and evidence remain onjmejiaperez.
+Medians in seconds, from client request start to first nonempty streamed text:
 
-The active benchmark checkout is the pinned
-`~/tfp/prefill-optimization/worktrees/original-long-regression` atb17ba63.
-Its native source is unchanged from7c. The main development branch may receive
-documentation/evidence changes while that controller remains fixed.
-Progress: `~/tfp/prefill-optimization/reports/long-original-suite.log`.
+| Prompt tokens | Original production | Branch DMA-off | Branch DMA-on |
+|---:|---:|---:|---:|
+|120,000|110.307|72.706|73.226|
+|250,000|226.289|157.124|166.680|
+|500,000|524.475|352.546|343.133|
+|1,000,000|1,004.750|792.586|773.565|
 
-## Completed120K checkpoint
+The branch is faster than original production in these observations. **DMA-on
+is not consistently faster than DMA-off**: its median is slightly lower at
+120K, lower at 250K, and higher at 500K/1M. It won both 500K and both 1M
+passes. Two observations with variable I/O/system state do not establish a
+precise small gain or regression, or isolate transport from the other changes.
+No sample reached **2000 uncached tokens/s**; dual DGX Spark parity is not proven.
 
-[Committed raw observations](performance/snapshots/original19e-to7c-long-20261206-120k/comparison.json)
-include both ABC/CBA blocks and full resource traces. These are two first-after-start
-samples per mode; no confidence-qualified percentage or independent DMA gain is claimed.
+## Observed ranges
 
-|Mode|Median uncached t/s|Observed t/s range|Median TTFTs|Observed TTFTs range|
-|---|---:|---:|---:|---:|
-|original|1117.56|935.81–1299.31|110.3074|92.3700–128.2448|
-|dma_off|1650.95|1634.06–1667.84|72.7060|71.9622–73.4497|
-|dma_on|1643.49|1558.17–1728.82|73.2258|69.4247–77.0268|
+All primary observations are retained. Two-value medians are averages; throughput
+and TTFT medians are calculated separately. They need not be exact reciprocals.
 
-All generated IDs and full final FP32 vocabulary hashes match. DMA-on won one
-pass and lost one versus DMA-off. First original GPU activity was about58% and
-physical reads4.69GiB/5.07GiB on Andromeda/Vivian; first DMA-off was about92%
-with4.11GiB/1.30GiB. I/O and filesystem state are material; the large initial
-original-to-branch difference is not an isolated compute/transport speedup.
-The250K/500K suite continues, followed by the approved1M queue.
+| Tokens | Mode | Min–max tokens/s | Min–max TTFT s |
+|---:|---|---:|---:|
+|120,000|original|935.81–1,299.31|92.370–128.245|
+|120,000|dma_off|1,634.06–1,667.84|71.962–73.450|
+|120,000|dma_on|1,558.17–1,728.82|69.425–77.027|
+|250,000|original|1,013.93–1,213.80|205.992–246.585|
+|250,000|dma_off|1,588.63–1,594.10|156.853–157.395|
+|250,000|dma_on|1,381.03–1,641.71|152.307–181.053|
+|500,000|original|840.60–1,101.22|454.087–594.862|
+|500,000|dma_off|1,377.50–1,461.93|342.063–363.029|
+|500,000|dma_on|1,403.79–1,515.22|330.033–356.232|
+|1,000,000|original|988.40–1,002.45|997.661–1,011.838|
+|1,000,000|dma_off|1,255.65–1,268.10|788.669–796.502|
+|1,000,000|dma_on|1,258.61–1,329.10|752.489–794.642|
 
-## Completed250K checkpoint
+## Method and limits
 
-[Both completed blocks and raw evidence](performance/snapshots/original19e-to7c-long-20261206-250k/comparison.json)
-retain all samples from120K/250K. Only two first-after-start observations per
-mode/context; intervals are exploratory and too wide for a small-gain claim.
+Two logical blocks use ABC then CBA order: A=original, B=DMA-off, C=DMA-on.
+Each mode has its own restarted process and recovered window, with one full
+request. There is **no full-size warmup**; a 42-token readiness probe is excluded.
+Both prompt-cache tiers are disabled and every timed token is uncached.
+Filesystem pages remain **unpurged**, so these are cold-process/prompt-cache
+measurements, not proof of cold SSD-page behavior. Do not pool them with the
+[earlier 4K–65K warmup-based comparison](ORIGINAL-TO-CURRENT.md).
 
-|Mode|Median uncached t/s|Observed t/s range|Median TTFTs|Observed TTFTs range|
-|---|---:|---:|---:|---:|
-|original|1113.86|1013.93–1213.80|226.2886|205.9924–246.5848|
-|dma_off|1591.37|1588.63–1594.10|157.1243|156.8534–157.3953|
-|dma_on|1511.37|1381.03–1641.71|166.6799|152.3070–181.0527|
+The frozen `realtext-long-v1` seed 20261205 code corpus extends the pinned
+092453d source with distinct additional files. It preserves the original first
+262016 IDs and 128 ending IDs; no entire-prefix repetition fills 500K/1M.
+Each mode receives identical pretokenized arrays at the completions endpoint,
+not chat text requiring tokenization. Temperature=0, thinking=false, DSpark=true,
+one active request. Configured context=1046510 and stream capacity=8; this is
+not an eight-request concurrency or multimodal performance qualification.
 
-Exact generated IDs and full final FP32 vocabulary hashes match. DMA-on's
-pooled median is lower than DMA-off's; do not report an independent DMA gain
-at250K. First-pass GPU activity was about79%original,95%off,79%on.
-Andromeda physically read9.75/9.74/9.60GiB and Vivian5.10/5.22/4.37GiB
-respectively. Similar byte totals do not establish similar exposed I/O latency.
+DMA-off contains the common batching/Engram/memory improvements but selects
+legacy bulk transport and one producer region. DMA-on selects direct DMA-BUF,
+a worker, two tickets, oldest-first progress and two producer regions. Both use
+4 MiB chunks/window4/signal1/CPU7, event fences and busy producer polling. Native
+arithmetic, precision, original Engram tables and feature settings are preserved.
+The optional adaptive lower-CPU profile is not used in these throughput tables.
 
-Both250K DMA-on logs report220618684928payload bytes/rank,0bulk staging-copy
-bytes and8registrations. They report603961319 versus419916023producer-event
-queries. Producer waits and finish/background-worker times overlap, include
-GPU/dependency waits, and must not be added or treated as network-only time.
-These counters motivate follow-up profiling; no causal explanation is established
-from two observations. The500K and approved1M trials retain the same native
-build and profile settings for this comparison.
+Large filesystem/I/O effects remain visible. For example, first 120K original
+GPU activity was about 58%, versus 92% for DMA-off; physical reads differed
+between ranks. At 250K similar byte totals did not imply equal exposed I/O
+latency. The 250K DMA-on logs show 220618684928 payload bytes/rank, zero bulk staging-copy
+bytes and 8 registrations, with 604M versus 420M producer-event queries. These
+wait/finish counters overlap GPU dependencies and are not additive network-only
+timings. This experiment does not provide an exclusive kernel/communication/
+storage critical-path decomposition or establish the cause of each difference.
 
-## Completed500K checkpoint
+## Correctness, safety and reproducibility
 
-[Complete120K/250K/500K observations and raw evidence](performance/snapshots/original19e-to7c-long-20261206-500k/comparison.json)
-retain both orders and all18recovered trial windows. No warmups are discarded.
+Every generated token ID and the **full final-position FP32 vocabulary hash**
+match across all six processes at each context. Cache counts, input hashes,
+source/artifact/configuration identities and each recovery are verified. Native
+7c retains its previous 147-step/810-test qualification; no native rebuild was
+required. The long-context controls pass 56 unit tests, four standalone Engram
+utility tests, mocked lifecycle checks, shell syntax and source-ledger verification.
 
-|Mode|Median uncached t/s|Observed t/s range|Median TTFTs|Observed TTFTs range|
-|---|---:|---:|---:|---:|
-|original|970.91|840.60–1101.22|524.4746|454.0868–594.8624|
-|dma_off|1419.71|1377.50–1461.93|352.5462|342.0629–363.0295|
-|dma_on|1459.51|1403.79–1515.22|343.1328|330.0333–356.2324|
+120K/250K/500K used 20-minute windows (15 work + 5 recovery). The user explicitly
+approved up to 40 minutes for each exact one-million-token trial (35 work +
+5 recovery). The recorded approval expires after 24 hours; the default cap stays
+20 minutes. Independent watchdogs, full-duration resource sampling, an 8 GiB
+MemAvailable floor on both hosts and at least 62 seconds healthy production
+between windows remained active. No candidate was permanently activated, and
+no model/table/cache, kernel/network/firmware/package or clock setting changed.
 
-All generated IDs and full final FP32 vocabulary hashes match original production.
-DMA-on was faster than DMA-off in each500K pass. Two observations and variable
-I/O/system state do not qualify a precise small improvement. The original's
-large range remains visible. The approved1M trials now follow with40minute
-windows (35work+5recovery); actual duration/authorization are in their receipts.
-The plan's normal15/5budget field describes smaller cases; the million exception
-is separate. No1M result is inferred from the smaller contexts.
+Minimum full-window sampled MemAvailable: **12.120 GiB**. Timed-prefill
+resource summaries with RDMA error deltas: **0 of 48**. Full-window CQ/flush
+increments and OS-global swap (11346 pages in, 25297 out) are retained
+in the validation evidence; do not call all lifecycle counters zero or attribute
+all swap to inference. Samples are one second apart and cross-host timing is
+approximate.
 
-## One-million-token first pass
+[Final raw snapshot](performance/snapshots/original19e-to7c-long-20261206-final/comparison.json) contains all 24 requests, exact inputs,
+full resource samples, vocabulary records, restart receipts, actual extended-window
+authorization, plans and log digests, with a SHA256 manifest. Its copied files
+reproduce the comparison without live requests. Earlier 120K/250K/500K and first
+million-token snapshots remain unchanged.
 
-[First complete million-token block](performance/snapshots/original19e-to7c-long-20261206-million-firstpass/comparison.json)
-is a single first-after-start observation per mode. The reverse block is still
-running; this is not the final two-sample result or a small-gain qualification.
-All tokens are uncached, output reserve64, configured context1046510/streams8.
+[Validation](performance/validation/long-comparison-20261206/README.md) records
+cross-process equality, resource/counter observations, visible kernel review,
+control checks and offline snapshot replay. `long_production_suite.py` prints a
+plan by default; `--run` starts work under its authorization/window checks.
+The immutable benchmark controller used b17ba63. `long_production_results.py
+--freeze NEW_DIRECTORY` archives completed evidence; protocol comparison rejects
+mixing these first-after-start observations with warmup-based measurements.
 
-|Mode|Uncached t/s|TTFTs|
-|---|---:|---:|
-|original|1002.45|997.6611|
-|dma_off|1255.65|796.5023|
-|dma_on|1258.61|794.6415|
-
-All IDs and full final-position FP32 vocabulary hashes match original production.
-DMA-on and DMA-off are nearly tied in this block; do not claim a large independent
-DMA gain. No sample reaches2000t/s. The snapshot includes the actual user approval
-record and40minute receipts (35work+5recovery), with both original and branch
-native identities and verified recovery. Each mode completed before its deadline.
-The reverse CBA block remains necessary to record variability before final reporting.
+After final commit and SCP source synchronization, the read-only delivery audit
+verifies matching clean `jmejiaperez` trees, 178 candidate native files, the source
+archive, both mode configurations, all 225 original native files/configuration,
+and the actual recovered service. Its delivered-HEAD receipt stays outside Git:
+`~/tfp/prefill-optimization/results/long-production-final-audit-20261206.json`.
+Use the [repository controller](PERFORMANCE-REGRESSIONS.md) for explicit mode
+selection; copying source and preparing configs do not activate a candidate.

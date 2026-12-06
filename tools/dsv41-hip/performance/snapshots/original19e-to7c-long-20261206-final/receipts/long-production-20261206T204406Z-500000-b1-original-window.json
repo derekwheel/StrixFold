@@ -1,0 +1,38 @@
+{
+  "controller_pid": 1836574,
+  "controller_start": "41109718",
+  "started": 411098.227826,
+  "work_deadline": 411998.227826,
+  "overall_deadline": 412298.227826,
+  "shutdown_attempted": true,
+  "private_runs": [],
+  "restored": true,
+  "recovering": true,
+  "extended_authorization": null,
+  "workload_tokens": null,
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/long-production-20261206T204406Z-500000-b1-original-window.baseline.conf",
+  "baseline_snapshot": "/home/andromeda/tfp/prefill-optimization/receipts/long-production-20261206T204406Z-500000-b1-original-window.baseline.json",
+  "baseline_config_sha256": "385c081a48182bd5862c2a9bbeccfe67b58b3dc363e785e414e3ffeb687cc007",
+  "operation": "copy-log",
+  "child_pid": null,
+  "child_start": null,
+  "samplers": [
+    {
+      "child_pid": 1836701,
+      "child_start": "41110232",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/long-production-20261206T204406Z-500000-b1-original-andromeda.jsonl",
+      "started": 411102.329057068
+    },
+    {
+      "child_pid": 1836702,
+      "child_start": "41110232",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/long-production-20261206T204406Z-500000-b1-original-vivian.jsonl",
+      "started": 411102.329438786
+    }
+  ],
+  "recovery_started": 411599.121276886,
+  "recovery_errors": [],
+  "recovery_finished": 411644.984174437,
+  "finished": true,
+  "work_error": null
+}

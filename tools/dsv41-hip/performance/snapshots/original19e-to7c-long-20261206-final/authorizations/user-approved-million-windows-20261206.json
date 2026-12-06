@@ -1,0 +1,11 @@
+{
+  "schema": "strixfold-extended-prefill-approval/1",
+  "approved": true,
+  "tokens": 1000000,
+  "max_minutes": 40,
+  "recovery_minutes": 5,
+  "approved_utc": "2026-12-06T20:06:25.431339+00:00",
+  "expires_utc": "2026-12-07T20:06:25.431339+00:00",
+  "user_answer": "Approve 40-minute one-million-token windows",
+  "scope": "Original19e versus current7c DMA-off/on exact-million-token comparisons only; restore captured6f between trials; independent watchdog,8GiB floor,>=62sec healthy gap; no production promotion or model/cache/hardware changes."
+}

@@ -7,7 +7,11 @@ documentation and evidence without changing its native source. Original
 production files remain unchanged. The captured running service restored after
 each trial is older DMA-on 6f; it is a recovery identity, not the measurement base.
 
-## Confirmed matched comparison
+The separate [120K–1M report](LONG-CONTEXT-COMPARISON.md) contains the requested
+long-context throughput and TTFT measurements. Its first-after-start protocol
+has no full-size warmup and must not be pooled with the comparison below.
+
+## Confirmed matched 4K–65K comparison
 
 Each mode/context has 12 measured requests from 4 independent restarted windows,
 with one retained warmup per process/context and 3 repeats. All 15 throughput
@@ -80,8 +84,9 @@ The [previous-DMA-on incremental result](DMA-GAIN-RESULTS.md) (+0.737% at 32K,
 
 Model precision, original tables, DSpark, vision, API metadata, 8-stream capacity
 and configured 1,046,510-token context remain unchanged. This cumulative benchmark
-covers 4K–65K; the latest near-million throughput and dual DGX Spark parity are
-not established. The 2,000 uncached tokens/s goal remains unmet.
+covers 4K–65K; see the separate long-context report for measurements through
+one million tokens. Dual DGX Spark parity is not established. The 2,000 uncached
+tokens/s goal remains unmet.
 
 Use [the repository controller and regression workflow](PERFORMANCE-REGRESSIONS.md)
 for exact build selection, snapshot replay and future branch comparisons.

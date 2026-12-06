@@ -2,6 +2,9 @@
 
 The directly measured throughput and TTFT tables are in
 [original production to current branch](ORIGINAL-TO-CURRENT.md).
+The [exact long-context comparison](LONG-CONTEXT-COMPARISON.md) covers 120000,
+250000, 500000 and 1000000 uncached tokens with a separate first-after-start
+protocol. Snapshot comparison rejects mixing the two measurement protocols.
 
 The fixed reference is original production **19e0e7d**, not an intermediate
 DMA-on build. Its commit, original configuration SHA256 and 225 native file hashes

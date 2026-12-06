@@ -1,0 +1,27 @@
+{
+  "schema": "strixfold-long-production-plan/1",
+  "original_reference": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+  "candidate_native": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "sizes": [
+    120000,
+    250000,
+    500000
+  ],
+  "blocks": 2,
+  "orders": [
+    "ABC",
+    "CBA"
+  ],
+  "seed": 20261205,
+  "cache_tiers_gib": 0,
+  "max_output_tokens": 64,
+  "full_prompt_warmups": 0,
+  "protocol": "One full first-after-start uncached prompt per profile/process/window.42token readiness probe excluded. Retain both observations; two process samples do not establish a small performance gain.",
+  "work_and_recovery_minutes": [
+    15,
+    5
+  ],
+  "million_window": "35work+5recovery only with explicit unexpired user approval",
+  "minimum_available_gib": 8,
+  "healthy_gap_seconds": 62
+}
