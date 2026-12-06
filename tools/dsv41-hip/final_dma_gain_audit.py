@@ -26,10 +26,21 @@ assert not git('status','--porcelain')
 # No native source change after the immutable compiled identity.
 subprocess.run(['git','-C',str(s),'diff','--quiet',d['commit'],'HEAD','--','zig'],check=True)
 configs={}
-for kind in ('speed','cpu'):
- c=w/'config'/('strixfold-prefill-'+kind+'-7c845b73210d.conf')
- if c.exists():configs[kind]=hashlib.sha256(c.read_bytes()).hexdigest()
-print(json.dumps(dict(native_commit=d['commit'],native_files=len(native),source_files=len(source['files']),source_archive_sha256=source['archive_sha256'],development_commit=git('rev-parse','HEAD'),development_tree=git('rev-parse','HEAD^{tree}'),development_clean=True,prepared_config_sha256=configs)))
+for name in ('strixfold-prefill-speed-7c845b73210d.conf','strixfold-prefill-cpu-7c845b73210d.conf',
+             'strixfold-dma-off-7c845b73210d.conf','strixfold-dma-on-7c845b73210d.conf'):
+ c=w/'config'/name
+ if c.exists():configs[name]=hashlib.sha256(c.read_bytes()).hexdigest()
+frozen=s/'tools/dsv41-hip/performance/original-production.json'
+original={}
+if frozen.exists():
+ f=json.loads(frozen.read_text());a=h/'tfp/deploy-1m-vision/19e0e7d66b38'
+ assert f['commit']=='19e0e7d66b3871b05ffea02f7f80d0ef652c1a66'
+ assert len(f['native_files'])==225
+ assert all(hashlib.sha256((a/n).read_bytes()).hexdigest()==v for n,v in f['native_files'].items())
+ config_sha=hashlib.sha256((h/'tfp/run/conf/production-vision.conf').read_bytes()).hexdigest()
+ assert config_sha==f['original_config_sha256']=='12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315'
+ original=dict(commit=f['commit'],native_files=225,original_config_sha256=config_sha,all_frozen_files_unchanged=True)
+print(json.dumps(dict(native_commit=d['commit'],native_files=len(native),source_files=len(source['files']),source_archive_sha256=source['archive_sha256'],development_commit=git('rev-parse','HEAD'),development_tree=git('rev-parse','HEAD^{tree}'),development_clean=True,prepared_config_sha256=configs,original_reference=original)))
 '''
 
 
