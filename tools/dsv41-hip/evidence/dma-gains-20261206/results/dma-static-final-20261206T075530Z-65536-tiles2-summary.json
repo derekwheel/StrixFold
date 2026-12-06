@@ -1,0 +1,145 @@
+{
+  "run": "dma-static-final-20261206T075530Z-65536-tiles2",
+  "tokens": 65536,
+  "tiles": 2,
+  "candidate_bundle": "dma-adaptive-cadence-v1",
+  "controller_commit": "0034a0ca6aa591afd560f4b91fc00be3211ecedf",
+  "summary": {
+    "A": {
+      "samples": 6,
+      "median_tps": 1758.4516128913924,
+      "median_ttft": 37.27721242050757,
+      "min_tps": 1751.4247830989652,
+      "max_tps": 1770.5595679851942
+    },
+    "B": {
+      "samples": 6,
+      "median_tps": 1774.9974295309808,
+      "median_ttft": 36.929359762521926,
+      "min_tps": 1773.3500310084607,
+      "max_tps": 1777.4853393938956
+    }
+  },
+  "effective": [
+    {
+      "block": 0,
+      "mode": "A",
+      "settings": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "1",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "1",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "mode": "B",
+      "settings": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "2",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "2",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "mode": "B",
+      "settings": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "2",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "2",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        }
+      ]
+    },
+    {
+      "block": 3,
+      "mode": "A",
+      "settings": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "1",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_COLL_BULK_PRODUCER_TILES": "1",
+            "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4"
+          }
+        }
+      ]
+    }
+  ],
+  "paired_effect_percent": 0.9209645460632767,
+  "ci95_process_pair_percent": [
+    -3.442429455342354,
+    5.481538396797211
+  ],
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "limits": "Four fixed-startup processes in ABBA order, three measured repeats after one retained per-process warmup, two matched process/seed pairs. Student-t CI clusters by process pair (only2clusters). Public static settings, no private control-file reads. Engine caches0; filesystem unpurged. Compare full FP32 logits and every generated token. No automatic production promotion."
+}

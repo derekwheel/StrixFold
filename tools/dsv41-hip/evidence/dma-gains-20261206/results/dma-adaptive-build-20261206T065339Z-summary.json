@@ -1,0 +1,12 @@
+{
+  "run": "dma-adaptive-build-20261206T065339Z",
+  "artifact": {
+    "bundle": "dma-adaptive-cadence-v1",
+    "commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+    "native_files": 178,
+    "source_files": 1795,
+    "source_archive_sha256": "b155ef867a932620a860ab3ce46505b58d2d321e9ea17c65f4936755eccc40bb",
+    "both_hosts_source_verified": true
+  },
+  "passed": true
+}

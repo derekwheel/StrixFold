@@ -1,0 +1,43 @@
+{
+  "run": "dma-steal-firstlook-20261206T050346Z",
+  "bundle": "dma-engram-steal-v1",
+  "threads": 8,
+  "tokens": 16384,
+  "modes": {
+    "A": {
+      "median_tps": 1681.6968448830987,
+      "median_ttft": 9.755374633998144
+    },
+    "B": {
+      "median_tps": 1712.5107155268383,
+      "median_ttft": 9.570601167011773
+    }
+  },
+  "blocks": 6,
+  "mean_blocked_gain_percent": 2.055838207404236,
+  "ci95_percent": [
+    -3.5855870511440604,
+    8.027356010981759
+  ],
+  "on_input_validation_exact": true,
+  "model_remote_rows": 254549,
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_DS_ENGRAM_STEAL_THREADS": "8",
+        "TF_DS_ENGRAM_STEAL_VERIFY": "0",
+        "TF_COLL_BULK": "rdma_dmabuf"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_DS_ENGRAM_STEAL_THREADS": "8",
+        "TF_DS_ENGRAM_STEAL_VERIFY": "0",
+        "TF_COLL_BULK": "rdma_dmabuf"
+      }
+    }
+  ],
+  "limits": "New benchmark inputs, filesystem unpurged/global lookup-cache overlap unknown. Blocks use different contiguous inputs from the same family/seed, not identical inputs. All timed-on inputs are replayed off afterward for exact tokens/full FP32 logits; replays/warmup excluded from first observations. No hardware-replacement or universal cold-storage gain is implied."
+}

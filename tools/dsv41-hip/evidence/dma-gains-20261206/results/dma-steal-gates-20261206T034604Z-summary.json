@@ -1,0 +1,517 @@
+{
+  "run": "dma-steal-gates-20261206T034604Z",
+  "bundle": "dma-engram-steal-v1",
+  "controller_commit": "e38b42b25d1eccaca7f80f6a08f74457bd40a3d9",
+  "passed": true,
+  "checks": [
+    {
+      "bundle": "dma-engram-steal-v1",
+      "threads": 8,
+      "fault": "none",
+      "passed": true,
+      "ranks": {
+        "0": [
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 279321,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 1032946,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 2,
+            "tokens": 1024,
+            "own_return_ns": 3118158,
+            "grants": 169,
+            "rows_returned": 10760,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 3,
+            "tokens": 4096,
+            "own_return_ns": 11708308,
+            "grants": 463,
+            "rows_returned": 29576,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 4,
+            "tokens": 257,
+            "own_return_ns": 872392,
+            "grants": 496,
+            "rows_returned": 31632,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 5,
+            "tokens": 64,
+            "own_return_ns": 252862,
+            "grants": 504,
+            "rows_returned": 32144,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 6,
+            "tokens": 4096,
+            "own_return_ns": 12372397,
+            "grants": 797,
+            "rows_returned": 50896,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 7,
+            "tokens": 1024,
+            "own_return_ns": 3216415,
+            "grants": 925,
+            "rows_returned": 59088,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 1.04,
+            "system_s": 0.44,
+            "wall_s": 0.89,
+            "rss_kib": 127796
+          }
+        ],
+        "1": [
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 80446234,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 81588668,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 2,
+            "tokens": 1024,
+            "own_return_ns": 83359792,
+            "grants": 169,
+            "rows_returned": 10760,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 3,
+            "tokens": 4096,
+            "own_return_ns": 93626014,
+            "grants": 463,
+            "rows_returned": 29576,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 4,
+            "tokens": 257,
+            "own_return_ns": 80626248,
+            "grants": 496,
+            "rows_returned": 31632,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 5,
+            "tokens": 64,
+            "own_return_ns": 80227031,
+            "grants": 504,
+            "rows_returned": 32144,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 6,
+            "tokens": 4096,
+            "own_return_ns": 93481099,
+            "grants": 797,
+            "rows_returned": 50896,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 7,
+            "tokens": 1024,
+            "own_return_ns": 82343964,
+            "grants": 925,
+            "rows_returned": 59088,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 0.94,
+            "system_s": 0.25,
+            "wall_s": 1.01,
+            "rss_kib": 123376
+          }
+        ]
+      },
+      "limits": "Synthetic exact original-byte patterns with deliberately delayed rank-one local readers; latency is a correctness observation, not a performance comparison."
+    },
+    {
+      "bundle": "dma-engram-steal-v1",
+      "threads": 16,
+      "fault": "none",
+      "passed": true,
+      "ranks": {
+        "0": [
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 231362,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 803884,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 2,
+            "tokens": 1024,
+            "own_return_ns": 2576576,
+            "grants": 169,
+            "rows_returned": 10760,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 3,
+            "tokens": 4096,
+            "own_return_ns": 9594787,
+            "grants": 463,
+            "rows_returned": 29576,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 4,
+            "tokens": 257,
+            "own_return_ns": 751305,
+            "grants": 496,
+            "rows_returned": 31632,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 5,
+            "tokens": 64,
+            "own_return_ns": 189044,
+            "grants": 504,
+            "rows_returned": 32144,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 6,
+            "tokens": 4096,
+            "own_return_ns": 8638848,
+            "grants": 804,
+            "rows_returned": 51344,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 7,
+            "tokens": 1024,
+            "own_return_ns": 2314005,
+            "grants": 932,
+            "rows_returned": 59536,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 1.0,
+            "system_s": 0.3,
+            "wall_s": 0.85,
+            "rss_kib": 130132
+          }
+        ],
+        "1": [
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 80347828,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 80930929,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 2,
+            "tokens": 1024,
+            "own_return_ns": 82792940,
+            "grants": 169,
+            "rows_returned": 10760,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 3,
+            "tokens": 4096,
+            "own_return_ns": 92915757,
+            "grants": 463,
+            "rows_returned": 29576,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 4,
+            "tokens": 257,
+            "own_return_ns": 80749525,
+            "grants": 496,
+            "rows_returned": 31632,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 5,
+            "tokens": 64,
+            "own_return_ns": 80239201,
+            "grants": 504,
+            "rows_returned": 32144,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 6,
+            "tokens": 4096,
+            "own_return_ns": 92606396,
+            "grants": 804,
+            "rows_returned": 51344,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 7,
+            "tokens": 1024,
+            "own_return_ns": 82411472,
+            "grants": 932,
+            "rows_returned": 59536,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 0.97,
+            "system_s": 0.29,
+            "wall_s": 0.98,
+            "rss_kib": 125476
+          }
+        ]
+      },
+      "limits": "Synthetic exact original-byte patterns with deliberately delayed rank-one local readers; latency is a correctness observation, not a performance comparison."
+    },
+    {
+      "bundle": "dma-engram-steal-v1",
+      "threads": 8,
+      "fault": "identity",
+      "passed": true,
+      "ranks": {
+        "0": [
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 241022,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 712416,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 0.2,
+            "system_s": 0.05,
+            "wall_s": 0.34,
+            "rss_kib": 127284
+          }
+        ],
+        "1": [
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 80282890,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 81004057,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 0.2,
+            "system_s": 0.04,
+            "wall_s": 0.54,
+            "rss_kib": 123148
+          }
+        ]
+      },
+      "limits": "Synthetic exact original-byte patterns with deliberately delayed rank-one local readers; latency is a correctness observation, not a performance comparison."
+    },
+    {
+      "bundle": "dma-engram-steal-v1",
+      "threads": 8,
+      "fault": "close",
+      "passed": true,
+      "ranks": {
+        "0": [
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 205473,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 0,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 806054,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 0.21,
+            "system_s": 0.02,
+            "wall_s": 0.34,
+            "rss_kib": 126984
+          }
+        ],
+        "1": [
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 0,
+            "tokens": 64,
+            "own_return_ns": 80407726,
+            "grants": 8,
+            "rows_returned": 512,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "steal_case",
+            "rank": 1,
+            "case": 1,
+            "tokens": 257,
+            "own_return_ns": 81350226,
+            "grants": 41,
+            "rows_returned": 2568,
+            "exact_original_bytes": true
+          },
+          {
+            "kind": "resources",
+            "user_s": 0.2,
+            "system_s": 0.05,
+            "wall_s": 0.54,
+            "rss_kib": 122688
+          }
+        ]
+      },
+      "limits": "Synthetic exact original-byte patterns with deliberately delayed rank-one local readers; latency is a correctness observation, not a performance comparison."
+    }
+  ],
+  "limits": "Exact synthetic original-row bytes, bounded leases, deferred local readers, immediate own publication and peer failures. Delays are injected only by the harness; no engine speed claim."
+}

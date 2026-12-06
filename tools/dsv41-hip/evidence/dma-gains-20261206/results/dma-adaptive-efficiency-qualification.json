@@ -1,0 +1,39 @@
+{
+  "schema": "strixfold-adaptive-efficiency/1",
+  "passed": true,
+  "bundle": "dma-adaptive-cadence-v1",
+  "native_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "profile": {
+    "producer_tiles": 1,
+    "producer_poll_us": 25,
+    "producer_poll_min_rows": 2048
+  },
+  "speedup_claim": false,
+  "components": [
+    {
+      "path": "results/dma-adaptive-poll-20261206T070839Z-poll25-min2048-tiles1-summary.json",
+      "sha256": "1671cbd7e23b45bcf6507577fa7d2b8fb88c89e7845b3c920a45e9a868578238"
+    },
+    {
+      "path": "results/dma-gain-followup-20261206T072019Z-poll25-summary.json",
+      "sha256": "5673fdfa774411e5d1b68a095aed6f08724c6568a351e972e4d92cddda9c8b95"
+    },
+    {
+      "path": "results/dma-adaptive-prefill-20261206T072628Z-poll25-summary.json",
+      "sha256": "934f82bee75b3b6e2c052777efe844d641981c0423f28836583d5c0e0fb7c5c0"
+    },
+    {
+      "path": "results/dma-adaptive-prefill-20261206T072628Z-poll25-cpu-effects.json",
+      "sha256": "332fa39fd5bc91686595cbe6174a4697202a5c9d03956030150e009aeec0f276"
+    },
+    {
+      "path": "results/dma-adaptive-prefill-20261206T073643Z-poll25-reverse-summary.json",
+      "sha256": "2cd91529d6948d8b46c3a6c7f5c4edd5c9b5f50f14e014b513be6dec2322539c"
+    },
+    {
+      "path": "results/dma-adaptive-prefill-20261206T073643Z-poll25-reverse-cpu-effects.json",
+      "sha256": "574b0d9e462cd4701affedef72539708ac8f503b8733155a048b1a8215d6f500"
+    }
+  ],
+  "limits": "Optional efficiency profile qualified against its own matching-binary busy-poll control: lowerCPU/token with short p95, decode, mixed, C8 and vision guards. Separate from tile2speed profile; do not add gains. No wall-power or near-maximum-context speed claim. Not a permanent production promotion."
+}

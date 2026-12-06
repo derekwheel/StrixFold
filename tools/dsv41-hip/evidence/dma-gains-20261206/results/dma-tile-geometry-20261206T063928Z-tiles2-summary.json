@@ -1,0 +1,35 @@
+{
+  "run": "dma-tile-geometry-20261206T063928Z-tiles2",
+  "tiles": 2,
+  "bundle": "dma-producer-tiles-v2",
+  "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b",
+  "summary": {
+    "4/4": {
+      "samples": 6,
+      "median_tps": 1785.1327934718392,
+      "median_ttft": 18.36052824399667,
+      "min_tps": 1768.6743632356681,
+      "max_tps": 1800.5307741414153,
+      "throughput_change_percent": 0.0
+    },
+    "2/8": {
+      "samples": 6,
+      "median_tps": 1780.6182497273858,
+      "median_ttft": 18.407028260466177,
+      "min_tps": 1769.7510083254667,
+      "max_tps": 1791.5055584620013,
+      "throughput_change_percent": -0.2528968019053224
+    },
+    "8/2": {
+      "samples": 6,
+      "median_tps": 1784.7631915095792,
+      "median_ttft": 18.36379057553131,
+      "min_tps": 1752.6621819595816,
+      "max_tps": 1790.7454289348461,
+      "throughput_change_percent": -0.020704451994368878
+    }
+  },
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "limits": "Six observations per geometry in two process blocks with mirrored geometry order; first request of each process is an explicit retained warmup. Filesystem unpurged. This is a screen, not a confidence-qualified production setting; existing4/4 remains selected unless a follow-up proves a gain. Constant16MiB maximum in-flight bytes per ticket."
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "strixfold-composite-latency-qualification/1",
+  "bundle": "dma-producer-tiles-v2",
+  "native_commit": "e6ae547ff8c094e31ad9b675ad7ff907fcdec888",
+  "tiles": 2,
+  "passed": true,
+  "components": [
+    {
+      "path": "results/dma-tile-latency-20261206T055457Z-tiles2-core-qual.json",
+      "sha256": "a8da7c485f2ec7a9de028bc98ff5bdfb00092c6783c1c82cdc37441cb4079268"
+    },
+    {
+      "path": "results/dma-gain-followup-20261206T060919Z-tiles2-summary.json",
+      "sha256": "7a78bb9f295ec8c13d480d376cba29bb2293f2fe183d9f62776ba5685a4c165e"
+    },
+    {
+      "path": "receipts/dma-gain-followup-20261206T060919Z-tiles2-window.json",
+      "sha256": "c84c29e5eeb98fa4a79c598035df275640fb318c47af3fbfc9ed2feaee6848cf"
+    }
+  ],
+  "limits": "Core/long-mixed data from the preserved reserved-budget-stop window plus only missingC8/vision in a new recovered window. Exact outputs, short p95, solo decode and mixed gap guards pass. No shared wall-time sum or confidence-qualified mixed-tail speedup claim. Cache/ZIP/long-context/static-binary checks remain separate."
+}

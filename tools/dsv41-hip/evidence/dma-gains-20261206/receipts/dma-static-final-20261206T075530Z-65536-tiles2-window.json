@@ -1,0 +1,36 @@
+{
+  "controller_pid": 1471901,
+  "controller_start": "35485000",
+  "started": 364982.628556339,
+  "work_deadline": 365882.628556339,
+  "overall_deadline": 366182.628556339,
+  "shutdown_attempted": true,
+  "private_runs": [],
+  "restored": true,
+  "recovering": true,
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/dma-static-final-20261206T075530Z-65536-tiles2-window.baseline.conf",
+  "baseline_snapshot": "/home/andromeda/tfp/prefill-optimization/receipts/dma-static-final-20261206T075530Z-65536-tiles2-window.baseline.json",
+  "baseline_config_sha256": "385c081a48182bd5862c2a9bbeccfe67b58b3dc363e785e414e3ffeb687cc007",
+  "operation": "log-3",
+  "child_pid": null,
+  "child_start": null,
+  "samplers": [
+    {
+      "child_pid": 1569383,
+      "child_start": "36498612",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-static-final-20261206T075530Z-65536-tiles2-andromeda.jsonl",
+      "started": 364986.129433242
+    },
+    {
+      "child_pid": 1569384,
+      "child_start": "36498612",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-static-final-20261206T075530Z-65536-tiles2-vivian.jsonl",
+      "started": 364986.130247746
+    }
+  ],
+  "recovery_started": 365798.314063047,
+  "recovery_errors": [],
+  "recovery_finished": 365839.463101312,
+  "finished": true,
+  "work_error": null
+}

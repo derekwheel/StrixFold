@@ -1,0 +1,33 @@
+{
+  "run": "dma-gain-followup-20261206T072019Z-poll25",
+  "kind": "poll",
+  "value": 25,
+  "min_rows": 2048,
+  "bundle": "dma-adaptive-cadence-v1",
+  "controller_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "native_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "checks": [
+    "mixed",
+    "c8",
+    "vision"
+  ],
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "1"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "1"
+      }
+    }
+  ],
+  "passed": true,
+  "long_mixed_max_gap_ratio": 1.0070841487617748,
+  "full_logits_equal": true
+}

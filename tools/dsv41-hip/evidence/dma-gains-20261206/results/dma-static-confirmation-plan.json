@@ -1,0 +1,19 @@
+{
+  "created_utc": "2026-12-06T08:00:37.088472+00:00",
+  "controller_commit": "54e07d41b2dc1a8cd6fa1cd8b84b8b865533f193",
+  "stages": [
+    12,
+    24
+  ],
+  "initial": {
+    "32768": "dma-static-final-20261206T074324Z-32768-tiles2",
+    "65536": "dma-static-final-20261206T075530Z-65536-tiles2"
+  },
+  "extra_windows_per_context": [
+    3,
+    6
+  ],
+  "reps_per_new_process": 1,
+  "recovery_gap_seconds": 62,
+  "stop": "After a complete checkpoint batch if lower stage-adjusted95%-coverage CI>0; otherwise continue to24 and report inconclusive. Any failure stops the suite."
+}

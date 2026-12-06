@@ -1,0 +1,4551 @@
+{
+  "run": "dma-tile-cache-20261206T061450Z-tiles2",
+  "bundle": "dma-producer-tiles-v2",
+  "tiles": 2,
+  "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b",
+  "native_commit": "e6ae547ff8c094e31ad9b675ad7ff907fcdec888",
+  "passed": true,
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "prefix_cached_tokens": {
+    "8192": 0,
+    "12288": 4096,
+    "16384": 8192
+  },
+  "restart_cached_tokens": 12288,
+  "private_cache_root": "tfp/prefill-optimization/private-cache/dma-tile-cache-20261206T061450Z-tiles2",
+  "max_explicit_auxiliary_mib": 192,
+  "records": [
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537740.7225678,
+      "wall_start_ns": 1796537738955228453,
+      "token_ids_sha256": "acec84ad4064f6211c6f5196a76b6987ba00333c55107961fbb3d106ee5c1079",
+      "input_sha256": "e418313e61c355b41afea55ffd42684c156993e369083626c1ef1aab81b39f82",
+      "prompt_tokens": 2047,
+      "cached_tokens": 0,
+      "uncached_tokens": 2047,
+      "engine_prefill_seconds": 1.38589,
+      "engine_prefill_tps": 1477.0292014517745,
+      "ttft_seconds": 1.3866738129872829,
+      "ttft_derived_tps": 1476.194315366921,
+      "wall_seconds": 1.7663858599844389,
+      "decode_seconds": 0.379733,
+      "completion_text": " transaction 452499, latency 320 microseconds, status complete.\nRecord 115",
+      "completion_sha256": "7c545b1e13217a7078191faa02e0a2d6385cfc77c351cde9ba97cab21c4908e5",
+      "usage": {
+        "prompt_tokens": 2047,
+        "completion_tokens": 16,
+        "total_tokens": 2063,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-9c0030e572122d3bc816069a84ec6806",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 39.50188127709582,
+          "seconds": 1.765666142,
+          "prefill_seconds": 1.385890003,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 1.386006429,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "2693aaf4fb36",
+          "token_ids": [
+            17138,
+            223,
+            23275,
+            21772,
+            14,
+            52636,
+            223,
+            12715,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            8059
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 18,
+          "accepted": 10,
+          "acceptance_rate": 0.5555555555555556,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                40.457,
+                1636.735
+              ],
+              "3": [
+                2,
+                96.198,
+                4637.802
+              ],
+              "4": [
+                1,
+                51.748,
+                2677.834
+              ],
+              "6": [
+                2,
+                127.106,
+                8082.2
+              ]
+            },
+            "draft_ms": [
+              6,
+              69.088,
+              1943.857
+            ],
+            "drafted": 18,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 2047.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 18.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 1.7657390000000002,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 1.3860059999999998,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.379733,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.025308999999999998,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 1.38589,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 18.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 1.7657390000000002,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.379733,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 1.38589,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 12.0,
+          "prefill_tokens_per_second": 43.4
+        }
+      },
+      "event_times_seconds": [
+        1.3866738129872829,
+        1.4426417089998722,
+        1.4937467339914292,
+        1.5507887050043792,
+        1.6211373229743913,
+        1.725712734973058,
+        1.7662100860034116
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537742.615886,
+      "wall_start_ns": 1796537740934151287,
+      "token_ids_sha256": "acec84ad4064f6211c6f5196a76b6987ba00333c55107961fbb3d106ee5c1079",
+      "input_sha256": "e418313e61c355b41afea55ffd42684c156993e369083626c1ef1aab81b39f82",
+      "prompt_tokens": 2047,
+      "cached_tokens": 0,
+      "uncached_tokens": 2047,
+      "engine_prefill_seconds": 1.349875,
+      "engine_prefill_tps": 1516.4367071025097,
+      "ttft_seconds": 1.350646567007061,
+      "ttft_derived_tps": 1515.5704312313248,
+      "wall_seconds": 1.6809024350368418,
+      "decode_seconds": 0.3302360000000001,
+      "completion_text": " transaction 452499, latency 320 microseconds, status complete.\nRecord 115",
+      "completion_sha256": "7c545b1e13217a7078191faa02e0a2d6385cfc77c351cde9ba97cab21c4908e5",
+      "usage": {
+        "prompt_tokens": 2047,
+        "completion_tokens": 16,
+        "total_tokens": 2063,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-2285c690275876729562b0264f9406b2",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 45.426777442064136,
+          "seconds": 1.680120115,
+          "prefill_seconds": 1.349874767,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 1.349977683,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "2693aaf4fb36",
+          "token_ids": [
+            17138,
+            223,
+            23275,
+            21772,
+            14,
+            52636,
+            223,
+            12715,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            8059
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 18,
+          "accepted": 10,
+          "acceptance_rate": 0.5555555555555556,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                39.912,
+                1592.983
+              ],
+              "3": [
+                2,
+                89.922,
+                4043.485
+              ],
+              "4": [
+                1,
+                51.062,
+                2607.294
+              ],
+              "6": [
+                2,
+                122.629,
+                7519.991
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.561,
+              166.217
+            ],
+            "drafted": 18,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 2047.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 18.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 1.6802139999999999,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 1.3499780000000001,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3302360000000001,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.022010000000000002,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 1.349875,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 18.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 1.6802139999999999,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3302360000000001,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 1.349875,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1477.0
+        }
+      },
+      "event_times_seconds": [
+        1.350646567007061,
+        1.4017250330070965,
+        1.451483321026899,
+        1.5077131389989518,
+        1.5737826360273175,
+        1.640795222017914,
+        1.680695702030789
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537744.6159286,
+      "wall_start_ns": 1796537742890637902,
+      "token_ids_sha256": "3cfb4fdb79c20bedb2a36365c0a764b9a0831ee3ee9980e204fb5db29f178314",
+      "input_sha256": "9b7b70fa3da064d185f9bd13dd5cb2c6ebf692adf82ba2747954237bd548e133",
+      "prompt_tokens": 2048,
+      "cached_tokens": 0,
+      "uncached_tokens": 2048,
+      "engine_prefill_seconds": 1.308728,
+      "engine_prefill_tps": 1564.8782634741522,
+      "ttft_seconds": 1.3096414940082468,
+      "ttft_derived_tps": 1563.786738103385,
+      "wall_seconds": 1.7245078550186008,
+      "decode_seconds": 0.41486599999999996,
+      "completion_text": " 1537 microseconds, status complete.\nRecord 115: transaction 453000",
+      "completion_sha256": "e44f9de344256baa03c3eb6916d6b496531ade5f54f2d5c1055108ab2499227b",
+      "usage": {
+        "prompt_tokens": 2048,
+        "completion_tokens": 16,
+        "total_tokens": 2064,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-7ffd384d23b323857a9678d74925408d",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 36.15668609837055,
+          "seconds": 1.723631725,
+          "prefill_seconds": 1.308727687,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 1.308848393,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "457d6c0d9ec1",
+          "token_ids": [
+            223,
+            10183,
+            25,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            8059,
+            28,
+            17138,
+            223,
+            23152,
+            1320
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 7,
+          "drafted": 22,
+          "accepted": 8,
+          "acceptance_rate": 0.36363636363636365,
+          "tokens_per_round": 2.2857142857142856,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                42.677,
+                1821.31
+              ],
+              "3": [
+                2,
+                97.307,
+                4746.244
+              ],
+              "4": [
+                1,
+                51.136,
+                2614.854
+              ],
+              "5": [
+                1,
+                61.428,
+                3773.421
+              ],
+              "6": [
+                2,
+                130.757,
+                8555.603
+              ]
+            },
+            "draft_ms": [
+              7,
+              36.458,
+              190.04
+            ],
+            "drafted": 22,
+            "accepted": 8,
+            "committed": 15,
+            "first_rejected": 4,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 2048.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 22.0,
+        "tensorfold:mtp_accepted_total": 8.0,
+        "tensorfold:request_latency_seconds_sum": 1.7237140000000002,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 1.3088480000000002,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.41486599999999996,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.027653999999999998,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 7.0,
+        "tensorfold:request_prefill_seconds_sum": 1.308728,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 22.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 8.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 1.7237140000000002,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.41486599999999996,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 1.308728,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1516.4
+        }
+      },
+      "event_times_seconds": [
+        1.3096414940082468,
+        1.3765345140127465,
+        1.4329336660448462,
+        1.489354107005056,
+        1.558169465046376,
+        1.6303685920429416,
+        1.6816636809962802,
+        1.7243436500430107
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537746.5461318,
+      "wall_start_ns": 1796537744847635431,
+      "token_ids_sha256": "3cfb4fdb79c20bedb2a36365c0a764b9a0831ee3ee9980e204fb5db29f178314",
+      "input_sha256": "9b7b70fa3da064d185f9bd13dd5cb2c6ebf692adf82ba2747954237bd548e133",
+      "prompt_tokens": 2048,
+      "cached_tokens": 0,
+      "uncached_tokens": 2048,
+      "engine_prefill_seconds": 1.3008430000000004,
+      "engine_prefill_tps": 1574.3637010769166,
+      "ttft_seconds": 1.3015991050051525,
+      "ttft_derived_tps": 1573.4491458427153,
+      "wall_seconds": 1.6976357700186782,
+      "decode_seconds": 0.39602500000000007,
+      "completion_text": " 1537 microseconds, status complete.\nRecord 115: transaction 453000",
+      "completion_sha256": "e44f9de344256baa03c3eb6916d6b496531ade5f54f2d5c1055108ab2499227b",
+      "usage": {
+        "prompt_tokens": 2048,
+        "completion_tokens": 16,
+        "total_tokens": 2064,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-0579fb22d67b1e7daf4ea4578a4839b9",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 37.87859006837308,
+          "seconds": 1.69688071,
+          "prefill_seconds": 1.300843763,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 1.300913411,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "457d6c0d9ec1",
+          "token_ids": [
+            223,
+            10183,
+            25,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            8059,
+            28,
+            17138,
+            223,
+            23152,
+            1320
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 7,
+          "drafted": 22,
+          "accepted": 8,
+          "acceptance_rate": 0.36363636363636365,
+          "tokens_per_round": 2.2857142857142856,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                37.712,
+                1422.158
+              ],
+              "3": [
+                2,
+                92.355,
+                4264.742
+              ],
+              "4": [
+                1,
+                50.745,
+                2575.007
+              ],
+              "5": [
+                1,
+                56.462,
+                3188.005
+              ],
+              "6": [
+                2,
+                127.011,
+                8065.958
+              ]
+            },
+            "draft_ms": [
+              7,
+              36.621,
+              191.727
+            ],
+            "drafted": 22,
+            "accepted": 8,
+            "committed": 15,
+            "first_rejected": 4,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 2048.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 22.0,
+        "tensorfold:mtp_accepted_total": 8.0,
+        "tensorfold:request_latency_seconds_sum": 1.6969389999999995,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 1.3009139999999997,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.39602500000000007,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.026398000000000005,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 7.0,
+        "tensorfold:request_prefill_seconds_sum": 1.3008430000000004,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 22.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 8.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 1.6969389999999995,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.39602500000000007,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 1.3008430000000004,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1564.9
+        }
+      },
+      "event_times_seconds": [
+        1.3015991050051525,
+        1.363634544017259,
+        1.4195685610175133,
+        1.4711700900224969,
+        1.539858381031081,
+        1.6085483329952694,
+        1.6597586040152237,
+        1.697462466021534
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537748.4607675,
+      "wall_start_ns": 1796537746779137270,
+      "token_ids_sha256": "a6964228f99d0588bffd2a65c44c42cea783783d5fe40f2690ea46e1fbda17c7",
+      "input_sha256": "bfd2629a5bfa96a736db1fbb4066d49edcf1439bf8cba8457f4d138e71647859",
+      "prompt_tokens": 2049,
+      "cached_tokens": 0,
+      "uncached_tokens": 2049,
+      "engine_prefill_seconds": 1.3383909999999997,
+      "engine_prefill_tps": 1530.942751408221,
+      "ttft_seconds": 1.3391316329943947,
+      "ttft_derived_tps": 1530.0960335156062,
+      "wall_seconds": 1.6807914489763789,
+      "decode_seconds": 0.3416460000000001,
+      "completion_text": "1024 microseconds, status failed.\nRecord 115: transaction 453000,",
+      "completion_sha256": "1a74cf524aec5d49a91a2051e7bc12104fdf4171598549443a2a5decfe939618",
+      "usage": {
+        "prompt_tokens": 2049,
+        "completion_tokens": 16,
+        "total_tokens": 2065,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-3a194858153e120343f849c4ae64810c",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 43.90796817276481,
+          "seconds": 1.680059236,
+          "prefill_seconds": 1.338390265,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 1.338479822,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "d2d28a990376",
+          "token_ids": [
+            5769,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            8059,
+            28,
+            17138,
+            223,
+            23152,
+            1320,
+            14
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 17,
+          "accepted": 10,
+          "acceptance_rate": 0.5882352941176471,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                2,
+                80.253,
+                3229.96
+              ],
+              "3": [
+                1,
+                46.463,
+                2158.785
+              ],
+              "5": [
+                2,
+                125.374,
+                7859.281
+              ],
+              "6": [
+                1,
+                63.077,
+                3978.771
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.256,
+              162.911
+            ],
+            "drafted": 17,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 3
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 2049.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 17.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 1.6801259999999996,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 1.3384800000000006,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3416460000000001,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.022770999999999986,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 1.3383909999999997,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 17.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 1.6801259999999996,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3416460000000001,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 1.3383909999999997,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1574.4
+        }
+      },
+      "event_times_seconds": [
+        1.3391316329943947,
+        1.4072276040096767,
+        1.459028415963985,
+        1.527476774994284,
+        1.5952627859660424,
+        1.6382391160004772,
+        1.6806021049851552
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537750.3753898,
+      "wall_start_ns": 1796537748709467098,
+      "token_ids_sha256": "a6964228f99d0588bffd2a65c44c42cea783783d5fe40f2690ea46e1fbda17c7",
+      "input_sha256": "bfd2629a5bfa96a736db1fbb4066d49edcf1439bf8cba8457f4d138e71647859",
+      "prompt_tokens": 2049,
+      "cached_tokens": 0,
+      "uncached_tokens": 2049,
+      "engine_prefill_seconds": 1.3424210000000008,
+      "engine_prefill_tps": 1526.346801785728,
+      "ttft_seconds": 1.34313759196084,
+      "ttft_derived_tps": 1525.5324638845639,
+      "wall_seconds": 1.66519592696568,
+      "decode_seconds": 0.3220529999999999,
+      "completion_text": "1024 microseconds, status failed.\nRecord 115: transaction 453000,",
+      "completion_sha256": "1a74cf524aec5d49a91a2051e7bc12104fdf4171598549443a2a5decfe939618",
+      "usage": {
+        "prompt_tokens": 2049,
+        "completion_tokens": 16,
+        "total_tokens": 2065,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-8a6236e12e60e8f5f74d798e08ddaf61",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 46.57694770729074,
+          "seconds": 1.664496281,
+          "prefill_seconds": 1.342421047,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 1.342528224,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "d2d28a990376",
+          "token_ids": [
+            5769,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            8059,
+            28,
+            17138,
+            223,
+            23152,
+            1320,
+            14
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 16,
+          "accepted": 10,
+          "acceptance_rate": 0.625,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                2,
+                77.368,
+                2994.216
+              ],
+              "3": [
+                1,
+                46.104,
+                2125.579
+              ],
+              "4": [
+                1,
+                50.713,
+                2571.808
+              ],
+              "5": [
+                1,
+                58.029,
+                3367.335
+              ],
+              "6": [
+                1,
+                63.383,
+                4017.402
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.286,
+              163.209
+            ],
+            "drafted": 16,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 3
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 2049.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 16.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 1.664581,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 1.3425279999999988,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3220529999999999,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.021467000000000014,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 1.3424210000000008,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 16.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 1.664581,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3220529999999999,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 1.3424210000000008,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1530.9
+        }
+      },
+      "event_times_seconds": [
+        1.34313759196084,
+        1.3993293909588829,
+        1.4509093699743971,
+        1.5194952549645677,
+        1.5826018279767595,
+        1.6255633379914798,
+        1.6650551019702107
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537753.2693858,
+      "wall_start_ns": 1796537750589196904,
+      "token_ids_sha256": "ad995bbf29259759dc0e1a50f6447dd597d91fbae75c31b2d9ce4fd9f8e882e8",
+      "input_sha256": "202eb68379e0289351dc969420c6a2a5b97f5cad146c45dc0760228c83ea4817",
+      "prompt_tokens": 4095,
+      "cached_tokens": 0,
+      "uncached_tokens": 4095,
+      "engine_prefill_seconds": 2.299123,
+      "engine_prefill_tps": 1781.113929093833,
+      "ttft_seconds": 2.3000655390205793,
+      "ttft_derived_tps": 1780.3840501622162,
+      "wall_seconds": 2.679235143994447,
+      "decode_seconds": 0.3791789999999997,
+      "completion_text": " transaction 435947, latency 4975 microseconds, status pending.\nRecord ",
+      "completion_sha256": "85e9afb7ce63d964fb41cfae8b3a4919cff5eb6b1f09ecad67730722a9b2b181",
+      "usage": {
+        "prompt_tokens": 4095,
+        "completion_tokens": 16,
+        "total_tokens": 4111,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-5259b2960d498dfcd95b7ee0ee513b50",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 39.56030013429166,
+          "seconds": 2.678344471,
+          "prefill_seconds": 2.299123629,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.299240475,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "946e77ba98d2",
+          "token_ids": [
+            17138,
+            223,
+            21391,
+            32728,
+            14,
+            52636,
+            223,
+            25703,
+            23,
+            47316,
+            14,
+            6317,
+            36875,
+            603,
+            24694,
+            223
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 25,
+          "accepted": 9,
+          "acceptance_rate": 0.36,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                45.98,
+                2114.159
+              ],
+              "4": [
+                1,
+                55.142,
+                3040.613
+              ],
+              "6": [
+                4,
+                251.003,
+                15757.63
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.562,
+              166.068
+            ],
+            "drafted": 25,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 4095.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 25.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 2.678419,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.299240000000001,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3791789999999997,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.02527399999999999,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 2.299123,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 25.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.678419,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3791789999999997,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.299123,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1526.3
+        }
+      },
+      "event_times_seconds": [
+        2.3000655390205793,
+        2.3608441990218125,
+        2.4266258850111626,
+        2.4955198999959975,
+        2.5637720259837806,
+        2.6330418689758517,
+        2.6790745690232143
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537756.126094,
+      "wall_start_ns": 1796537753473573653,
+      "token_ids_sha256": "ad995bbf29259759dc0e1a50f6447dd597d91fbae75c31b2d9ce4fd9f8e882e8",
+      "input_sha256": "202eb68379e0289351dc969420c6a2a5b97f5cad146c45dc0760228c83ea4817",
+      "prompt_tokens": 4095,
+      "cached_tokens": 0,
+      "uncached_tokens": 4095,
+      "engine_prefill_seconds": 2.2715059999999987,
+      "engine_prefill_tps": 1802.7687358078747,
+      "ttft_seconds": 2.27256886503892,
+      "ttft_derived_tps": 1801.925593101826,
+      "wall_seconds": 2.651189777010586,
+      "decode_seconds": 0.378552,
+      "completion_text": " transaction 435947, latency 4975 microseconds, status pending.\nRecord ",
+      "completion_sha256": "85e9afb7ce63d964fb41cfae8b3a4919cff5eb6b1f09ecad67730722a9b2b181",
+      "usage": {
+        "prompt_tokens": 4095,
+        "completion_tokens": 16,
+        "total_tokens": 4111,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-0030847cbbf5a5c9e1ba14eb484742e0",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 39.62741407069348,
+          "seconds": 2.650070679,
+          "prefill_seconds": 2.271505406,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.271632162,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "946e77ba98d2",
+          "token_ids": [
+            17138,
+            223,
+            21391,
+            32728,
+            14,
+            52636,
+            223,
+            25703,
+            23,
+            47316,
+            14,
+            6317,
+            36875,
+            603,
+            24694,
+            223
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 25,
+          "accepted": 9,
+          "acceptance_rate": 0.36,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                46.435,
+                2156.234
+              ],
+              "4": [
+                1,
+                51.227,
+                2624.22
+              ],
+              "6": [
+                4,
+                252.383,
+                15937.648
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.914,
+              169.823
+            ],
+            "drafted": 25,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 4095.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 25.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 2.650184000000001,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.2716320000000003,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.378552,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.025228,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 2.2715059999999987,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 25.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.650184000000001,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.378552,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.2715059999999987,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1781.1
+        }
+      },
+      "event_times_seconds": [
+        2.27256886503892,
+        2.3304134699865244,
+        2.395785139990039,
+        2.464926276996266,
+        2.533842711010948,
+        2.604378173011355,
+        2.6508629780146293
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537759.0907123,
+      "wall_start_ns": 1796537756358925330,
+      "token_ids_sha256": "d156c1e5944003ed53c5885225693352f319443c3d3ee649d93a37ed1594d175",
+      "input_sha256": "be7c3cf758486ed91d8c8c3b725ffbcb89016b9db1543f87c2971b25e263c246",
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "uncached_tokens": 4096,
+      "engine_prefill_seconds": 2.279256,
+      "engine_prefill_tps": 1797.0776428799572,
+      "ttft_seconds": 2.2804949969868176,
+      "ttft_derived_tps": 1796.1012874011917,
+      "wall_seconds": 2.730478792975191,
+      "decode_seconds": 0.44999500000000037,
+      "completion_text": " 347214, latency 4813 microseconds, status complete.\nRecord 230",
+      "completion_sha256": "47ba5d41a342d0b1f90eb4b99545bbc4664bd5e5a2488fc85d97dee9bdd46efb",
+      "usage": {
+        "prompt_tokens": 4096,
+        "completion_tokens": 16,
+        "total_tokens": 4112,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-72139b1a5844c647754630a324b07abb",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 33.33260290489501,
+          "seconds": 2.729316802,
+          "prefill_seconds": 2.279256262,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.279408987,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "5e7ecad173cc",
+          "token_ids": [
+            223,
+            20845,
+            13441,
+            14,
+            52636,
+            223,
+            24243,
+            21,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            11342
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 7,
+          "drafted": 29,
+          "accepted": 8,
+          "acceptance_rate": 0.27586206896551724,
+          "tokens_per_round": 2.2857142857142856,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                39.231,
+                1539.058
+              ],
+              "4": [
+                1,
+                55.999,
+                3135.936
+              ],
+              "6": [
+                5,
+                321.214,
+                20645.754
+              ]
+            },
+            "draft_ms": [
+              7,
+              37.561,
+              201.981
+            ],
+            "drafted": 29,
+            "accepted": 8,
+            "committed": 15,
+            "first_rejected": 4,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 4096.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 29.0,
+        "tensorfold:mtp_accepted_total": 8.0,
+        "tensorfold:request_latency_seconds_sum": 2.729403999999999,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.2794089999999994,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.44999500000000037,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.029991000000000018,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 7.0,
+        "tensorfold:request_prefill_seconds_sum": 2.279256,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 29.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 8.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.729403999999999,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.44999500000000037,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.279256,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1802.8
+        }
+      },
+      "event_times_seconds": [
+        2.2804949969868176,
+        2.34315913496539,
+        2.4106428360100836,
+        2.479789401986636,
+        2.5485847700037993,
+        2.619870157970581,
+        2.690930751967244,
+        2.7302264510071836
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537762.0463274,
+      "wall_start_ns": 1796537759338876084,
+      "token_ids_sha256": "d156c1e5944003ed53c5885225693352f319443c3d3ee649d93a37ed1594d175",
+      "input_sha256": "be7c3cf758486ed91d8c8c3b725ffbcb89016b9db1543f87c2971b25e263c246",
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "uncached_tokens": 4096,
+      "engine_prefill_seconds": 2.2600760000000015,
+      "engine_prefill_tps": 1812.328434972982,
+      "ttft_seconds": 2.2612486940342933,
+      "ttft_derived_tps": 1811.3885530619489,
+      "wall_seconds": 2.706153476028703,
+      "decode_seconds": 0.44482100000000013,
+      "completion_text": " 347214, latency 4813 microseconds, status complete.\nRecord 230",
+      "completion_sha256": "47ba5d41a342d0b1f90eb4b99545bbc4664bd5e5a2488fc85d97dee9bdd46efb",
+      "usage": {
+        "prompt_tokens": 4096,
+        "completion_tokens": 16,
+        "total_tokens": 4112,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-3d8b5d475ae85ee018e92d87129b9b7d",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 33.72224903390815,
+          "seconds": 2.704935386,
+          "prefill_seconds": 2.260075887,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.260201282,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "5e7ecad173cc",
+          "token_ids": [
+            223,
+            20845,
+            13441,
+            14,
+            52636,
+            223,
+            24243,
+            21,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            11342
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 7,
+          "drafted": 29,
+          "accepted": 8,
+          "acceptance_rate": 0.27586206896551724,
+          "tokens_per_round": 2.2857142857142856,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                39.084,
+                1527.543
+              ],
+              "4": [
+                1,
+                51.459,
+                2647.998
+              ],
+              "6": [
+                5,
+                320.556,
+                20560.193
+              ]
+            },
+            "draft_ms": [
+              7,
+              37.158,
+              197.318
+            ],
+            "drafted": 29,
+            "accepted": 8,
+            "committed": 15,
+            "first_rejected": 4,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 4096.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 29.0,
+        "tensorfold:mtp_accepted_total": 8.0,
+        "tensorfold:request_latency_seconds_sum": 2.7050230000000006,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.2602019999999996,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.44482100000000013,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.02965000000000001,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 7.0,
+        "tensorfold:request_prefill_seconds_sum": 2.2600760000000015,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 29.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 8.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.7050230000000006,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.44482100000000013,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.2600760000000015,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1797.1
+        }
+      },
+      "event_times_seconds": [
+        2.2612486940342933,
+        2.319525255006738,
+        2.386909378983546,
+        2.4562177910120226,
+        2.524890953034628,
+        2.5957448440021835,
+        2.666783109016251,
+        2.705840226029977
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537764.9803698,
+      "wall_start_ns": 1796537762273242804,
+      "token_ids_sha256": "2167a759f70d8c3ff89399af4d237e32d41ec08d8047e15a5148ec4020eae0b8",
+      "input_sha256": "7e0c21fe9feee64fa7b24101da62da884fdefcea9d42914a0f2938f739df71ce",
+      "prompt_tokens": 4097,
+      "cached_tokens": 0,
+      "uncached_tokens": 4097,
+      "engine_prefill_seconds": 2.3137139999999974,
+      "engine_prefill_tps": 1770.7460818407135,
+      "ttft_seconds": 2.3148964349529706,
+      "ttft_derived_tps": 1769.8415955628852,
+      "wall_seconds": 2.7059031639946625,
+      "decode_seconds": 0.3910450000000001,
+      "completion_text": "435214, latency 4910 microseconds, status complete.\nRecord 230:",
+      "completion_sha256": "9e8ca4797b904e0e922f514ff615bda45edfdd9c674774147d92dc4cafe8a216",
+      "usage": {
+        "prompt_tokens": 4097,
+        "completion_tokens": 16,
+        "total_tokens": 4113,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-822195c6ea72dd2f26e18fb8484b2021",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 38.36029737454913,
+          "seconds": 2.704783367,
+          "prefill_seconds": 2.313713824,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.313869018,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "1dae4ff4191d",
+          "token_ids": [
+            21391,
+            13441,
+            14,
+            52636,
+            223,
+            25122,
+            18,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            11342,
+            28
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 25,
+          "accepted": 9,
+          "acceptance_rate": 0.36,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                46.735,
+                2184.132
+              ],
+              "4": [
+                1,
+                51.712,
+                2674.1
+              ],
+              "6": [
+                4,
+                264.249,
+                17476.141
+              ]
+            },
+            "draft_ms": [
+              6,
+              32.102,
+              172.023
+            ],
+            "drafted": 25,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 3,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 0.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 0.0,
+        "tensorfold:prompt_tokens_total": 4097.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 25.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 2.7049130000000012,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.3138690000000004,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3910450000000001,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.026061999999999974,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 2.3137139999999974,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 0.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 25.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.7049130000000012,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3910450000000001,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.3137139999999974,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1812.3
+        }
+      },
+      "event_times_seconds": [
+        2.3148964349529706,
+        2.3732409339863807,
+        2.4469356129993685,
+        2.51528790500015,
+        2.5887200519791804,
+        2.6588909159763716,
+        2.705636352999136
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537767.8797557,
+      "wall_start_ns": 1796537765204047929,
+      "token_ids_sha256": "2167a759f70d8c3ff89399af4d237e32d41ec08d8047e15a5148ec4020eae0b8",
+      "input_sha256": "7e0c21fe9feee64fa7b24101da62da884fdefcea9d42914a0f2938f739df71ce",
+      "prompt_tokens": 4097,
+      "cached_tokens": 0,
+      "uncached_tokens": 4097,
+      "engine_prefill_seconds": 2.292323000000003,
+      "engine_prefill_tps": 1787.269944069834,
+      "ttft_seconds": 2.2933707279735245,
+      "ttft_derived_tps": 1786.4534285829156,
+      "wall_seconds": 2.6746683130040765,
+      "decode_seconds": 0.381348,
+      "completion_text": "435214, latency 4910 microseconds, status complete.\nRecord 230:",
+      "completion_sha256": "9e8ca4797b904e0e922f514ff615bda45edfdd9c674774147d92dc4cafe8a216",
+      "usage": {
+        "prompt_tokens": 4097,
+        "completion_tokens": 16,
+        "total_tokens": 4113,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-d126f2517705833123cb81194144bddb",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 39.33528724642025,
+          "seconds": 2.673725136,
+          "prefill_seconds": 2.29232356,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.292465595,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "1dae4ff4191d",
+          "token_ids": [
+            21391,
+            13441,
+            14,
+            52636,
+            223,
+            25122,
+            18,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            11342,
+            28
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 25,
+          "accepted": 9,
+          "acceptance_rate": 0.36,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                46.657,
+                2176.877
+              ],
+              "4": [
+                1,
+                51.754,
+                2678.436
+              ],
+              "6": [
+                4,
+                254.705,
+                16220.622
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.416,
+              164.635
+            ],
+            "drafted": 25,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 3,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 13.0,
+        "tensorfold:prompt_tokens_total": 4097.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 25.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 2.673814,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.292465,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.381348,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.02541500000000002,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 2.292323000000003,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 25.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.673814,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.381348,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.292323000000003,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1770.7
+        }
+      },
+      "event_times_seconds": [
+        2.2933707279735245,
+        2.35174657497555,
+        2.4203547699726187,
+        2.488779169972986,
+        2.557872438977938,
+        2.6278131990111433,
+        2.674442449992057
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537772.971922,
+      "wall_start_ns": 1796537768089976817,
+      "token_ids_sha256": "dc7590ad0846c11fb550f12d71db789d35e843b2088c00d1b15db66f4f013253",
+      "input_sha256": "903276a841e37eefdbbf3eeb57041132bc4ed6f00f3ec4f4a199a8f34ca73c80",
+      "prompt_tokens": 8191,
+      "cached_tokens": 0,
+      "uncached_tokens": 8191,
+      "engine_prefill_seconds": 4.486850999999998,
+      "engine_prefill_tps": 1825.5564983102856,
+      "ttft_seconds": 4.488564503961243,
+      "ttft_derived_tps": 1824.859594369489,
+      "wall_seconds": 4.880508201953489,
+      "decode_seconds": 0.39186499999999924,
+      "completion_text": " 4584 microseconds, status failed.\nRecord 460: transaction 435780",
+      "completion_sha256": "07261122552926c6323d99eb04d39f2d0bcd580c611577978462fdc993528806",
+      "usage": {
+        "prompt_tokens": 8191,
+        "completion_tokens": 16,
+        "total_tokens": 8207,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-8deed284c53cbbcd70e6df4f0a949da5",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 38.28259462030726,
+          "seconds": 4.878733558,
+          "prefill_seconds": 4.486851088,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.487029302,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "5f5be066dc6c",
+          "token_ids": [
+            223,
+            24896,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            21391,
+            24537
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 21,
+          "accepted": 9,
+          "acceptance_rate": 0.42857142857142855,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                38.077,
+                1449.877
+              ],
+              "3": [
+                1,
+                51.402,
+                2642.148
+              ],
+              "4": [
+                1,
+                77.344,
+                5982.114
+              ],
+              "6": [
+                3,
+                195.69,
+                12781.798
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.664,
+              167.328
+            ],
+            "drafted": 21,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 3,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 15.0,
+        "tensorfold:prompt_tokens_total": 8191.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 21.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 4.878893999999995,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.487030000000001,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.39186499999999924,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.026115999999999973,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 4.486850999999998,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 21.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.878893999999995,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.39186499999999924,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.486850999999998,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1787.3
+        }
+      },
+      "event_times_seconds": [
+        4.488564503961243,
+        4.573932163009886,
+        4.642082571983337,
+        4.715990092954598,
+        4.785571946005803,
+        4.842143272981048,
+        4.8801750330021605
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537777.9810708,
+      "wall_start_ns": 1796537773230855705,
+      "token_ids_sha256": "dc7590ad0846c11fb550f12d71db789d35e843b2088c00d1b15db66f4f013253",
+      "input_sha256": "903276a841e37eefdbbf3eeb57041132bc4ed6f00f3ec4f4a199a8f34ca73c80",
+      "prompt_tokens": 8191,
+      "cached_tokens": 0,
+      "uncached_tokens": 8191,
+      "engine_prefill_seconds": 4.390184999999999,
+      "engine_prefill_tps": 1865.7528099613119,
+      "ttft_seconds": 4.391842585988343,
+      "ttft_derived_tps": 1865.0486304159494,
+      "wall_seconds": 4.748817982967012,
+      "decode_seconds": 0.3569020000000007,
+      "completion_text": " 4584 microseconds, status failed.\nRecord 460: transaction 435780",
+      "completion_sha256": "07261122552926c6323d99eb04d39f2d0bcd580c611577978462fdc993528806",
+      "usage": {
+        "prompt_tokens": 8191,
+        "completion_tokens": 16,
+        "total_tokens": 8207,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-a45756f325534669d431e6a7596d7589",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 42.033441015443195,
+          "seconds": 4.747097593,
+          "prefill_seconds": 4.390185123,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.390317419,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "5f5be066dc6c",
+          "token_ids": [
+            223,
+            24896,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            21391,
+            24537
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 21,
+          "accepted": 9,
+          "acceptance_rate": 0.42857142857142855,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                38.14,
+                1454.683
+              ],
+              "3": [
+                1,
+                46.592,
+                2170.782
+              ],
+              "4": [
+                1,
+                52.279,
+                2733.145
+              ],
+              "6": [
+                3,
+                190.657,
+                12117.907
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.456,
+              165.122
+            ],
+            "drafted": 21,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 3,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 15.0,
+        "tensorfold:prompt_tokens_total": 8191.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 21.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 4.747220000000006,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.390317,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3569020000000007,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.02378600000000003,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 4.390184999999999,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 21.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.747220000000006,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3569020000000007,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.390184999999999,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1825.6
+        }
+      },
+      "event_times_seconds": [
+        4.391842585988343,
+        4.452178429986816,
+        4.52031359897228,
+        4.58946119598113,
+        4.6586881399853155,
+        4.710338436998427,
+        4.748501622991171
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537783.001309,
+      "wall_start_ns": 1796537778213296355,
+      "token_ids_sha256": "2eafed1cc0635eae4e58da7059b1d734c091a2aaf823531ca3ac8e429084a4bc",
+      "input_sha256": "6df8872e0620d4fd82e7ece2c9df24e6ce5969cc98276f6c26985c3e3771c711",
+      "prompt_tokens": 8192,
+      "cached_tokens": 0,
+      "uncached_tokens": 8192,
+      "engine_prefill_seconds": 4.42259,
+      "engine_prefill_tps": 1852.3082628052794,
+      "ttft_seconds": 4.424235591024626,
+      "ttft_derived_tps": 1851.619298171864,
+      "wall_seconds": 4.786593312979676,
+      "decode_seconds": 0.3623139999999996,
+      "completion_text": "4794 microseconds, status failed.\nRecord 460: transaction 688456,",
+      "completion_sha256": "311b2666a48806db2f82a521319d596c7c92e4bcf5ed4e1339836b575500d29b",
+      "usage": {
+        "prompt_tokens": 8192,
+        "completion_tokens": 16,
+        "total_tokens": 8208,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-df4692476f740353d5cd0ce7a4b0d00c",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 41.40380346434843,
+          "seconds": 4.784926075,
+          "prefill_seconds": 4.422589569,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.422732714,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "7c763bd02a0b",
+          "token_ids": [
+            25881,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            28170,
+            18009,
+            14
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 20,
+          "accepted": 10,
+          "acceptance_rate": 0.5,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                2,
+                80.98,
+                3280.368
+              ],
+              "4": [
+                1,
+                55.933,
+                3128.457
+              ],
+              "6": [
+                3,
+                195.947,
+                12813.413
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.903,
+              169.698
+            ],
+            "drafted": 20,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 3
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 15.0,
+        "tensorfold:prompt_tokens_total": 8192.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 20.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 4.785046999999999,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.422733000000001,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3623139999999996,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.024148000000000003,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 4.42259,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 20.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.785046999999999,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3623139999999996,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.42259,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1865.8
+        }
+      },
+      "event_times_seconds": [
+        4.424235591024626,
+        4.488241304992698,
+        4.556937285989989,
+        4.626193078991491,
+        4.700089881021995,
+        4.744946289982181,
+        4.786339660990052
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537787.9947164,
+      "wall_start_ns": 1796537783250838320,
+      "token_ids_sha256": "2eafed1cc0635eae4e58da7059b1d734c091a2aaf823531ca3ac8e429084a4bc",
+      "input_sha256": "6df8872e0620d4fd82e7ece2c9df24e6ce5969cc98276f6c26985c3e3771c711",
+      "prompt_tokens": 8192,
+      "cached_tokens": 0,
+      "uncached_tokens": 8192,
+      "engine_prefill_seconds": 4.389823,
+      "engine_prefill_tps": 1866.134466013778,
+      "ttft_seconds": 4.391312343010213,
+      "ttft_derived_tps": 1865.501554003431,
+      "wall_seconds": 4.742410111997742,
+      "decode_seconds": 0.3510119999999999,
+      "completion_text": "4794 microseconds, status failed.\nRecord 460: transaction 688456,",
+      "completion_sha256": "311b2666a48806db2f82a521319d596c7c92e4bcf5ed4e1339836b575500d29b",
+      "usage": {
+        "prompt_tokens": 8192,
+        "completion_tokens": 16,
+        "total_tokens": 8208,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-908744da7a262dd7ad65a514d504333c",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 42.73673966364869,
+          "seconds": 4.740852275,
+          "prefill_seconds": 4.389822575,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.38995709,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "7c763bd02a0b",
+          "token_ids": [
+            25881,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            28170,
+            18009,
+            14
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 20,
+          "accepted": 10,
+          "acceptance_rate": 0.5,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                2,
+                78.27,
+                3063.827
+              ],
+              "4": [
+                1,
+                51.728,
+                2675.737
+              ],
+              "6": [
+                3,
+                191.693,
+                12249.024
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.519,
+              165.633
+            ],
+            "drafted": 20,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 3
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 15.0,
+        "tensorfold:prompt_tokens_total": 8192.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 20.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 4.740969,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.3899569999999954,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3510119999999999,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.023395999999999972,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 4.389823,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 20.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.740969,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3510119999999999,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.389823,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1852.3
+        }
+      },
+      "event_times_seconds": [
+        4.391312343010213,
+        4.451187171973288,
+        4.519938241981436,
+        4.589149856008589,
+        4.65866646100767,
+        4.7023696069954894,
+        4.742188878997695
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537792.999991,
+      "wall_start_ns": 1796537788236418848,
+      "token_ids_sha256": "0fe2524dddc9ca5c9811dbf252b4a95ddb3cee93ec034937479072738afb2cf9",
+      "input_sha256": "55f4392904854fbc6f062866843f3bf002cb7a8998a4acd138c3127518671e22",
+      "prompt_tokens": 8193,
+      "cached_tokens": 0,
+      "uncached_tokens": 8193,
+      "engine_prefill_seconds": 4.464507000000005,
+      "engine_prefill_tps": 1835.141035729139,
+      "ttft_seconds": 4.465966739982832,
+      "ttft_derived_tps": 1834.5412039569947,
+      "wall_seconds": 4.76229547400726,
+      "decode_seconds": 0.2963230000000001,
+      "completion_text": "2 microseconds, status failed.\nRecord 460: transaction 435780, latency",
+      "completion_sha256": "d94b18c24961a222b1426c082c55da67aa9fd384c566c4795ce01e13a7d0c4ef",
+      "usage": {
+        "prompt_tokens": 8193,
+        "completion_tokens": 16,
+        "total_tokens": 8209,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-faf3f5f15acb48763c90be82b860a704",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 50.6209973028289,
+          "seconds": 4.76088251,
+          "prefill_seconds": 4.464507297,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.464666212,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "b28d44ff7400",
+          "token_ids": [
+            20,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            21391,
+            24537,
+            14,
+            52636
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 5,
+          "drafted": 13,
+          "accepted": 10,
+          "acceptance_rate": 0.7692307692307693,
+          "tokens_per_round": 3.2,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                38.909,
+                1513.905
+              ],
+              "3": [
+                2,
+                91.381,
+                4175.975
+              ],
+              "4": [
+                1,
+                78.823,
+                6212.991
+              ],
+              "6": [
+                1,
+                63.212,
+                3995.747
+              ]
+            },
+            "draft_ms": [
+              5,
+              26.591,
+              141.704
+            ],
+            "drafted": 13,
+            "accepted": 10,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 14.0,
+        "tensorfold:prompt_tokens_total": 8193.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 13.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 4.76099,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.464666000000001,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.2963230000000001,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.019745999999999986,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 5.0,
+        "tensorfold:request_prefill_seconds_sum": 4.464507000000005,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 13.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.76099,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.2963230000000001,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.464507000000005,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1866.1
+        }
+      },
+      "event_times_seconds": [
+        4.465966739982832,
+        4.552837199997157,
+        4.621468662982807,
+        4.672818719991483,
+        4.723052432993427,
+        4.762074851023499
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537797.9200902,
+      "wall_start_ns": 1796537793222364544,
+      "token_ids_sha256": "0fe2524dddc9ca5c9811dbf252b4a95ddb3cee93ec034937479072738afb2cf9",
+      "input_sha256": "55f4392904854fbc6f062866843f3bf002cb7a8998a4acd138c3127518671e22",
+      "prompt_tokens": 8193,
+      "cached_tokens": 0,
+      "uncached_tokens": 8193,
+      "engine_prefill_seconds": 4.422968999999995,
+      "engine_prefill_tps": 1852.3756327480498,
+      "ttft_seconds": 4.424554750032257,
+      "ttft_derived_tps": 1851.711745671193,
+      "wall_seconds": 4.696222177008167,
+      "decode_seconds": 0.2715449999999997,
+      "completion_text": "2 microseconds, status failed.\nRecord 460: transaction 435780, latency",
+      "completion_sha256": "d94b18c24961a222b1426c082c55da67aa9fd384c566c4795ce01e13a7d0c4ef",
+      "usage": {
+        "prompt_tokens": 8193,
+        "completion_tokens": 16,
+        "total_tokens": 8209,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-f4e5fe566b5ad6b0ad7624f1257d0ebb",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 55.250689209989034,
+          "seconds": 4.69450443,
+          "prefill_seconds": 4.422969495,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.42309903,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "b28d44ff7400",
+          "token_ids": [
+            20,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            21391,
+            24537,
+            14,
+            52636
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 5,
+          "drafted": 13,
+          "accepted": 10,
+          "acceptance_rate": 0.7692307692307693,
+          "tokens_per_round": 3.2,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                38.786,
+                1504.365
+              ],
+              "3": [
+                2,
+                91.351,
+                4173.32
+              ],
+              "4": [
+                1,
+                54.143,
+                2931.445
+              ],
+              "6": [
+                1,
+                63.29,
+                4005.686
+              ]
+            },
+            "draft_ms": [
+              5,
+              25.977,
+              135.002
+            ],
+            "drafted": 13,
+            "accepted": 10,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 14.0,
+        "tensorfold:prompt_tokens_total": 8193.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 13.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 4.694642999999999,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.423099000000001,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.2715449999999997,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.018095000000000028,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 5.0,
+        "tensorfold:request_prefill_seconds_sum": 4.422968999999995,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 13.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.694642999999999,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.2715449999999997,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.422968999999995,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1835.1
+        }
+      },
+      "event_times_seconds": [
+        4.424554750032257,
+        4.486870719003491,
+        4.555523282033391,
+        4.6069793160422705,
+        4.6570653630187735,
+        4.695871299016289
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537805.1798642,
+      "wall_start_ns": 1796537798158802724,
+      "token_ids_sha256": "a1681cdc521f7b09bd6d81d4606f436b3c6423b9dfab9f617c82d3f988af872b",
+      "input_sha256": "188f809954fc1f6f0814e00b5a20e920d9dce5ded4cb6374b1ce367c0d438a60",
+      "prompt_tokens": 12288,
+      "cached_tokens": 0,
+      "uncached_tokens": 12288,
+      "engine_prefill_seconds": 6.640563,
+      "engine_prefill_tps": 1850.4455119242148,
+      "ttft_seconds": 6.64265350997448,
+      "ttft_derived_tps": 1849.863158081116,
+      "wall_seconds": 7.0196848239866085,
+      "decode_seconds": 0.3769870000000006,
+      "completion_text": "Record 690: transaction 845402, latency 4425 microseconds, status",
+      "completion_sha256": "a96b41706daf50b6c17d1b90dd14bf25fe51264c02abcf1d317285b404588f32",
+      "usage": {
+        "prompt_tokens": 12288,
+        "completion_tokens": 16,
+        "total_tokens": 12304,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-f3f396202f60580281e7b5550e351321",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 39.78746480589854,
+          "seconds": 7.017628754,
+          "prefill_seconds": 6.640562684,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 6.640735179,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "d5348431090e",
+          "token_ids": [
+            24694,
+            223,
+            26602,
+            28,
+            17138,
+            223,
+            31066,
+            18572,
+            14,
+            52636,
+            223,
+            23384,
+            23,
+            47316,
+            14,
+            6317
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 23,
+          "accepted": 9,
+          "acceptance_rate": 0.391304347826087,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                47.256,
+                2233.145
+              ],
+              "4": [
+                2,
+                108.359,
+                5892.434
+              ],
+              "6": [
+                3,
+                191.27,
+                12198.911
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.588,
+              166.426
+            ],
+            "drafted": 23,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 2,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 13.0,
+        "tensorfold:prompt_tokens_total": 12288.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 23.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 7.017721999999999,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 6.640734999999999,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3769870000000006,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.025127999999999984,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 6.640563,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 23.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 7.017721999999999,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3769870000000006,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 6.640563,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1852.4
+        }
+      },
+      "event_times_seconds": [
+        6.64265350997448,
+        6.709012787963729,
+        6.7792769279913045,
+        6.846807686961256,
+        6.9162663639872335,
+        6.972154852002859,
+        7.019442121963948
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537812.290783,
+      "wall_start_ns": 1796537805400135285,
+      "token_ids_sha256": "a1681cdc521f7b09bd6d81d4606f436b3c6423b9dfab9f617c82d3f988af872b",
+      "input_sha256": "188f809954fc1f6f0814e00b5a20e920d9dce5ded4cb6374b1ce367c0d438a60",
+      "prompt_tokens": 12288,
+      "cached_tokens": 0,
+      "uncached_tokens": 12288,
+      "engine_prefill_seconds": 6.534866000000001,
+      "engine_prefill_tps": 1880.3752058573195,
+      "ttft_seconds": 6.53662325500045,
+      "ttft_derived_tps": 1879.8697003991788,
+      "wall_seconds": 6.889229064981919,
+      "decode_seconds": 0.3524699999999994,
+      "completion_text": "Record 690: transaction 845402, latency 4425 microseconds, status",
+      "completion_sha256": "a96b41706daf50b6c17d1b90dd14bf25fe51264c02abcf1d317285b404588f32",
+      "usage": {
+        "prompt_tokens": 12288,
+        "completion_tokens": 16,
+        "total_tokens": 12304,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-b90a015398ced706803c52a0973b9a09",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 42.55862293551773,
+          "seconds": 6.887377369,
+          "prefill_seconds": 6.534865918,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 6.534998244,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "d5348431090e",
+          "token_ids": [
+            24694,
+            223,
+            26602,
+            28,
+            17138,
+            223,
+            31066,
+            18572,
+            14,
+            52636,
+            223,
+            23384,
+            23,
+            47316,
+            14,
+            6317
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 20,
+          "accepted": 9,
+          "acceptance_rate": 0.45,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                2,
+                93.075,
+                4331.491
+              ],
+              "4": [
+                2,
+                104.439,
+                5457.15
+              ],
+              "6": [
+                2,
+                124.999,
+                7813.007
+              ]
+            },
+            "draft_ms": [
+              6,
+              32.037,
+              171.747
+            ],
+            "drafted": 20,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 2,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 13.0,
+        "tensorfold:prompt_tokens_total": 12288.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 20.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 6.8874680000000055,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 6.534998999999999,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3524699999999994,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.023492999999999986,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 6.534866000000001,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 20.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 6.8874680000000055,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3524699999999994,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 6.534866000000001,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1850.4
+        }
+      },
+      "event_times_seconds": [
+        6.53662325500045,
+        6.599129758018535,
+        6.650778874987736,
+        6.717975755978841,
+        6.786310668976512,
+        6.842220427002758,
+        6.888898306002375
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537821.667565,
+      "wall_start_ns": 1796537812539932395,
+      "token_ids_sha256": "d645090883f9731d74f9d9c035316dda9615c5c16e76edaf3ca88028b1b43c06",
+      "input_sha256": "f91583db6ab46c2d6e8a246f4ca6f7a306b23c9f754781e23666e8bdadf2b292",
+      "prompt_tokens": 16384,
+      "cached_tokens": 0,
+      "uncached_tokens": 16384,
+      "engine_prefill_seconds": 8.781960999999995,
+      "engine_prefill_tps": 1865.642537014228,
+      "ttft_seconds": 8.7845032250043,
+      "ttft_derived_tps": 1865.1026222364417,
+      "wall_seconds": 9.126132921956014,
+      "decode_seconds": 0.341507,
+      "completion_text": " latency 4283 microseconds, status complete.\nRecord 921: transaction 435",
+      "completion_sha256": "4abae38b2bf45817b5f7265c7a80239632f39a0d6289530cb35948d8890dffc1",
+      "usage": {
+        "prompt_tokens": 16384,
+        "completion_tokens": 16,
+        "total_tokens": 16400,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-3124e529df7da7c929fba860b9c1ee6e",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 43.924659159579306,
+          "seconds": 9.123518096,
+          "prefill_seconds": 8.78196075,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 8.782111355,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "22e461dadac1",
+          "token_ids": [
+            52636,
+            223,
+            21810,
+            21,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            30155,
+            28,
+            17138,
+            223,
+            21391
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 5,
+          "drafted": 19,
+          "accepted": 10,
+          "acceptance_rate": 0.5263157894736842,
+          "tokens_per_round": 3.2,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                40.532,
+                1642.846
+              ],
+              "4": [
+                1,
+                79.139,
+                6262.928
+              ],
+              "6": [
+                3,
+                194.875,
+                12660.206
+              ]
+            },
+            "draft_ms": [
+              5,
+              26.913,
+              144.936
+            ],
+            "drafted": 19,
+            "accepted": 10,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 14.0,
+        "tensorfold:prompt_tokens_total": 16384.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 19.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 9.12361899999999,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 8.782111,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.341507,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.022758000000000056,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 5.0,
+        "tensorfold:request_prefill_seconds_sum": 8.781960999999995,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 19.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 9.12361899999999,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.341507,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 8.781960999999995,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1880.4
+        }
+      },
+      "event_times_seconds": [
+        8.7845032250043,
+        8.874061817012262,
+        8.943633509974461,
+        9.014987433969509,
+        9.085226314957254,
+        9.125786623975728
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 1,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537830.8867474,
+      "wall_start_ns": 1796537821883972177,
+      "token_ids_sha256": "d645090883f9731d74f9d9c035316dda9615c5c16e76edaf3ca88028b1b43c06",
+      "input_sha256": "f91583db6ab46c2d6e8a246f4ca6f7a306b23c9f754781e23666e8bdadf2b292",
+      "prompt_tokens": 16384,
+      "cached_tokens": 0,
+      "uncached_tokens": 16384,
+      "engine_prefill_seconds": 8.686692000000008,
+      "engine_prefill_tps": 1886.1034787465683,
+      "ttft_seconds": 8.68898805702338,
+      "ttft_derived_tps": 1885.6050776542015,
+      "wall_seconds": 9.001415146049112,
+      "decode_seconds": 0.3122410000000002,
+      "completion_text": " latency 4283 microseconds, status complete.\nRecord 921: transaction 435",
+      "completion_sha256": "4abae38b2bf45817b5f7265c7a80239632f39a0d6289530cb35948d8890dffc1",
+      "usage": {
+        "prompt_tokens": 16384,
+        "completion_tokens": 16,
+        "total_tokens": 16400,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-e223d1f4f9f55e9325ff56f4aad38021",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 48.047898142453526,
+          "seconds": 8.998939114,
+          "prefill_seconds": 8.686692662,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 8.686852217,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "22e461dadac1",
+          "token_ids": [
+            52636,
+            223,
+            21810,
+            21,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            30155,
+            28,
+            17138,
+            223,
+            21391
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 5,
+          "drafted": 19,
+          "accepted": 10,
+          "acceptance_rate": 0.5263157894736842,
+          "tokens_per_round": 3.2,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                39.676,
+                1574.166
+              ],
+              "4": [
+                1,
+                51.688,
+                2671.632
+              ],
+              "6": [
+                3,
+                194.046,
+                12553.047
+              ]
+            },
+            "draft_ms": [
+              5,
+              26.826,
+              143.993
+            ],
+            "drafted": 19,
+            "accepted": 10,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 14.0,
+        "tensorfold:prompt_tokens_total": 16384.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 19.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 8.999094,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 8.686852000000002,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3122410000000002,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.020807999999999938,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 5.0,
+        "tensorfold:request_prefill_seconds_sum": 8.686692000000008,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 19.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 8.999094,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3122410000000002,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 8.686692000000008,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114277597908,
+          "cache": 0,
+          "peak": 114277597908
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1865.6
+        }
+      },
+      "event_times_seconds": [
+        8.68898805702338,
+        8.751059684029315,
+        8.820249830023386,
+        8.891480139049236,
+        8.96126789500704,
+        9.000992650049739
+      ],
+      "draft": true,
+      "stage": "uncached",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537878.135783,
+      "wall_start_ns": 1796537873214633417,
+      "token_ids_sha256": "2eafed1cc0635eae4e58da7059b1d734c091a2aaf823531ca3ac8e429084a4bc",
+      "input_sha256": "6df8872e0620d4fd82e7ece2c9df24e6ce5969cc98276f6c26985c3e3771c711",
+      "prompt_tokens": 8192,
+      "cached_tokens": 0,
+      "uncached_tokens": 8192,
+      "engine_prefill_seconds": 4.491311,
+      "engine_prefill_tps": 1823.9663207468823,
+      "ttft_seconds": 4.492802516033407,
+      "ttft_derived_tps": 1823.3608022532292,
+      "wall_seconds": 4.9201376310084015,
+      "decode_seconds": 0.427344,
+      "completion_text": "4794 microseconds, status failed.\nRecord 460: transaction 688456,",
+      "completion_sha256": "311b2666a48806db2f82a521319d596c7c92e4bcf5ed4e1339836b575500d29b",
+      "usage": {
+        "prompt_tokens": 8192,
+        "completion_tokens": 16,
+        "total_tokens": 8208,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-24ef0a149953b55224ba815a87716c9b",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 35.10111979732782,
+          "seconds": 4.918705763,
+          "prefill_seconds": 4.491311751,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.491451456,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "7c763bd02a0b",
+          "token_ids": [
+            25881,
+            22,
+            47316,
+            14,
+            6317,
+            10815,
+            603,
+            24694,
+            223,
+            19864,
+            28,
+            17138,
+            223,
+            28170,
+            18009,
+            14
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 22,
+          "accepted": 10,
+          "acceptance_rate": 0.45454545454545453,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                2,
+                78.788,
+                3105.968
+              ],
+              "6": [
+                4,
+                284.133,
+                20642.316
+              ]
+            },
+            "draft_ms": [
+              6,
+              68.647,
+              1931.721
+            ],
+            "drafted": 22,
+            "accepted": 10,
+            "committed": 16,
+            "first_rejected": 2,
+            "full_accepted": 1,
+            "eos_drafted": 0,
+            "budget_reached": 3
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 15.0,
+        "tensorfold:prompt_tokens_total": 8192.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 22.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 4.918796,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.491451,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.427344,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.028483999999999995,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 4.491311,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 6684672.0,
+        "tensorfold:device_memory_peak_bytes": 6684672.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 22.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.918796,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.427344,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.491311,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114284282580,
+          "cache": 0,
+          "peak": 114284282580
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 12.0,
+          "prefill_tokens_per_second": 149.5
+        }
+      },
+      "event_times_seconds": [
+        4.492802516033407,
+        4.565947922994383,
+        4.671648407995235,
+        4.766405050002504,
+        4.835997153015342,
+        4.879460056021344,
+        4.919963866006583
+      ],
+      "draft": true,
+      "stage": "prefix",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537883.3061686,
+      "wall_start_ns": 1796537878346334524,
+      "token_ids_sha256": "a1681cdc521f7b09bd6d81d4606f436b3c6423b9dfab9f617c82d3f988af872b",
+      "input_sha256": "188f809954fc1f6f0814e00b5a20e920d9dce5ded4cb6374b1ce367c0d438a60",
+      "prompt_tokens": 12288,
+      "cached_tokens": 4096,
+      "uncached_tokens": 8192,
+      "engine_prefill_seconds": 4.556235000000001,
+      "engine_prefill_tps": 1797.9757409352235,
+      "ttft_seconds": 4.558117156964727,
+      "ttft_derived_tps": 1797.2333132075732,
+      "wall_seconds": 4.958849278977141,
+      "decode_seconds": 0.40071500000000004,
+      "completion_text": "Record 690: transaction 845402, latency 4425 microseconds, status",
+      "completion_sha256": "a96b41706daf50b6c17d1b90dd14bf25fe51264c02abcf1d317285b404588f32",
+      "usage": {
+        "prompt_tokens": 12288,
+        "completion_tokens": 16,
+        "total_tokens": 12304,
+        "prompt_tokens_details": {
+          "cached_tokens": 4096
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-280a8e40d0aea32b565205fa7d4297dc",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 37.4339952565438,
+          "seconds": 4.95702486,
+          "prefill_seconds": 4.556234981,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.556387036,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "d5348431090e",
+          "token_ids": [
+            24694,
+            223,
+            26602,
+            28,
+            17138,
+            223,
+            31066,
+            18572,
+            14,
+            52636,
+            223,
+            23384,
+            23,
+            47316,
+            14,
+            6317
+          ],
+          "min_rows": 3
+        },
+        "speculative": {
+          "rounds": 6,
+          "drafted": 24,
+          "accepted": 9,
+          "acceptance_rate": 0.375,
+          "tokens_per_round": 2.6666666666666665,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                46.607,
+                2172.244
+              ],
+              "4": [
+                1,
+                50.454,
+                2545.643
+              ],
+              "5": [
+                1,
+                84.115,
+                7075.331
+              ],
+              "6": [
+                3,
+                192.365,
+                12342.421
+              ]
+            },
+            "draft_ms": [
+              6,
+              31.133,
+              161.676
+            ],
+            "drafted": 24,
+            "accepted": 9,
+            "committed": 15,
+            "first_rejected": 3,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 2
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 13.0,
+        "tensorfold:prompt_tokens_total": 12288.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 24.0,
+        "tensorfold:mtp_accepted_total": 9.0,
+        "tensorfold:request_latency_seconds_sum": 4.957102000000001,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.556387,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.40071500000000004,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.026711,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 6.0,
+        "tensorfold:request_prefill_seconds_sum": 4.556235000000001,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 6684672.0,
+        "tensorfold:device_memory_peak_bytes": 6684672.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 24.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 9.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.957102000000001,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.40071500000000004,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.556235000000001,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114290967252,
+          "cache": 0,
+          "peak": 114290967252
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1824.0
+        }
+      },
+      "event_times_seconds": [
+        4.558117156964727,
+        4.648720584984403,
+        4.720263423980214,
+        4.788218898989726,
+        4.856600670958869,
+        4.912069052981678,
+        4.958680363954045
+      ],
+      "draft": true,
+      "stage": "prefix",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537888.3938086,
+      "wall_start_ns": 1796537883533560321,
+      "token_ids_sha256": "d645090883f9731d74f9d9c035316dda9615c5c16e76edaf3ca88028b1b43c06",
+      "input_sha256": "f91583db6ab46c2d6e8a246f4ca6f7a306b23c9f754781e23666e8bdadf2b292",
+      "prompt_tokens": 16384,
+      "cached_tokens": 8192,
+      "uncached_tokens": 8192,
+      "engine_prefill_seconds": 4.522653,
+      "engine_prefill_tps": 1811.326228211627,
+      "ttft_seconds": 4.52483879198553,
+      "ttft_derived_tps": 1810.4512396131784,
+      "wall_seconds": 4.858980882971082,
+      "decode_seconds": 0.3340399999999999,
+      "completion_text": " latency 4283 microseconds, status complete.\nRecord 921: transaction 435",
+      "completion_sha256": "4abae38b2bf45817b5f7265c7a80239632f39a0d6289530cb35948d8890dffc1",
+      "usage": {
+        "prompt_tokens": 16384,
+        "completion_tokens": 16,
+        "total_tokens": 16400,
+        "prompt_tokens_details": {
+          "cached_tokens": 8192
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-52ae7cf5508efa4c9b64ffa7ec98e24b",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 44.90415441741206,
+          "seconds": 4.856801479,
+          "prefill_seconds": 4.522652607,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 4.5228622,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "22e461dadac1",
+          "token_ids": [
+            52636,
+            223,
+            21810,
+            21,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            30155,
+            28,
+            17138,
+            223,
+            21391
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 5,
+          "drafted": 18,
+          "accepted": 10,
+          "acceptance_rate": 0.5555555555555556,
+          "tokens_per_round": 3.2,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                40.415,
+                1633.394
+              ],
+              "3": [
+                1,
+                71.912,
+                5171.367
+              ],
+              "6": [
+                3,
+                194.846,
+                12655.921
+              ]
+            },
+            "draft_ms": [
+              5,
+              26.473,
+              140.2
+            ],
+            "drafted": 18,
+            "accepted": 10,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 14.0,
+        "tensorfold:prompt_tokens_total": 16384.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 18.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 4.856902,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 4.522862,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.3340399999999999,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.022259,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 5.0,
+        "tensorfold:request_prefill_seconds_sum": 4.522653,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 6684672.0,
+        "tensorfold:device_memory_peak_bytes": 6684672.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 18.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 4.856902,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.3340399999999999,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 4.522653,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114297651924,
+          "cache": 0,
+          "peak": 114297651924
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 8.0,
+          "prefill_tokens_per_second": 1798.0
+        }
+      },
+      "event_times_seconds": [
+        4.52483879198553,
+        4.607192358002067,
+        4.677012332947925,
+        4.748103816993535,
+        4.818165653967299,
+        4.858678642951418
+      ],
+      "draft": true,
+      "stage": "prefix",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    },
+    {
+      "schema": "strixfold-prefill-bench/1",
+      "label": "dma-tile-cache-20261206T061450Z-tiles2",
+      "wall_time": 1796537938.1750772,
+      "wall_start_ns": 1796537935377909392,
+      "token_ids_sha256": "d645090883f9731d74f9d9c035316dda9615c5c16e76edaf3ca88028b1b43c06",
+      "input_sha256": "f91583db6ab46c2d6e8a246f4ca6f7a306b23c9f754781e23666e8bdadf2b292",
+      "prompt_tokens": 16384,
+      "cached_tokens": 12288,
+      "uncached_tokens": 4096,
+      "engine_prefill_seconds": 2.430592,
+      "engine_prefill_tps": 1685.1861604086578,
+      "ttft_seconds": 2.4325668219826184,
+      "ttft_derived_tps": 1683.8180817831064,
+      "wall_seconds": 2.796042186964769,
+      "decode_seconds": 0.36341,
+      "completion_text": " latency 4283 microseconds, status complete.\nRecord 921: transaction 435",
+      "completion_sha256": "4abae38b2bf45817b5f7265c7a80239632f39a0d6289530cb35948d8890dffc1",
+      "usage": {
+        "prompt_tokens": 16384,
+        "completion_tokens": 16,
+        "total_tokens": 16400,
+        "prompt_tokens_details": {
+          "cached_tokens": 12288
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "extras": {
+        "id": "cmpl-49ee53bd2bab0b8313c08688a77f8488",
+        "tensorfold": {
+          "enable_thinking": false,
+          "reasoning_effort": "none",
+          "engine": "lanes",
+          "tokens_per_second": 41.278102699892,
+          "seconds": 2.794028867,
+          "prefill_seconds": 2.430592034,
+          "prefill_widths": [],
+          "prefill_raised": [],
+          "time_to_first_token": 2.43071371,
+          "sampling": "greedy",
+          "drafts": true,
+          "token_sha": "22e461dadac1",
+          "token_ids": [
+            52636,
+            223,
+            21810,
+            21,
+            47316,
+            14,
+            6317,
+            5553,
+            603,
+            24694,
+            223,
+            30155,
+            28,
+            17138,
+            223,
+            21391
+          ],
+          "min_rows": 2
+        },
+        "speculative": {
+          "rounds": 5,
+          "drafted": 21,
+          "accepted": 10,
+          "acceptance_rate": 0.47619047619047616,
+          "tokens_per_round": 3.2,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                40.789,
+                1663.729
+              ],
+              "6": [
+                4,
+                263.237,
+                17328.289
+              ]
+            },
+            "draft_ms": [
+              5,
+              62.87,
+              1825.932
+            ],
+            "drafted": 21,
+            "accepted": 10,
+            "committed": 15,
+            "first_rejected": 1,
+            "full_accepted": 2,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        }
+      },
+      "metric_delta": {
+        "tensorfold:requests_running": 1.0,
+        "tensorfold:requests_waiting": 0.0,
+        "tensorfold:generation_tokens_running": 14.0,
+        "tensorfold:prompt_tokens_total": 16384.0,
+        "tensorfold:generation_tokens_total": 16.0,
+        "tensorfold:mtp_drafted_total": 21.0,
+        "tensorfold:mtp_accepted_total": 10.0,
+        "tensorfold:request_latency_seconds_sum": 2.794123,
+        "tensorfold:request_latency_seconds_count": 1.0,
+        "tensorfold:time_to_first_token_seconds_sum": 2.430714,
+        "tensorfold:time_to_first_token_seconds_count": 1.0,
+        "tensorfold:request_decode_seconds_sum": 0.36341,
+        "tensorfold:request_decode_seconds_count": 1.0,
+        "tensorfold:request_time_per_output_token_seconds_sum": 0.024222000000000004,
+        "tensorfold:request_time_per_output_token_seconds_count": 1.0,
+        "tensorfold:decode_rounds_total": 5.0,
+        "tensorfold:request_prefill_seconds_sum": 2.430592,
+        "tensorfold:request_prefill_seconds_count": 1.0,
+        "tensorfold:device_memory_bytes": 0.0,
+        "tensorfold:device_memory_peak_bytes": 0.0,
+        "tensorfold:num_requests_running": 1.0,
+        "tensorfold:num_requests_waiting": 0.0,
+        "tensorfold:spec_decode_num_draft_tokens_total": 21.0,
+        "tensorfold:spec_decode_num_accepted_tokens_total": 10.0,
+        "tensorfold:e2e_request_latency_seconds_sum": 2.794123,
+        "tensorfold:e2e_request_latency_seconds_count": 1.0,
+        "tensorfold:request_decode_time_seconds_sum": 0.36341,
+        "tensorfold:request_decode_time_seconds_count": 1.0,
+        "tensorfold:request_prefill_time_seconds_sum": 2.430592,
+        "tensorfold:request_prefill_time_seconds_count": 1.0,
+        "tensorfold:client_disconnections_total": 0.0,
+        "tensorfold:preemptions_total": 0.0
+      },
+      "health_before": {
+        "status": "ok",
+        "model": "DeepSeek V4.1 Flash",
+        "model_ids": [
+          "DeepSeek V4.1 Flash"
+        ],
+        "max_batch_size": 8,
+        "context_length": 1046510,
+        "warming": false,
+        "memory": {
+          "active": 114284282580,
+          "cache": 0,
+          "peak": 114284282580
+        },
+        "live": {
+          "connections": 0,
+          "waiting": 0,
+          "decode_tokens_per_second": 12.0,
+          "prefill_tokens_per_second": 152.7
+        }
+      },
+      "event_times_seconds": [
+        2.4325668219826184,
+        2.506637368001975,
+        2.5761313929688185,
+        2.64721261698287,
+        2.755010743974708,
+        2.7958189449855126
+      ],
+      "draft": true,
+      "stage": "resume",
+      "tiles": 2,
+      "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b"
+    }
+  ],
+  "limits": "Original cache roots protected. Private128MiB retained-state budget plus64MiB writer queue; fresh namespace on both ranks. Same-build cache compatibility across producer controls, not historical deployment namespace reuse. No speed claim from cached tokens."
+}

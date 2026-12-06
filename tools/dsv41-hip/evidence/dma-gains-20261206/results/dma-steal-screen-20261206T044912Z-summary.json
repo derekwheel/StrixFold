@@ -1,0 +1,75 @@
+{
+  "run": "dma-steal-screen-20261206T044912Z",
+  "bundle": "dma-engram-steal-v1",
+  "controller_commit": "2381bed4c35f6018437b73e12e4c8f4939d7bba5",
+  "threads": 8,
+  "family": "code",
+  "seed": 20261207,
+  "public_source": null,
+  "summary": [
+    {
+      "tokens": 32768,
+      "modes": {
+        "0": {
+          "samples": 6,
+          "median_tps": 1770.840673129936,
+          "min_tps": 1764.0081400190086,
+          "max_tps": 1777.1528046614683,
+          "median_ttft": 18.508347240975127
+        },
+        "1": {
+          "samples": 6,
+          "median_tps": 1767.9577273625944,
+          "min_tps": 1762.0262269172317,
+          "max_tps": 1778.0884995148078,
+          "median_ttft": 18.538825287483633
+        }
+      },
+      "throughput_improvement_percent": -0.16280096855049164,
+      "ttft_reduction_percent": -0.16467189701860896
+    },
+    {
+      "tokens": 65536,
+      "modes": {
+        "0": {
+          "samples": 6,
+          "median_tps": 1746.9647521880042,
+          "min_tps": 1742.7529998109312,
+          "max_tps": 1748.3913897486561,
+          "median_ttft": 37.52187064202735
+        },
+        "1": {
+          "samples": 6,
+          "median_tps": 1746.0991801745286,
+          "min_tps": 1745.037496365391,
+          "max_tps": 1747.6676319959606,
+          "median_ttft": 37.54015516745858
+        }
+      },
+      "throughput_improvement_percent": -0.04954719391971896,
+      "ttft_reduction_percent": -0.04873031412977458
+    }
+  ],
+  "diagnostic": false,
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_DS_ENGRAM_STEAL_THREADS": "8",
+        "TF_DS_ENGRAM_STEAL_VERIFY": "0",
+        "TF_COLL_BULK": "rdma_dmabuf"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_DS_ENGRAM_STEAL_THREADS": "8",
+        "TF_DS_ENGRAM_STEAL_VERIFY": "0",
+        "TF_COLL_BULK": "rdma_dmabuf"
+      }
+    }
+  ],
+  "full_logits_equal": true,
+  "design": "Same native processes, separate uncached requests, balanced mode order, first4K per mode warmups separate",
+  "limits": "Mode0 bypasses lease jobs and retains only the private one-byte feature check; both modes keep the same auxiliary allocations. A retention result also needs an original6f control, fresh-text and concurrency/decode gates. Filesystem caches unpurged; repeated-prefix and first-look performance are separate classes."
+}

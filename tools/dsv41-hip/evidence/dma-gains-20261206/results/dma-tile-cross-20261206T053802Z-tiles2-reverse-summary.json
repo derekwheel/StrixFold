@@ -1,0 +1,165 @@
+{
+  "run": "dma-tile-cross-20261206T053802Z-tiles2-reverse",
+  "bundle": "dma-producer-tiles-v2",
+  "native_commit": "e6ae547ff8c094e31ad9b675ad7ff907fcdec888",
+  "controller_commit": "0a932eaf519c3938a1faee82bc0bf0b6e8712d32",
+  "tiles": 2,
+  "reverse": true,
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    }
+  ],
+  "summary": [
+    {
+      "tokens": 4096,
+      "pairs": 2,
+      "modes": {
+        "A": {
+          "median_tps": 1698.6559042858494,
+          "median_ttft": 2.412454457487911,
+          "min_tps": 1691.3801141433821,
+          "max_tps": 1705.9316944283164
+        },
+        "B": {
+          "median_tps": 1713.17535598298,
+          "median_ttft": 2.392002341512125,
+          "min_tps": 1707.8536249359972,
+          "max_tps": 1718.4970870299626
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 2,
+        "change_percent": 0.8551997752349006,
+        "ci95_percent": [
+          -0.6417919812792968,
+          2.3747461285333844
+        ]
+      }
+    },
+    {
+      "tokens": 8192,
+      "pairs": 2,
+      "modes": {
+        "A": {
+          "median_tps": 1746.5027773933434,
+          "median_ttft": 4.692183727485826,
+          "min_tps": 1745.4974390705902,
+          "max_tps": 1747.5081157160964
+        },
+        "B": {
+          "median_tps": 1762.0995717495168,
+          "median_ttft": 4.65052726547583,
+          "min_tps": 1758.3530894062028,
+          "max_tps": 1765.8460540928309
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 2,
+        "change_percent": 0.8928187061799436,
+        "ci95_percent": [
+          -1.0754418651294317,
+          2.900240935116228
+        ]
+      }
+    },
+    {
+      "tokens": 16384,
+      "pairs": 2,
+      "modes": {
+        "A": {
+          "median_tps": 1763.0957526380846,
+          "median_ttft": 9.2950797569938,
+          "min_tps": 1760.317854268805,
+          "max_tps": 1765.8736510073643
+        },
+        "B": {
+          "median_tps": 1779.9836932568687,
+          "median_ttft": 9.207224196987227,
+          "min_tps": 1776.8629324420083,
+          "max_tps": 1783.104454071729
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 2,
+        "change_percent": 0.9578274018073799,
+        "ci95_percent": [
+          0.7301671920304044,
+          1.1860021463315964
+        ]
+      }
+    },
+    {
+      "tokens": 32768,
+      "pairs": 2,
+      "modes": {
+        "A": {
+          "median_tps": 1763.4661140391113,
+          "median_ttft": 18.58563763249549,
+          "min_tps": 1762.4687212630026,
+          "max_tps": 1764.4635068152202
+        },
+        "B": {
+          "median_tps": 1777.7670747737627,
+          "median_ttft": 18.436036010010866,
+          "min_tps": 1776.1886324469556,
+          "max_tps": 1779.3455171005699
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 2,
+        "change_percent": 0.8109338892844782,
+        "ci95_percent": [
+          0.3989453999134079,
+          1.224612979236044
+        ]
+      }
+    },
+    {
+      "tokens": 65536,
+      "pairs": 2,
+      "modes": {
+        "A": {
+          "median_tps": 1749.4313602873822,
+          "median_ttft": 37.46857250796165,
+          "min_tps": 1749.1348406917043,
+          "max_tps": 1749.72787988306
+        },
+        "B": {
+          "median_tps": 1761.5906467854747,
+          "median_ttft": 37.21049623048748,
+          "min_tps": 1761.424870590264,
+          "max_tps": 1761.7564229806858
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 2,
+        "change_percent": 0.695043216771945,
+        "ci95_percent": [
+          0.35834284415386636,
+          1.0328732128743134
+        ]
+      }
+    }
+  ],
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "partial_gather_counts": [
+    [
+      "5040",
+      "10080"
+    ]
+  ],
+  "limits": "One native process, frozen code inputs, each seed warmed once, balanced opposite orders within seed. CI across seed blocks; confirm another independent window before retention. Both modes include the same private per-site one-byte control read. Engine caches disabled; filesystem unpurged. Declared priming/warmups retained in raw data."
+}

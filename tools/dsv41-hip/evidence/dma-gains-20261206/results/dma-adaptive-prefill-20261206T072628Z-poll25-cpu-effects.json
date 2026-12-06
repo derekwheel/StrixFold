@@ -1,0 +1,59 @@
+{
+  "run": "dma-adaptive-prefill-20261206T072628Z-poll25",
+  "summary": [
+    {
+      "host": "andromeda",
+      "tokens": 4096,
+      "median_cpu_seconds_per_1000_tokens": {
+        "A": 0.6624972835106,
+        "B": 0.43237043397990643
+      },
+      "paired_change_percent": -32.903175986916345,
+      "ci95_seed_block_percent": [
+        -36.999092353535424,
+        -28.5409693157753
+      ]
+    },
+    {
+      "host": "andromeda",
+      "tokens": 32768,
+      "median_cpu_seconds_per_1000_tokens": {
+        "A": 0.7261565396880061,
+        "B": 0.5143213160216538
+      },
+      "paired_change_percent": -29.306313880599145,
+      "ci95_seed_block_percent": [
+        -30.17168294992419,
+        -28.430220456774656
+      ]
+    },
+    {
+      "host": "vivian",
+      "tokens": 4096,
+      "median_cpu_seconds_per_1000_tokens": {
+        "A": 0.606775125064281,
+        "B": 0.43882751900271855
+      },
+      "paired_change_percent": -26.84271800318597,
+      "ci95_seed_block_percent": [
+        -34.38425672880963,
+        -18.43439329732861
+      ]
+    },
+    {
+      "host": "vivian",
+      "tokens": 32768,
+      "median_cpu_seconds_per_1000_tokens": {
+        "A": 0.662452187954794,
+        "B": 0.4646143299504518
+      },
+      "paired_change_percent": -29.79117301954223,
+      "ci95_seed_block_percent": [
+        -31.5452891267222,
+        -27.99210860598253
+      ]
+    }
+  ],
+  "rdma_error_rows": 0,
+  "limits": "Same-process paired CPU efficiency, Student-t across3balanced seed blocks. Interior1Hz samples omit edges, especially noisy at4K. Separate from TPS and sensor energy. Static producer1, adaptive25/min2048; no addition to tiled2speed results."
+}

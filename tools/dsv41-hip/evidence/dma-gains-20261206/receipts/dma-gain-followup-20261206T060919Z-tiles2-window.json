@@ -1,0 +1,36 @@
+{
+  "controller_pid": 1504664,
+  "controller_start": "35861102",
+  "started": 358611.443786969,
+  "work_deadline": 359511.443786969,
+  "overall_deadline": 359811.443786969,
+  "shutdown_attempted": true,
+  "private_runs": [],
+  "restored": true,
+  "recovering": true,
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-followup-20261206T060919Z-tiles2-window.baseline.conf",
+  "baseline_snapshot": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-followup-20261206T060919Z-tiles2-window.baseline.json",
+  "baseline_config_sha256": "385c081a48182bd5862c2a9bbeccfe67b58b3dc363e785e414e3ffeb687cc007",
+  "operation": "rank0-log",
+  "child_pid": null,
+  "child_start": null,
+  "samplers": [
+    {
+      "child_pid": 1504766,
+      "child_start": "35861594",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-followup-20261206T060919Z-tiles2-andromeda.jsonl",
+      "started": 358615.945242843
+    },
+    {
+      "child_pid": 1504767,
+      "child_start": "35861594",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-followup-20261206T060919Z-tiles2-vivian.jsonl",
+      "started": 358615.945684988
+    }
+  ],
+  "recovery_started": 358790.519891126,
+  "recovery_errors": [],
+  "recovery_finished": 358879.441332782,
+  "finished": true,
+  "work_error": null
+}

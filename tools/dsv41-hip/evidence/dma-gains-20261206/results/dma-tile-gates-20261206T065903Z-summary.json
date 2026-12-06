@@ -1,0 +1,169 @@
+{
+  "run": "dma-tile-gates-20261206T065903Z",
+  "bundle": "dma-adaptive-cadence-v1",
+  "controller_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "checks": [
+    {
+      "label": "tiles1-event-inplace",
+      "checks": [
+        {
+          "rank": 0,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        },
+        {
+          "rank": 1,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "tiles2-event-inplace",
+      "checks": [
+        {
+          "rank": 0,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        },
+        {
+          "rank": 1,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "tiles4-event-inplace",
+      "checks": [
+        {
+          "rank": 0,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        },
+        {
+          "rank": 1,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "tiles4-host_signal-inplace",
+      "checks": [
+        {
+          "rank": 0,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        },
+        {
+          "rank": 1,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "label": "tiles4-event-separate",
+      "checks": [
+        {
+          "rank": 0,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        },
+        {
+          "rank": 1,
+          "gpu_pattern_cases": 24,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "fault": "ticket_site",
+      "passed": true
+    },
+    {
+      "fault": "site",
+      "passed": true
+    },
+    {
+      "fault": "abort",
+      "passed": true
+    },
+    {
+      "fault": "close",
+      "passed": true
+    },
+    {
+      "fault": "stall",
+      "passed": true
+    },
+    {
+      "fault": "kill",
+      "passed": true
+    },
+    {
+      "partial_failure": "duplicate",
+      "producer_fence": "event",
+      "passed": true
+    },
+    {
+      "partial_failure": "out_of_order",
+      "producer_fence": "event",
+      "passed": true
+    },
+    {
+      "partial_failure": "abort",
+      "producer_fence": "event",
+      "passed": true
+    },
+    {
+      "partial_failure": "close",
+      "producer_fence": "event",
+      "passed": true
+    },
+    {
+      "partial_failure": "kill",
+      "producer_fence": "event",
+      "passed": true
+    },
+    {
+      "partial_failure": "withheld",
+      "producer_fence": "event",
+      "passed": true
+    },
+    {
+      "partial_failure": "duplicate",
+      "producer_fence": "host_signal",
+      "passed": true
+    },
+    {
+      "partial_failure": "out_of_order",
+      "producer_fence": "host_signal",
+      "passed": true
+    },
+    {
+      "partial_failure": "abort",
+      "producer_fence": "host_signal",
+      "passed": true
+    },
+    {
+      "partial_failure": "close",
+      "producer_fence": "host_signal",
+      "passed": true
+    },
+    {
+      "partial_failure": "kill",
+      "producer_fence": "host_signal",
+      "passed": true
+    },
+    {
+      "partial_failure": "withheld",
+      "producer_fence": "host_signal",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "partial_failures_passed": true,
+  "limits": "Standalone GPU-produced/verified original collective buffers, actual partial producers, coherent markers and expected failures; not end-to-end performance acceptance."
+}

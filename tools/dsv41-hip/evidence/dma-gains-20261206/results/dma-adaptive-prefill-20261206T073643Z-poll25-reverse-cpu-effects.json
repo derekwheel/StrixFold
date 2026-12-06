@@ -1,0 +1,32 @@
+{
+  "run": "dma-adaptive-prefill-20261206T073643Z-poll25-reverse",
+  "summary": [
+    {
+      "host": "andromeda",
+      "tokens": 65536,
+      "median_cpu_seconds_per_1000_tokens": {
+        "A": 0.7290492607539945,
+        "B": 0.5477603440070339
+      },
+      "paired_change_percent": -24.86694308496138,
+      "ci95_seed_block_percent": [
+        -25.468601584622007,
+        -24.260427666499954
+      ]
+    },
+    {
+      "host": "vivian",
+      "tokens": 65536,
+      "median_cpu_seconds_per_1000_tokens": {
+        "A": 0.6665399149662086,
+        "B": 0.45501459137719763
+      },
+      "paired_change_percent": -31.733414405589063,
+      "ci95_seed_block_percent": [
+        -35.22888944943544,
+        -28.04930054301169
+      ]
+    }
+  ],
+  "limits": "Two sampled same-process seed pairs; limited replication. CPU efficiency separate from token throughput."
+}

@@ -1,9 +1,6 @@
 # Optional DMA-BUF prefill profiles
 
-Status: CPU qualification is complete. Fixed-startup speed confirmation is still
-running; the final results/qualification record will identify whether that
-profile meets its confidence requirement. Production continues on captured 6f
-DMA-on. Preparing files does not activate a profile.
+Status: CPU qualification is complete. Fixed-startup speed confirmation is complete; both32K/65K pass the predeclared stage-adjusted confidence requirement. Production remains on captured6f DMA-on. Preparing files does not activate a profile. See [final measured results](DMA-GAIN-RESULTS.md).
 
 The tested native build and GPU objects already exist identically on both hosts:
 `~/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1`, compiled from

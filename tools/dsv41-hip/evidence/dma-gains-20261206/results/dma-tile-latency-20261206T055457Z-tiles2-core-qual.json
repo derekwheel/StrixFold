@@ -1,0 +1,54 @@
+{
+  "run": "dma-tile-latency-20261206T055457Z-tiles2",
+  "source_receipt_sha256": "fe4f0887f01319703dc388e315565a22bb62644be6d3be7e049529ba35f51460",
+  "original_failure": "Work budget exhausted; recovery takes precedence",
+  "cases": 24,
+  "short": [
+    {
+      "tokens": 512,
+      "modes": {
+        "A": {
+          "median": 0.7449963055260014,
+          "p95": 0.792885720031336,
+          "max_background_gap": 0.997357974993065
+        },
+        "B": {
+          "median": 0.7531088440155145,
+          "p95": 0.7844377790461294,
+          "max_background_gap": 0.815842756011989
+        }
+      },
+      "p95_ratio": 0.9893453233274618,
+      "max_gap_ratio": 0.8180039428848622
+    },
+    {
+      "tokens": 4096,
+      "modes": {
+        "A": {
+          "median": 2.8653760939778294,
+          "p95": 2.884167777025141,
+          "max_background_gap": 1.5874561370001175
+        },
+        "B": {
+          "median": 2.8670092950051185,
+          "p95": 2.8887748640263453,
+          "max_background_gap": 1.5930193240055814
+        }
+      },
+      "p95_ratio": 1.001597371358873,
+      "max_gap_ratio": 1.003504466596461
+    }
+  ],
+  "solo_decode_ratio": 1.0014803415104248,
+  "full_logits_equal": true,
+  "exact_generated_tokens": true,
+  "core_passed": true,
+  "completed_extended": {
+    "long_mixed_max_gap_ratio": 0.7877518555307175
+  },
+  "needed_checks": [
+    "c8",
+    "vision"
+  ],
+  "limits": "Offline qualification of already completed core data. Original failed reserved-budget receipt and every sample remain unchanged. Missing functional checks require a new bounded window; this is not a complete retention claim."
+}

@@ -1,0 +1,58 @@
+{
+  "run": "dma-steal-qual-20261206T035219Z",
+  "bundle": "dma-engram-steal-v1",
+  "threads": 8,
+  "native_commit": "e38b42b25d1eccaca7f80f6a08f74457bd40a3d9",
+  "regrade_commit": "59989f5380d7a2b7b973e9a139289458739b2e7f",
+  "original_receipt_sha256": "a5e47ea30113c80caea97aee6d923eee59ad24998055ffd13114e4b9f98318a1",
+  "original_readiness_probe": {
+    "prompt_logits": "request",
+    "sha256": "15948e5994abffbb5d030b90f626e463a9f27163cd7ad3f0ffa9ff689900e839",
+    "rows": 42
+  },
+  "full_logits_equal": true,
+  "original_4k_golden_matches": true,
+  "owner_raw_rereads": true,
+  "model_remote_rows": 27264,
+  "model_remote_bytes": 7197696,
+  "grants": 426,
+  "outputs": [
+    {
+      "case": 0,
+      "tokens": 512,
+      "exact_tokens_equal": true,
+      "raw": [
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-0-512-mode0.json",
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-0-512-mode1.json"
+      ]
+    },
+    {
+      "case": 1,
+      "tokens": 4096,
+      "exact_tokens_equal": true,
+      "raw": [
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-1-4096-mode0.json",
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-1-4096-mode1.json"
+      ]
+    },
+    {
+      "case": 2,
+      "tokens": 16384,
+      "exact_tokens_equal": true,
+      "raw": [
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-2-16384-mode0.json",
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-2-16384-mode1.json"
+      ]
+    },
+    {
+      "case": 3,
+      "tokens": 16384,
+      "exact_tokens_equal": true,
+      "raw": [
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-3-16384-mode0.json",
+        "/home/andromeda/tfp/prefill-optimization/results/dma-steal-qual-20261206T035219Z-3-16384-mode1.json"
+      ]
+    }
+  ],
+  "limits": "Offline regrade of retained raw data. Original failed receipt retained. Only the42-token readiness probe is separated from declared requests. Verification duplicates owner reads; timings are correctness evidence, not performance results."
+}

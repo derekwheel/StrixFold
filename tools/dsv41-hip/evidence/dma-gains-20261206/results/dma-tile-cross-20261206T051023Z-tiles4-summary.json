@@ -1,0 +1,139 @@
+{
+  "run": "dma-tile-cross-20261206T051023Z-tiles4",
+  "bundle": "dma-producer-tiles-v2",
+  "native_commit": "e6ae547ff8c094e31ad9b675ad7ff907fcdec888",
+  "controller_commit": "0a932eaf519c3938a1faee82bc0bf0b6e8712d32",
+  "tiles": 4,
+  "reverse": false,
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    }
+  ],
+  "summary": [
+    {
+      "tokens": 4096,
+      "pairs": 6,
+      "modes": {
+        "A": {
+          "median_tps": 1691.601559586123,
+          "median_ttft": 2.4224969155038707,
+          "min_tps": 1685.0308702921159,
+          "max_tps": 1699.5103119945768
+        },
+        "B": {
+          "median_tps": 1707.3799302364894,
+          "median_ttft": 2.4000054899952374,
+          "min_tps": 1555.1863338000896,
+          "max_tps": 1719.3612841479594
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 3,
+        "change_percent": -0.5228266912581359,
+        "ci95_percent": [
+          -6.853222882562189,
+          6.237792822623707
+        ]
+      }
+    },
+    {
+      "tokens": 8192,
+      "pairs": 6,
+      "modes": {
+        "A": {
+          "median_tps": 1739.1614215590816,
+          "median_ttft": 4.711873980500968,
+          "min_tps": 1687.2336021469382,
+          "max_tps": 1750.3162726638918
+        },
+        "B": {
+          "median_tps": 1752.4787043799975,
+          "median_ttft": 4.676189025514759,
+          "min_tps": 1715.9406106921997,
+          "max_tps": 1762.1520626235126
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 3,
+        "change_percent": 1.124093830040258,
+        "ci95_percent": [
+          -2.0224744767302374,
+          4.37171482268228
+        ]
+      }
+    },
+    {
+      "tokens": 16384,
+      "pairs": 6,
+      "modes": {
+        "A": {
+          "median_tps": 1756.1684840660544,
+          "median_ttft": 9.331907587504247,
+          "min_tps": 1736.7616709080437,
+          "max_tps": 1765.6534706772627
+        },
+        "B": {
+          "median_tps": 1774.1877592147882,
+          "median_ttft": 9.23694426898146,
+          "min_tps": 1747.4885451720554,
+          "max_tps": 1778.3348581527234
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 3,
+        "change_percent": 1.0034452208602733,
+        "ci95_percent": [
+          -1.2290198056030566,
+          3.2863694012630784
+        ]
+      }
+    },
+    {
+      "tokens": 32768,
+      "pairs": 6,
+      "modes": {
+        "A": {
+          "median_tps": 1764.7459325797417,
+          "median_ttft": 18.572265430993866,
+          "min_tps": 1753.043055482143,
+          "max_tps": 1766.048578408509
+        },
+        "B": {
+          "median_tps": 1781.5939188230814,
+          "median_ttft": 18.396667558001354,
+          "min_tps": 1778.2557225938422,
+          "max_tps": 1782.363360074764
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 3,
+        "change_percent": 1.0129056016231899,
+        "ci95_percent": [
+          0.5438004110823246,
+          1.4841994868313808
+        ]
+      }
+    }
+  ],
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "partial_gather_counts": [
+    [
+      "7280",
+      "29120"
+    ]
+  ],
+  "limits": "One native process, frozen code inputs, each seed warmed once, balanced opposite orders within seed. CI across seed blocks; confirm another independent window before retention. Both modes include the same private per-site one-byte control read. Engine caches disabled; filesystem unpurged. Declared priming/warmups retained in raw data."
+}

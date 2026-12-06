@@ -1,0 +1,40 @@
+{
+  "run": "dma-steal-long-20261206T081115Z",
+  "tokens": 131072,
+  "bundle": "dma-engram-steal-v1",
+  "threads": 8,
+  "controller_commit": "da53a65266138ec649854220e74a80735da45a7d",
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_DS_ENGRAM_STEAL_THREADS": "8",
+        "TF_DS_ENGRAM_STEAL_VERIFY": "0"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_DS_ENGRAM_STEAL_THREADS": "8",
+        "TF_DS_ENGRAM_STEAL_VERIFY": "0"
+      }
+    }
+  ],
+  "summary": {
+    "A": {
+      "median_tps": 1696.315377451907,
+      "median_ttft": 77.28265275948797
+    },
+    "B": {
+      "median_tps": 1693.8746856903188,
+      "median_ttft": 77.39412983000511
+    }
+  },
+  "median_throughput_change_percent": -0.1438819569775096,
+  "remote_rows": 435994,
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "limits": "Two full declared context warmups, then four ABBA observations, filesystem unpurged. Only2measurements/mode, no confidence-qualified speed claim. Both controls keep the same auxiliary allocations. Producer tiling1 and busy polling; no composition claim with selected tile2 profile. Larger-context IO imbalance, rather than short warm-input kernel time, motivated this screen."
+}

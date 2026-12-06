@@ -1,0 +1,60 @@
+{
+  "runs": [
+    "dma-tile-cross-20261206T040003Z-tiles2",
+    "dma-tile-cross-20261206T041429Z-tiles2",
+    "dma-tile-cross-20261206T053802Z-tiles2-reverse"
+  ],
+  "summary": [
+    {
+      "tokens": 4096,
+      "runs": 2,
+      "pairs_total": 8,
+      "equal_run_geometric_gain_percent": 0.9788735557162257,
+      "ci95_process_cluster_percent": [
+        -0.5813350584117929,
+        2.5635670180468377
+      ]
+    },
+    {
+      "tokens": 8192,
+      "runs": 2,
+      "pairs_total": 8,
+      "equal_run_geometric_gain_percent": 0.9380347780758578,
+      "ci95_process_cluster_percent": [
+        0.3650140677037122,
+        1.5143270740454897
+      ]
+    },
+    {
+      "tokens": 16384,
+      "runs": 2,
+      "pairs_total": 8,
+      "equal_run_geometric_gain_percent": 0.921434214674359,
+      "ci95_process_cluster_percent": [
+        0.46015567379110767,
+        1.384830788232876
+      ]
+    },
+    {
+      "tokens": 32768,
+      "runs": 2,
+      "pairs_total": 8,
+      "equal_run_geometric_gain_percent": 0.8215781454777545,
+      "ci95_process_cluster_percent": [
+        0.6864135882617911,
+        0.9569241517778225
+      ]
+    },
+    {
+      "tokens": 65536,
+      "runs": 2,
+      "pairs_total": 8,
+      "equal_run_geometric_gain_percent": 0.7687087007365281,
+      "ci95_process_cluster_percent": [
+        -0.1633054527920326,
+        1.7094235668269095
+      ]
+    }
+  ],
+  "limits": "Equal-weight paired-effect means from two independent native-process windows per size. Student-t df1 across process windows; broad intervals reflect only2clusters and differing seed counts. Not pseudoreplicated by within-process repeats. All engine cache counts0; filesystem unpurged."
+}

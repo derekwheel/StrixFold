@@ -1,0 +1,154 @@
+{
+  "hip_objects": [
+    {
+      "origin": "glue.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".dynsym",
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux_attn.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux_index.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux_hc.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".dynamic",
+        ".symtab",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "exl3.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".dynsym",
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "exl3_pf.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".dynsym",
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "coll.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux_gate.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux_rope.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "dense.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "aux_markov.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    },
+    {
+      "origin": "vision.hip",
+      "object_equal": false,
+      "code_equal": true,
+      "changed_sections": [
+        ".dynsym",
+        ".gnu.hash",
+        ".hash",
+        ".dynstr",
+        ".strtab"
+      ]
+    }
+  ],
+  "source_inputs_equal": true,
+  "all_hip_code_equal": true
+}

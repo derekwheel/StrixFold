@@ -1,0 +1,36 @@
+{
+  "controller_pid": 1579476,
+  "controller_start": "36592665",
+  "started": 365927.086083588,
+  "work_deadline": 366827.086083588,
+  "overall_deadline": 367127.086083588,
+  "shutdown_attempted": true,
+  "private_runs": [],
+  "restored": true,
+  "recovering": true,
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/dma-steal-long-20261206T081115Z-window.baseline.conf",
+  "baseline_snapshot": "/home/andromeda/tfp/prefill-optimization/receipts/dma-steal-long-20261206T081115Z-window.baseline.json",
+  "baseline_config_sha256": "385c081a48182bd5862c2a9bbeccfe67b58b3dc363e785e414e3ffeb687cc007",
+  "operation": "rank0-log",
+  "child_pid": null,
+  "child_start": null,
+  "samplers": [
+    {
+      "child_pid": 1579578,
+      "child_start": "36593194",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-steal-long-20261206T081115Z-andromeda.jsonl",
+      "started": 365931.94313216
+    },
+    {
+      "child_pid": 1579579,
+      "child_start": "36593194",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-steal-long-20261206T081115Z-vivian.jsonl",
+      "started": 365931.943550627
+    }
+  ],
+  "recovery_started": 366446.25859084,
+  "recovery_errors": [],
+  "recovery_finished": 366489.516964636,
+  "finished": true,
+  "work_error": null
+}

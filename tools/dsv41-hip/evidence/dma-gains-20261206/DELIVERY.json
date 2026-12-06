@@ -1,0 +1,104 @@
+{
+  "schema": "strixfold-dma-gain-delivery/1",
+  "assembled_utc": "2026-12-06T09:12:31.382192+00:00",
+  "static": {
+    "32768": {
+      "tokens": 32768,
+      "runs": [
+        "dma-static-final-20261206T074324Z-32768-tiles2",
+        "dma-static-final-20261206T082140Z-32768-tiles2",
+        "dma-static-final-20261206T082858Z-32768-tiles2",
+        "dma-static-final-20261206T083619Z-32768-tiles2"
+      ],
+      "clusters": 4,
+      "paired_observations": 12,
+      "mean_window_gain_percent": 0.7373408941674852,
+      "ci95_window_percent": [
+        0.5669113777672382,
+        0.9080592353875708
+      ],
+      "window_effects_percent": [
+        0.8817108782712092,
+        0.7420516004741035,
+        0.627266730267475,
+        0.6985054994366183
+      ],
+      "summary": {
+        "A": {
+          "samples": 12,
+          "median_tps": 1782.654855917801,
+          "median_ttft": 18.38570236400119,
+          "min_tps": 1771.5254424583209,
+          "max_tps": 1794.8882275643084
+        },
+        "B": {
+          "samples": 12,
+          "median_tps": 1798.155460189442,
+          "median_ttft": 18.22705782201956,
+          "min_tps": 1786.720589626519,
+          "max_tps": 1802.697488568649
+        }
+      },
+      "stage_adjusted_ci_percent": [
+        0.5137340653000491,
+        0.9614451676317329
+      ],
+      "speed_gain_qualified": true,
+      "exact_tokens": true,
+      "full_logits_equal": true,
+      "caveats": "Each window has four restarted processes in ABBA order, one retained warmup/process. CI uses equally weighted independent window means; within-window repeats are not independent clusters. Same two frozen code fixtures; engine caches0, filesystem unpurged. Checkpoints at12 then24 pairs. Retention uses97.5% pointwise stage intervals at the two predeclared12/24 checks/context (Bonferroni95% simultaneous stage coverage). No cross-workload or 2K claim."
+    },
+    "65536": {
+      "tokens": 65536,
+      "runs": [
+        "dma-static-final-20261206T075530Z-65536-tiles2",
+        "dma-static-final-20261206T084414Z-65536-tiles2",
+        "dma-static-final-20261206T085408Z-65536-tiles2",
+        "dma-static-final-20261206T090349Z-65536-tiles2"
+      ],
+      "clusters": 4,
+      "paired_observations": 12,
+      "mean_window_gain_percent": 0.8605392579109262,
+      "ci95_window_percent": [
+        0.7448066140269921,
+        0.9764048520213835
+      ],
+      "window_effects_percent": [
+        0.9209645460632767,
+        0.7926739768138646,
+        0.925953989070713,
+        0.8026432818482417
+      ],
+      "summary": {
+        "A": {
+          "samples": 12,
+          "median_tps": 1763.8618897002793,
+          "median_ttft": 37.16226560249925,
+          "min_tps": 1751.4247830989652,
+          "max_tps": 1770.5595679851942
+        },
+        "B": {
+          "samples": 12,
+          "median_tps": 1778.7549141555637,
+          "median_ttft": 36.85132379850256,
+          "min_tps": 1773.3500310084607,
+          "max_tps": 1783.093780894516
+        }
+      },
+      "stage_adjusted_ci_percent": [
+        0.7086828642099285,
+        1.0126246325066397
+      ],
+      "speed_gain_qualified": true,
+      "exact_tokens": true,
+      "full_logits_equal": true,
+      "caveats": "Each window has four restarted processes in ABBA order, one retained warmup/process. CI uses equally weighted independent window means; within-window repeats are not independent clusters. Same two frozen code fixtures; engine caches0, filesystem unpurged. Checkpoints at12 then24 pairs. Retention uses97.5% pointwise stage intervals at the two predeclared12/24 checks/context (Bonferroni95% simultaneous stage coverage). No cross-workload or 2K claim."
+    }
+  },
+  "cpu_profile_qualified": true,
+  "speed_profile_qualified": true,
+  "numerical_cache_qualified": true,
+  "latest_context_screen": 262144,
+  "target_2000_achieved": false,
+  "production_promoted": false
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "df": 3,
+    "critical": 4.176534846,
+    "numerically_integrated_cdf": 0.9874999999991728,
+    "target": 0.9875
+  },
+  {
+    "df": 9,
+    "critical": 2.685010846,
+    "numerically_integrated_cdf": 0.9874999999832814,
+    "target": 0.9875
+  }
+]

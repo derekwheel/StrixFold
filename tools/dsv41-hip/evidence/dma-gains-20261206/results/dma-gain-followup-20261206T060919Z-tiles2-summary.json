@@ -1,0 +1,30 @@
+{
+  "run": "dma-gain-followup-20261206T060919Z-tiles2",
+  "kind": "tiles",
+  "value": 2,
+  "min_rows": 0,
+  "bundle": "dma-producer-tiles-v2",
+  "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b",
+  "native_commit": "e6ae547ff8c094e31ad9b675ad7ff907fcdec888",
+  "checks": [
+    "c8",
+    "vision"
+  ],
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    }
+  ],
+  "passed": true
+}

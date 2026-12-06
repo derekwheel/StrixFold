@@ -1,0 +1,61 @@
+{
+  "run": "dma-adaptive-prefill-20261206T073643Z-poll25-reverse",
+  "bundle": "dma-adaptive-cadence-v1",
+  "native_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "controller_commit": "0034a0ca6aa591afd560f4b91fc00be3211ecedf",
+  "poll_us": 25,
+  "min_rows": 2048,
+  "tiles": 1,
+  "reverse": true,
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "1",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "25",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "2048"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "1",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "25",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "2048"
+      }
+    }
+  ],
+  "summary": [
+    {
+      "tokens": 65536,
+      "pairs": 2,
+      "modes": {
+        "A": {
+          "median_tps": 1765.1562596389326,
+          "median_ttft": 37.135018247005064,
+          "min_tps": 1764.7162731742876,
+          "max_tps": 1765.5962461035774
+        },
+        "B": {
+          "median_tps": 1766.0336230238445,
+          "median_ttft": 37.11693659401499,
+          "min_tps": 1763.1673648740566,
+          "max_tps": 1768.8998811736326
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 2,
+        "change_percent": 0.049575910629175865,
+        "ci95_percent": [
+          -2.3024421393934382,
+          2.4582175757018727
+        ]
+      }
+    }
+  ],
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "limits": "One native process, frozen code inputs, each seed warmed once, balanced opposite orders within seed. CI across seed blocks; confirm another independent window before retention. Both modes include the same private two-byte control at a prefill chunk boundary. Engine caches disabled; filesystem unpurged. Declared priming/warmups retained in raw data."
+}

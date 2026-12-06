@@ -1,0 +1,58 @@
+{
+  "run": "dma-tile-cross-20261206T062103Z-tiles2",
+  "bundle": "dma-producer-tiles-v2",
+  "native_commit": "e6ae547ff8c094e31ad9b675ad7ff907fcdec888",
+  "controller_commit": "234ea136c703b044e8101f9e25e9cf835147719b",
+  "tiles": 2,
+  "reverse": false,
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "4"
+      }
+    }
+  ],
+  "summary": [
+    {
+      "tokens": 131072,
+      "pairs": 1,
+      "modes": {
+        "A": {
+          "median_tps": 1443.1633269860588,
+          "median_ttft": 90.83544172503753,
+          "min_tps": 1443.1633269860588,
+          "max_tps": 1443.1633269860588
+        },
+        "B": {
+          "median_tps": 1555.3476252730513,
+          "median_ttft": 84.28445168101462,
+          "min_tps": 1555.3476252730513,
+          "max_tps": 1555.3476252730513
+        }
+      },
+      "effect_by_seed_block": {
+        "blocks": 1,
+        "change_percent": 7.773499796539407,
+        "ci95_percent": null
+      }
+    }
+  ],
+  "exact_tokens": true,
+  "full_logits_equal": true,
+  "partial_gather_counts": [
+    [
+      "2640",
+      "5280"
+    ]
+  ],
+  "limits": "One native process, frozen code inputs, each seed warmed once, balanced opposite orders within seed. CI across seed blocks; confirm another independent window before retention. Both modes include the same private per-site one-byte control read. Engine caches disabled; filesystem unpurged. Declared priming/warmups retained in raw data."
+}

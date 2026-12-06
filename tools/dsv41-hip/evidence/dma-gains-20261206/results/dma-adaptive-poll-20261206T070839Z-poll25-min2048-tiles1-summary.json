@@ -1,0 +1,71 @@
+{
+  "run": "dma-adaptive-poll-20261206T070839Z-poll25-min2048-tiles1",
+  "bundle": "dma-adaptive-cadence-v1",
+  "native_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "controller_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "1",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "25",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "2048"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PRODUCER_TILES": "1",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "25",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "2048"
+      }
+    }
+  ],
+  "poll_us": 25,
+  "min_rows": 2048,
+  "tiles": 1,
+  "cases": 24,
+  "short": [
+    {
+      "tokens": 512,
+      "modes": {
+        "A": {
+          "median": 0.7543857845303137,
+          "p95": 0.7714701289660297,
+          "max_background_gap": 0.8531270539970137
+        },
+        "B": {
+          "median": 0.7463953494734596,
+          "p95": 0.780837151047308,
+          "max_background_gap": 0.8094426880124956
+        }
+      },
+      "p95_ratio": 1.0121417819427856,
+      "max_gap_ratio": 0.9487950056444101
+    },
+    {
+      "tokens": 4096,
+      "modes": {
+        "A": {
+          "median": 2.8646918979939073,
+          "p95": 2.8816780369961634,
+          "max_background_gap": 1.6552224070183001
+        },
+        "B": {
+          "median": 2.8637608750141226,
+          "p95": 2.8818063819780946,
+          "max_background_gap": 1.5890431790030561
+        }
+      },
+      "p95_ratio": 1.0000445382795313,
+      "max_gap_ratio": 0.9600179240356838
+    }
+  ],
+  "solo_decode_ratio": 0.9952429722276581,
+  "full_logits_equal": true,
+  "exact_generated_tokens": true,
+  "screen_passed": true,
+  "limits": "Same native processes, balanced paired controls, explicit per-input lookup warmups retained. Engine KV/disk caches disabled; filesystem unpurged. Warm-prefix latency qualification, not first-look storage performance. Requested cadence is filtered by native chunk rows: below min_rows the effective poll is0 for both controls. No production promotion."
+}
