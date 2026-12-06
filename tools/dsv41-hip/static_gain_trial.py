@@ -9,7 +9,7 @@ from research_window import Window,W
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bundle',default='dma-adaptive-cadence-v1');p.add_argument('--tiles',type=int,choices=(2,4),required=True)
  p.add_argument('--tokens',type=int,choices=(32768,65536),required=True);p.add_argument('--api',action='store_true');a=p.parse_args();commit=identity()
- rid='dma-static-final-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+f'-{a.tokens}-tiles{a.tiles}';rows=[];exact={};logits={};all_effective=[]
+ rid='dma-static-final-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+f'-{a.tokens}-tiles{a.tiles}';rows=[];exact={};logits={};all_effective=[];api_config=None
  with Window(rid)as window:
   recovery=json.loads(window.path.read_text())['recovery_config'];window.sample(rid)
   for block,mode in enumerate(('A','B','B','A')):
@@ -27,9 +27,7 @@ def main():
     row=json.loads(out.read_text());row.update(resource_run=rid,mode=mode,block=block,repetition=rep,warmup=rep==0,seed=seed,bundle=bundle,tiles=1 if mode=='A'else a.tiles,controller_commit=commit,native_commit=json.loads((W/'deploy'/bundle/'DEPLOY.json').read_text())['commit'],config_sha256=hashlib.sha256(config.read_bytes()).hexdigest(),fixture_sha256=hashlib.sha256(fixture.read_bytes()).hexdigest())
     if seed in exact and exact[seed]!=row['token_ids_sha256']:raise RuntimeError('Fixed-startup generated tokens changed')
     exact[seed]=row['token_ids_sha256'];out.write_text(json.dumps(row,indent=2));rows.append(row)
-   if a.api and block==2:
-    cases='health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,seeded,concurrent,cancel,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting'
-    window.run([sys.executable,str(SOURCE/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-api.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],'api',130,minimum=150)
+   if mode=='B':api_config=config
    window.stop(config,run);log=W/'profiles'/(run+'-rank0.log');window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',str(log)],'log-'+str(block),15)
    (W/'profiles'/(run+'-rank1.log')).write_bytes((W/'runs'/run/'rank1.log').read_bytes())
    entries=[json.loads(l)for l in log.read_text().splitlines()if l.startswith('{"prompt_logits"')and json.loads(l)['rows']==a.tokens][:4]
@@ -38,6 +36,14 @@ def main():
     if seed in logits and entry['sha256']!=logits[seed]:raise RuntimeError('Fixed-startup full FP32 vocabulary logits changed')
     logits[seed]=entry['sha256']
    if mode=='B'and not re.search(r'bulk_rdma_tiles prepared_gathers=[1-9][0-9]*',log.read_text()):raise RuntimeError('No actual partial producers in fixed-startup candidate')
+  # Keep functional-test work outside all ABBA timing blocks, so it cannot alter the last control's cache/thermal state.
+  if a.api:
+   if api_config is None:raise RuntimeError('Missing fixed candidate configuration')
+   api_run=rid+'-api';window.start(api_config,api_run)
+   effective(api_run,{'TF_COLL_BULK':'rdma_dmabuf','TF_COLL_BULK_PRODUCER_TILES':str(a.tiles)})
+   cases='health,probe,repeat,stream_equal,short,system_multi,tools,json,thinking,stop,max_tokens,seeded,concurrent,cancel,drafts,drafts_budget,drafts_eos,drafts_cancel,drafts_accounting'
+   window.run([sys.executable,str(SOURCE/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',str(W/'results'/(rid+'-api.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],'api',130,minimum=150)
+   window.stop(api_config,api_run)
   summaries={}
   for mode in('A','B'):
    rs=[r for r in rows if r['mode']==mode and not r['warmup']]
