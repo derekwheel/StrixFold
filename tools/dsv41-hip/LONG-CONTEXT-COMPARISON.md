@@ -65,3 +65,29 @@ physical reads4.69GiB/5.07GiB on Andromeda/Vivian; first DMA-off was about92%
 with4.11GiB/1.30GiB. I/O and filesystem state are material; the large initial
 original-to-branch difference is not an isolated compute/transport speedup.
 The250K/500K suite continues, followed by the approved1M queue.
+
+## Completed250K checkpoint
+
+[Both completed blocks and raw evidence](performance/snapshots/original19e-to7c-long-20261206-250k/comparison.json)
+retain all samples from120K/250K. Only two first-after-start observations per
+mode/context; intervals are exploratory and too wide for a small-gain claim.
+
+|Mode|Median uncached t/s|Observed t/s range|Median TTFTs|Observed TTFTs range|
+|---|---:|---:|---:|---:|
+|original|1113.86|1013.93–1213.80|226.2886|205.9924–246.5848|
+|dma_off|1591.37|1588.63–1594.10|157.1243|156.8534–157.3953|
+|dma_on|1511.37|1381.03–1641.71|166.6799|152.3070–181.0527|
+
+Exact generated IDs and full final FP32 vocabulary hashes match. DMA-on's
+pooled median is lower than DMA-off's; do not report an independent DMA gain
+at250K. First-pass GPU activity was about79%original,95%off,79%on.
+Andromeda physically read9.75/9.74/9.60GiB and Vivian5.10/5.22/4.37GiB
+respectively. Similar byte totals do not establish similar exposed I/O latency.
+
+Both250K DMA-on logs report220618684928payload bytes/rank,0bulk staging-copy
+bytes and8registrations. They report603961319 versus419916023producer-event
+queries. Producer waits and finish/background-worker times overlap, include
+GPU/dependency waits, and must not be added or treated as network-only time.
+These counters motivate follow-up profiling; no causal explanation is established
+from two observations. The500K and approved1M trials retain the same native
+build and profile settings for this comparison.

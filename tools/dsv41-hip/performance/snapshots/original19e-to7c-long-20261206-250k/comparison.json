@@ -1,0 +1,176 @@
+{
+  "schema": "strixfold-long-production-comparison/1",
+  "original_reference": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+  "candidate_native": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "runs": [
+    "long-production-20261206T194417Z-120000-b1-original",
+    "long-production-20261206T194921Z-120000-b1-dma_off",
+    "long-production-20261206T195312Z-120000-b1-dma_on",
+    "long-production-20261206T195710Z-120000-b2-dma_on",
+    "long-production-20261206T200053Z-120000-b2-dma_off",
+    "long-production-20261206T200441Z-120000-b2-original",
+    "long-production-20261206T200939Z-250000-b1-original",
+    "long-production-20261206T201609Z-250000-b1-dma_off",
+    "long-production-20261206T202123Z-250000-b1-dma_on",
+    "long-production-20261206T202700Z-250000-b2-dma_on",
+    "long-production-20261206T203208Z-250000-b2-dma_off",
+    "long-production-20261206T203722Z-250000-b2-original"
+  ],
+  "cases": [
+    {
+      "tokens": 120000,
+      "modes": {
+        "original": {
+          "samples": 2,
+          "median_tps": 1117.5572179222127,
+          "min_tps": 935.8084677065913,
+          "max_tps": 1299.3059681378343,
+          "median_ttft": 110.30736606247956,
+          "min_ttft": 92.36996143998113,
+          "max_ttft": 128.244770684978
+        },
+        "dma_off": {
+          "samples": 2,
+          "median_tps": 1650.9500906778094,
+          "min_tps": 1634.0576393678912,
+          "max_tps": 1667.8425419877276,
+          "median_ttft": 72.70597136649303,
+          "min_ttft": 71.96219642600045,
+          "max_ttft": 73.44974630698562
+        },
+        "dma_on": {
+          "samples": 2,
+          "median_tps": 1643.4915674456481,
+          "min_tps": 1558.1670175074478,
+          "max_tps": 1728.8161173838485,
+          "median_ttft": 73.22575553497882,
+          "min_ttft": 69.42471345496597,
+          "max_ttft": 77.02679761499166
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "throughput": {
+            "percent": 49.71385993210284,
+            "clusters": 2,
+            "ci95_percent": [
+              -78.80400448458187,
+              957.4752122147331
+            ]
+          },
+          "pairs": 2
+        },
+        "original_to_dma_on": {
+          "throughput": {
+            "percent": 48.84429829494863,
+            "clusters": 2,
+            "ci95_percent": [
+              -64.18988811293318,
+              518.6695312425709
+            ]
+          },
+          "pairs": 2
+        },
+        "dma_off_to_dma_on": {
+          "throughput": {
+            "percent": -0.5808157224378411,
+            "clusters": 2,
+            "ci95_percent": [
+              -41.49559969856361,
+              68.94753474078748
+            ]
+          },
+          "pairs": 2
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "3fea4c2626d9341f34cd7d87e4af62c13883484b3ba96cf28b95c7e9ff2a57c5",
+          "3fea4c2626d9341f34cd7d87e4af62c13883484b3ba96cf28b95c7e9ff2a57c5",
+          20261205
+        ]
+      ],
+      "exact_generated_ids": true,
+      "full_final_vocabulary_equal": true
+    },
+    {
+      "tokens": 250000,
+      "modes": {
+        "original": {
+          "samples": 2,
+          "median_tps": 1113.8638453963902,
+          "min_tps": 1013.9303731741537,
+          "max_tps": 1213.7973176186265,
+          "median_ttft": 226.28860344499117,
+          "min_ttft": 205.99237008899217,
+          "max_ttft": 246.58483680099016
+        },
+        "dma_off": {
+          "samples": 2,
+          "median_tps": 1591.3651519734121,
+          "min_tps": 1588.6284400342931,
+          "max_tps": 1594.1018639125311,
+          "median_ttft": 157.12433917401358,
+          "min_ttft": 156.85337344702566,
+          "max_ttft": 157.3953049010015
+        },
+        "dma_on": {
+          "samples": 2,
+          "median_tps": 1511.366864541339,
+          "min_tps": 1381.0250941595336,
+          "max_tps": 1641.7086349231445,
+          "median_ttft": 166.6798808290332,
+          "min_ttft": 152.30702431802638,
+          "max_ttft": 181.05273734004004
+        }
+      },
+      "comparisons": {
+        "original_to_dma_off": {
+          "throughput": {
+            "percent": 43.447190979072744,
+            "clusters": 2,
+            "ci95_percent": [
+              -55.251012059591766,
+              359.8337872398115
+            ]
+          },
+          "pairs": 2
+        },
+        "original_to_dma_on": {
+          "throughput": {
+            "percent": 35.72869488482993,
+            "clusters": 2,
+            "ci95_percent": [
+              -85.57321436893778,
+              1176.9496328741702
+            ]
+          },
+          "pairs": 2
+        },
+        "dma_off_to_dma_on": {
+          "throughput": {
+            "percent": -5.380723067187035,
+            "clusters": 2,
+            "ci95_percent": [
+              -67.76064377081727,
+              177.69808750660988
+            ]
+          },
+          "pairs": 2
+        }
+      },
+      "workload_fingerprints": [
+        [
+          "cc866b379ddb7134d6a48af9977b32e365a1ba2556959c1cff1aa99a2cc9f2d9",
+          "cc866b379ddb7134d6a48af9977b32e365a1ba2556959c1cff1aa99a2cc9f2d9",
+          20261205
+        ]
+      ],
+      "exact_generated_ids": true,
+      "full_final_vocabulary_equal": true
+    }
+  ],
+  "pending_blocks": [],
+  "measurement_protocol": "first-full-request-per-restart/v1",
+  "limits": "First full prompt after each model restart; no full-size warmup,42token readiness probe excluded. Prompt caches0; filesystem unpurged. Two planned ABC/CBA logical blocks, each mode in its own recovered window. Medians with two observations are averages of two values. Any confidence intervals are exploratory; do not advertise a small confirmed gain from two observations or pool with the short-context warmup protocol."
+}

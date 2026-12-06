@@ -1,0 +1,70 @@
+{
+  "run": "long-production-20261206T201609Z-250000-b1-dma_off",
+  "records": [
+    {
+      "request": "long-production-20261206T201609Z-250000-b1-dma_off-request.json",
+      "mode": "dma_off",
+      "tokens": 250000,
+      "host": "andromeda",
+      "sampled_seconds": 155.831802126,
+      "engine_prefill_seconds": 157.36845300000002,
+      "engine_prefill_tps": 1588.6284400342931,
+      "ttft_seconds": 157.3953049010015,
+      "mem_available_min_gib": 13.348751068115234,
+      "gpu_busy_mean_percent": 94.43506493506493,
+      "gpu_clock_mean_mhz": 2576.461038961039,
+      "cpu_busy_percent": 4.953666469896081,
+      "engine_cpu_cores": 1.2328035572909999,
+      "engine_cpu_seconds_per_1000_tokens": 0.7760175546551261,
+      "reported_power_mean_w": 120.30612337662338,
+      "reported_energy_joules_per_token": 0.07572955408882544,
+      "process_io_deltas": {
+        "rchar": 999356992,
+        "wchar": 0,
+        "syscr": 7570891,
+        "syscw": 0,
+        "read_bytes": 10461999104,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "swapin_pages": 38,
+      "swapout_pages": 81,
+      "rdma_tx_mean_gbps": 0.0,
+      "rdma_rx_mean_gbps": 0.0,
+      "rdma_error_deltas": {}
+    },
+    {
+      "request": "long-production-20261206T201609Z-250000-b1-dma_off-request.json",
+      "mode": "dma_off",
+      "tokens": 250000,
+      "host": "vivian",
+      "sampled_seconds": 155.775768771,
+      "engine_prefill_seconds": 157.36845300000002,
+      "engine_prefill_tps": 1588.6284400342931,
+      "ttft_seconds": 157.3953049010015,
+      "mem_available_min_gib": 12.340282440185547,
+      "gpu_busy_mean_percent": 94.68831168831169,
+      "gpu_clock_mean_mhz": 2566.6428571428573,
+      "cpu_busy_percent": 4.031482011279587,
+      "engine_cpu_cores": 1.2102010568610067,
+      "engine_cpu_seconds_per_1000_tokens": 0.7617898725487267,
+      "reported_power_mean_w": 120.4778961038961,
+      "reported_energy_joules_per_token": 0.07583768052225943,
+      "process_io_deltas": {
+        "rchar": 715116072,
+        "wchar": 130,
+        "syscr": 5417546,
+        "syscw": 10,
+        "read_bytes": 5605150720,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "swapin_pages": 31,
+      "swapout_pages": 0,
+      "rdma_tx_mean_gbps": 0.0,
+      "rdma_rx_mean_gbps": 0.0,
+      "rdma_error_deltas": {}
+    }
+  ],
+  "limits": "Interior sampled intervals omit request edges; counters are overlapping system observations, not additive critical-path phases. Cross-host wall-clock alignment is approximate. Physical process reads may include read amplification."
+}
