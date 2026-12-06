@@ -59,19 +59,33 @@ lifecycle() {
 }
 
 check_builds() {
-  python3 - "$WORKSPACE/deploy/dma-adaptive-cadence-v1/DEPLOY.json" <<'PY' || return
-import json, sys
+  python3 - "$WORKSPACE" <<'CHECKPY'
+import hashlib,json,subprocess,sys
 from pathlib import Path
-p = Path(sys.argv[1])
-expected = "7c845b73210d63aa71094fb6385dc3afce703ac8"
-if json.loads(p.read_text())["commit"] != expected:
-    raise SystemExit("Local tested-build identity differs; inspect before starting.")
-if not (p.parent / "native-hip/bin/tensorfold-native").is_file():
-    raise SystemExit("Local tested binary is missing.")
-PY
-  ssh -o BatchMode=yes -o ConnectTimeout=10 node0 \
-    'test -x "$HOME/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1/native-hip/bin/tensorfold-native" && cat "$HOME/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1/DEPLOY.json"' |
-    python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d["commit"]=="7c845b73210d63aa71094fb6385dc3afce703ac8" else "Remote tested-build identity differs")'
+expected='7c845b73210d63aa71094fb6385dc3afce703ac8'
+p=Path(sys.argv[1])/'deploy/dma-adaptive-cadence-v1'
+def inspect(p):
+    r=json.loads((p/'DEPLOY.json').read_text())
+    if r['commit']!=expected:raise RuntimeError('Tested native identity differs')
+    files=json.loads((p/'NATIVE-SHA256.json').read_text())
+    for name,digest in files.items():
+        if hashlib.sha256((p/name).read_bytes()).hexdigest()!=digest:
+            raise RuntimeError('Tested native file changed: '+name)
+    return dict(commit=r['commit'],files=len(files),manifest_sha256=hashlib.sha256((p/'NATIVE-SHA256.json').read_bytes()).hexdigest())
+local=inspect(p)
+# Send the same verifier over stdin; config contents and credentials never enter argv/output.
+program="import hashlib,json\nfrom pathlib import Path\nexpected="+repr(expected)+"\n"+"""def inspect(p):
+    r=json.loads((p/'DEPLOY.json').read_text())
+    assert r['commit']==expected,'Remote tested native identity differs'
+    files=json.loads((p/'NATIVE-SHA256.json').read_text())
+    assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in files.items()),'Remote native integrity failed'
+    return dict(commit=r['commit'],files=len(files),manifest_sha256=hashlib.sha256((p/'NATIVE-SHA256.json').read_bytes()).hexdigest())
+print(json.dumps(inspect(Path.home()/'tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1')))
+"""
+r=subprocess.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10','node0','python3','-'],input=program,text=True,capture_output=True,check=True,timeout=30)
+assert json.loads(r.stdout)==local,'Native identities differ across hosts'
+print('Verified latest tested branch native files on both hosts')
+CHECKPY
 }
 
 prepare_configs() {

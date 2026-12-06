@@ -20,6 +20,39 @@ EOF
   lifecycle /unused-production.conf status
   [[ -e /proc/self/fd/9 ]]
 )
+(
+  task_test_dir=$(mktemp -d)
+  trap 'rm -rf -- "$task_test_dir"' EXIT
+  WORKSPACE="$task_test_dir/workspace"
+  PRODUCTION_CONF="$task_test_dir/original.conf"
+  cat > "$PRODUCTION_CONF" <<'CONF'
+MODEL_METADATA=preserved
+PROMPT_CACHE_GIB=1
+PROMPT_DISK_GIB=256
+WRAP0="/usr/bin/env TF_COLL_BULK=legacy"
+WRAP1="/usr/bin/env TF_COLL_BULK=legacy"
+CONF
+  before=$(sha256sum "$PRODUCTION_CONF")
+  check_builds() { return 0; }
+  ssh() { return 0; }
+  scp() { return 0; }
+  prepare_configs >/dev/null
+  [[ $(sha256sum "$PRODUCTION_CONF") == "$before" ]]
+  for mode in on off; do
+    (
+      source "$WORKSPACE/config/strixfold-dma-$mode-7c845b73210d.conf"
+      [[ $MODEL_METADATA == preserved && $PROMPT_CACHE_GIB == 1 && $PROMPT_DISK_GIB == 256 ]]
+      [[ $DEPLOY_DIR == \$HOME/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1 ]]
+      export TF_DS_PREFILL_PRODUCER_TILES_FILE=must-be-removed
+      # Execute only the generated env wrapper with a tiny assertion, never an engine.
+      if [[ $mode == on ]]; then
+        $WRAP0 bash -c '[[ $TF_COLL_BULK == rdma_dmabuf && $TF_COLL_BULK_PRODUCER_TILES == 2 && -z ${TF_DS_PREFILL_PRODUCER_TILES_FILE+x} ]]'
+      else
+        $WRAP0 bash -c '[[ $TF_COLL_BULK == legacy && $TF_COLL_BULK_PRODUCER_TILES == 1 && $TF_COLL_BULK_INFLIGHT == 1 ]]'
+      fi
+    )
+  done
+)
 calls=()
 fail_prepare=0
 fail_down=0
