@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Interleaved cadence controls; fixed-width files on both hosts and explicit filesystem warmups."""
-import argparse,hashlib,json,os,shlex,subprocess,threading,time
+import argparse,hashlib,json,os,shlex,subprocess,threading,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from shared_ttft import stream
@@ -61,6 +61,12 @@ def main():
   for r in records:
    start=r['start_monotonic'];end=r['event_times_monotonic'][0]
    r['background_max_gap_seconds']=max((y-x for x,y in zip(bg,bg[1:])if y>start and x<end),default=0)
+  deadline=time.monotonic()+10
+  while True:
+   with urllib.request.urlopen(a.url+'/health',timeout=5)as response:h=json.load(response)
+   if not h['live']['connections']and not h['live']['waiting']:break
+   if time.monotonic()>deadline:raise RuntimeError('Background request did not retire before solo decode')
+   time.sleep(.05)
   for case in range(6):
    modes=(0,a.value)if case%4 in(0,3)else(a.value,0)
    pair=[request(512,case,v,False,'solo_decode',256)for v in modes]
