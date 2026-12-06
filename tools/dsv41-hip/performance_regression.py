@@ -77,15 +77,18 @@ def verify_ledger():
 
 def cumulative(runs,workspace=W):
     workspace=Path(workspace)
-    windows={};all_rows=[];claims={};identities={}
+    windows={};all_rows=[];native_candidate=None
     for run in runs:
         summary=json.loads((workspace/'results'/(run+'-summary.json')).read_text())
         receipt=json.loads((workspace/'receipts'/(run+'-window.json')).read_text())
         assert receipt.get('finished')and receipt.get('restored')and not receipt.get('work_error')and not receipt.get('recovery_errors')
-        assert summary['original_reference']==ORIGINAL and summary['latest_native']==CANDIDATE
+        assert summary['original_reference']==ORIGINAL
+        if native_candidate is None:native_candidate=summary['latest_native']
+        assert summary['latest_native']==native_candidate,'Do not pool different candidate builds'
         assert summary['exact_generated_ids']and summary['full_final_vocabulary_equal']
         for host,proof in summary['artifacts'].items():
             assert proof['original_commit']==ORIGINAL and proof['original_config_sha256']==ORIGINAL_CONFIG
+            assert proof['candidate_commit']==native_candidate
         rows=[]
         for mode in PROFILES:
             for n in summary['sizes']:
@@ -94,7 +97,7 @@ def cumulative(runs,workspace=W):
                 for path in paths:
                     r=json.loads(path.read_text());assert r['mode']==mode
                     assert r['cached_tokens']==0 and r['uncached_tokens']==r['prompt_tokens']
-                    expected=ORIGINAL if mode=='original'else CANDIDATE
+                    expected=ORIGINAL if mode=='original'else native_candidate
                     assert r['source_commit']==expected
                     ids=r['extras']['tensorfold']['token_ids']
                     assert ids and hashlib.sha256(json.dumps(ids).encode()).hexdigest()==r['token_ids_sha256']
@@ -124,7 +127,7 @@ def cumulative(runs,workspace=W):
                interpretation='Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window.')
         fingerprints=sorted({(r['input_sha256'],r.get('fixture_sha256'),r.get('seed'))for r in all_rows if r['prompt_tokens']==n},key=repr)
         cases.append(dict(tokens=n,modes=modes,comparisons=effects,workload_fingerprints=[list(v)for v in fingerprints]))
-    return dict(schema='strixfold-cumulative-production-comparison/1',original_reference=ORIGINAL,candidate_native=CANDIDATE,runs=runs,cases=cases,confidence_policy='Window clusters;95% pointwise intervals plus98.3333% intervals at6/12/24paired observations (2/4/8windows), controlling three stage checks at95% per comparison. Fixed original reference.',
+    return dict(schema='strixfold-cumulative-production-comparison/1',original_reference=ORIGINAL,candidate_native=native_candidate,runs=runs,cases=cases,confidence_policy='Window clusters;95% pointwise intervals plus98.3333% intervals at2/4/8windows (default6/12/24paired observations), controlling three stage checks at95% per comparison. Fixed original reference.',
                 limits='Fixed original-production reference; never an intermediate DMA baseline. All values are direct same-input comparisons, with no added historical percentages. Cache tiers disabled, filesystem unpurged, pretokenized completions,64output reservation,one request active,all model features/capacity preserved. Few independent windows can produce wide intervals; within-process repeats are not independent clusters.')
 
 
