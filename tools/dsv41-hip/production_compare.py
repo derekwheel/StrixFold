@@ -53,10 +53,13 @@ def config_text(original,mode,run):
 
 def verify_artifacts():
     """Independent on-host hash checks before acquiring an engine window."""
+    frozen=json.loads((Path(__file__).resolve().parent/'performance/original-production.json').read_text())
+    assert frozen['commit']==ORIGINAL and frozen['original_config_sha256']==ORIGINAL_CONFIG
     program='''import hashlib,json
 from pathlib import Path
 h=Path.home();a=h/'tfp/deploy-1m-vision/19e0e7d66b38';d=json.loads((a/'DEPLOY.json').read_text());assert d['commit']=='''+repr(ORIGINAL)+'''
 f={n:v for n,v in d['files'].items()if n.startswith('native-hip/')}
+assert f=='''+repr(frozen['native_files'])+'''
 assert len(f)==225 and all(hashlib.sha256((a/n).read_bytes()).hexdigest()==v for n,v in f.items())
 c=h/'tfp/run/conf/production-vision.conf';assert hashlib.sha256(c.read_bytes()).hexdigest()=='''+repr(ORIGINAL_CONFIG)+'''
 p=h/'tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1';m=json.loads((p/'DEPLOY.json').read_text());assert m['commit']=='''+repr(CANDIDATE)+'''
