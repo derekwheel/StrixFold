@@ -36,3 +36,5 @@ The notes were written while the port was built, by several work streams at once
 
 Paths such as `node1:~/tfp/...` in `gates.json` and the notes are where evidence was kept on the boxes the port was
 measured on. They are a record, not something to recreate.
+
+The December 5–6 DMA-on investigation and rejected candidate measurements are documented in [DMA-ON-CRITICAL-PATH.md](DMA-ON-CRITICAL-PATH.md), with [portable results](DMA-ON-CRITICAL-PATH-RESULTS.json). Final native code is unchanged from the validated6f2c542 build; these tools do not enable or deploy experimental features.

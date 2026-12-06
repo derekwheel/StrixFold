@@ -116,6 +116,8 @@ def pair_collective(args):
             else:
                 assert codes[rank] == 0, codes
             continue
+        if args.early_rx:
+            assert 'bulk_rdma early_rx=1' in text, 'The immutable native bundle does not support early receive readiness'
         assert 'bulk validation: bad words 0' in text
         capabilities = [json.loads(line) for line in text.splitlines() if line.startswith('{"harness_abi"')]
         assert len(capabilities) == 1 and capabilities[0]['harness_abi'] >= 2
@@ -164,6 +166,8 @@ def main():
     parser.add_argument('--fault-gate', action='store_true')
     parser.add_argument('--post-sizes', help='Additional uncached numerical checks after API qualification')
     args = parser.parse_args()
+    if args.early_rx and (args.modes != 'rdma_dmabuf' or args.bulk_progress != 'worker' or args.inflight != 2 or args.producer_poll_us):
+        raise ValueError('Early RX requires an archived direct two-ticket worker bundle with poll0')
     if args.fault=='ticket_site'and(args.inflight!=2 or args.modes!='rdma_dmabuf'):raise ValueError('Ticket fault requires direct two-ticket mode')
     if args.phase == 'pair':
         pair_probe(args.binary, args.prefix)
