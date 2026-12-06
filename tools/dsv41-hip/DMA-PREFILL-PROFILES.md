@@ -1,6 +1,6 @@
 # Optional DMA-BUF prefill profiles
 
-Status: CPU qualification is complete. Fixed-startup speed confirmation is complete; both32K/65K pass the predeclared stage-adjusted confidence requirement. Production remains on captured6f DMA-on. Preparing files does not activate a profile. See [final measured results](DMA-GAIN-RESULTS.md).
+Status: CPU qualification is complete. Fixed-startup speed confirmation is complete; both 32K/65K pass the predeclared stage-adjusted confidence requirement. Production remains on captured 6f DMA-on. Preparing files does not activate a profile. See [final measured results](DMA-GAIN-RESULTS.md).
 
 The tested native build and GPU objects already exist identically on both hosts:
 `~/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1`, compiled from
@@ -9,10 +9,10 @@ immutable build. Updating a source checkout alone does not enable these options;
 old 6f binaries do not implement producer regions or the adaptive threshold.
 
 `prepare-dma-prefill.sh speed|cpu` verifies the tested native artifact on both
-hosts and writes matching separate0600 configurations. It preserves the operator
-configuration's1 GiB memory prompt cache,256 GiB disk quota, model/Engram paths,
-1,046,510 API context limit,8 streams, DSpark, vision and API settings. Research
-cache0/port8181 settings are not copied into this profile. It selects a new
+hosts and writes matching separate configurations with mode 0600 permissions. It preserves the operator
+configuration's 1 GiB memory prompt cache, 256 GiB disk quota, model/Engram paths,
+1,046,510 API context limit, 8 streams, DSpark, vision and API settings. Research
+zero-cache or private port 8181 settings are not copied into this profile. It selects a new
 persistent-cache root because cross-build cache reuse is not established;
 original cache roots are retained for rollback. It refuses differing existing
 output files and does not start/stop either rank.
@@ -27,7 +27,7 @@ bash tools/dsv41-hip/prepare-dma-prefill.sh cpu
 ```
 
 For a later operator-authorized activation, both ranks restart together using
-the prepared configuration. The expected interruption is about2–3 minutes based
+the prepared configuration. The expected interruption is about 2–3 minutes based
 on observed load times; actual model/page residency varies. Current configuration
 and original cache roots provide rollback. Example operator commands for speed:
 
