@@ -121,15 +121,43 @@ def cumulative(runs):
             throughput=interval(speed);latency=interval(ttft)
             effects[control+'_to_'+candidate]=dict(pairs=count,throughput=throughput,throughput_result=direction(throughput),stage_adjusted_result=direction(throughput,'stage_adjusted_ci_percent'),ttft_change=latency,
                interpretation='Positive throughput is faster; positive TTFT change is slower. CI clusters by independent restarted three-profile window.')
-        cases.append(dict(tokens=n,modes=modes,comparisons=effects))
+        fingerprints=sorted({(r['input_sha256'],r.get('fixture_sha256'),r.get('seed'))for r in all_rows if r['prompt_tokens']==n},key=repr)
+        cases.append(dict(tokens=n,modes=modes,comparisons=effects,workload_fingerprints=[list(v)for v in fingerprints]))
     return dict(schema='strixfold-cumulative-production-comparison/1',original_reference=ORIGINAL,candidate_native=CANDIDATE,runs=runs,cases=cases,confidence_policy='Window clusters;95% pointwise intervals plus98.3333% intervals at6/12/24paired observations (2/4/8windows), controlling three stage checks at95% per comparison. Fixed original reference.',
                 limits='Fixed original-production reference; never an intermediate DMA baseline. All values are direct same-input comparisons, with no added historical percentages. Cache tiers disabled, filesystem unpurged, pretokenized completions,64output reservation,one request active,all model features/capacity preserved. Few independent windows can produce wide intervals; within-process repeats are not independent clusters.')
 
 
+
+def compare_snapshots(previous,current):
+    if previous['original_reference']!=ORIGINAL or current['original_reference']!=ORIGINAL:
+        raise ValueError('The original-production reference must remain fixed')
+    old={r['tokens']:r for r in previous['cases']};new={r['tokens']:r for r in current['cases']}
+    if old.keys()!=new.keys():raise ValueError('Context grids differ; do not compare unmatched snapshots')
+    rows=[]
+    for n,a in old.items():
+        b=new[n]
+        if not a.get('workload_fingerprints')or a['workload_fingerprints']!=b.get('workload_fingerprints'):
+            raise ValueError('Frozen inputs differ; do not subtract unrelated benchmark results')
+        for mode in ('dma_off','dma_on'):
+            before=a['modes'][mode];after=b['modes'][mode]
+            rate=100*(after['median_tps']/before['median_tps']-1)
+            ttft=100*(after['median_ttft']/before['median_ttft']-1)
+            key='original_to_'+mode
+            relative=100*math.expm1(math.log1p(b['comparisons'][key]['throughput']['percent']/100)-math.log1p(a['comparisons'][key]['throughput']['percent']/100))
+            rows.append(dict(tokens=n,mode=mode,throughput_change_percent=rate,ttft_change_percent=ttft,original_normalized_change_percent=relative,potential_regression=rate<0 or ttft>0 or relative<0))
+    return dict(schema='strixfold-branch-snapshot-difference/1',original_reference=ORIGINAL,
+                previous_native=previous['candidate_native'],current_native=current['candidate_native'],cases=rows,
+                qualification='Diagnostic cross-snapshot differences, not a causal regression proof. Potential regressions require a paired previous-artifact versus new-artifact run with identical frozen inputs/settings; use dma_gain_trial.py and preserve both cumulative snapshots. Filesystem and system state can vary.')
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=('verify','report'));p.add_argument('--runs',nargs='+');p.add_argument('--output',type=Path)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=('verify','report','compare'));p.add_argument('--runs',nargs='+');p.add_argument('--output',type=Path)
+    p.add_argument('--previous',type=Path);p.add_argument('--current',type=Path)
     a=p.parse_args()
     if a.command=='verify':print(json.dumps(verify_ledger()));return
+    if a.command=='compare':
+        if not a.previous or not a.current:p.error('compare requires --previous and --current')
+        print(json.dumps(compare_snapshots(json.loads(a.previous.read_text()),json.loads(a.current.read_text())),indent=2));return
     if not a.runs or not a.output:p.error('report requires --runs and --output')
     result=cumulative(a.runs)
     with a.output.open('x')as f:json.dump(result,f,indent=2);f.write('\n')
