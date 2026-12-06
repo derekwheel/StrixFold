@@ -64,11 +64,15 @@ pub const RdmaProxy = struct {
         const b = t.bulk orelse return false;
         return b.settings.inflight == 2 and t.queue_count == 1 and previous.ticket != null and previous.stream != null and previous.stream.?.handle == stream.handle and previous.bytes > nic.capacity(t.slot_bytes) and bytes > nic.capacity(t.slot_bytes) and coll.disjointGathers(previous.send, previous.recv, previous.bytes, send, recv, bytes);
     }
-    fn setProducerPoll(ptr: *anyopaque, microseconds: usize) coll.Error!void {
+    fn setProducerPoll(ptr: *anyopaque, rows: usize, microseconds: ?usize) coll.Error!void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         if (t.status()) |e| return e;
-        const b = t.bulk orelse return t.misuse("producer cadence control requires bulk RDMA");
-        b.setProducerPoll(microseconds) catch |e| return t.failBulk(e);
+        const b = t.bulk orelse {
+            if (microseconds != null) return t.misuse("producer cadence control requires bulk RDMA");
+            return;
+        };
+        if (microseconds == null and b.settings.producer_poll_min_rows == 0) return;
+        b.setProducerPoll(b.settings.pollForRows(rows, microseconds)) catch |e| return t.failBulk(e);
     }
     fn producerTiles(ptr: *anyopaque) usize {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));

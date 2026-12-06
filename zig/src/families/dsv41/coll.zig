@@ -116,7 +116,7 @@ pub const Coll = struct {
         gather_submit: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize) Error!?u64 = null,
         gather_finish: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, ticket: u64) Error!void = null,
         can_queue: ?*const fn (ptr: *anyopaque, previous: Pending, stream: gpu.Stream, send: u64, recv: u64, bytes: usize) bool = null,
-        set_producer_poll: ?*const fn (ptr: *anyopaque, microseconds: usize) Error!void = null,
+        set_producer_poll: ?*const fn (ptr: *anyopaque, rows: usize, microseconds: ?usize) Error!void = null,
         producer_tiles: ?*const fn (ptr: *anyopaque) usize = null,
         gather_prepare: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize, ends: []const usize) Error!?u64 = null,
         gather_publish: ?*const fn (ptr: *anyopaque, ticket: u64, tile: usize) Error!void = null,
@@ -158,8 +158,11 @@ pub const Coll = struct {
     /// Opt-in producer prefixes. Prepare follows all prior consumers of recv on the same stream;
     /// publish follows the GPU writes to each prefix, in increasing tile order. End waits for all bytes.
     /// Private benchmark control, sampled only at a prefill chunk boundary; absent by default.
-    pub fn configureProducerPoll(c: Coll) !void {
-        const path = std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_FILE") orelse return;
+    pub fn configureProducerPoll(c: Coll, rows: usize) !void {
+        const path = std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_FILE") orelse {
+            if (c.vtable.set_producer_poll) |f| try f(c.ptr, rows, null);
+            return;
+        };
         const setter = c.vtable.set_producer_poll orelse return error.Unsupported;
         const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true, .NONBLOCK = true });
         if (fd < 0) return error.BadProducerPollControl;
@@ -168,7 +171,7 @@ pub const Coll = struct {
         const len = std.c.pread(fd, &buffer, buffer.len, 0);
         if (len <= 0 or len == buffer.len) return error.BadProducerPollControl;
         const value = try @import("rdma_bulk_settings.zig").parseProducerPoll(buffer[0..@intCast(len)]);
-        try setter(c.ptr, value);
+        try setter(c.ptr, rows, value);
     }
     pub fn producerTiles(c: Coll) usize {
         if (c.timer != null) return 1;

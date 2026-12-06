@@ -15,6 +15,7 @@ pub const Settings = struct {
     progress: Progress = .@"inline",
     cpu: i32 = 7,
     producer_poll_us: usize = 0,
+    producer_poll_min_rows: usize = 0,
     producer_fence: ProducerFence = .event,
     producer_tiles: usize = 1,
     pub fn fromEnv() !Settings {
@@ -33,12 +34,17 @@ pub const Settings = struct {
         if (std.c.getenv("TF_COLL_BULK_INFLIGHT")) |v| s.inflight = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_SCHED")) |v| s.schedule = std.meta.stringToEnum(queue_mod.Schedule, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_US")) |v| s.producer_poll_us = try std.fmt.parseInt(usize, std.mem.span(v), 10);
+        if (std.c.getenv("TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS")) |v| s.producer_poll_min_rows = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_FENCE")) |v| s.producer_fence = std.meta.stringToEnum(ProducerFence, std.mem.span(v)) orelse return error.BadSetting;
         if (std.c.getenv("TF_COLL_BULK_PRODUCER_TILES")) |v| s.producer_tiles = try std.fmt.parseInt(usize, std.mem.span(v), 10);
         try s.validate();
         return s;
     }
+    pub fn pollForRows(s: Settings, rows: usize, override: ?usize) usize {
+        return if (s.producer_poll_min_rows != 0 and rows < s.producer_poll_min_rows) 0 else override orelse s.producer_poll_us;
+    }
     pub fn validate(s: Settings) !void {
+        if (s.producer_poll_min_rows > 8192 or (s.producer_poll_min_rows != 0 and (s.producer_poll_us == 0 or s.progress != .worker))) return error.BadSetting;
         if (s.producer_tiles != 1 and s.producer_tiles != 2 and s.producer_tiles != 4) return error.BadSetting;
         if (s.producer_tiles != 1 and (s.mode != .rdma_dmabuf or s.progress != .worker or s.inflight != 2)) return error.BadSetting;
         if (s.producer_fence != .event and (s.mode != .rdma_dmabuf or s.progress != .worker or s.inflight != 2)) return error.BadSetting;
@@ -115,4 +121,19 @@ test "private producer cadence controls preserve zero and reject unbounded waits
     try std.testing.expectEqual(@as(usize, 25), try parseProducerPoll("25"));
     try std.testing.expectError(error.BadSetting, parseProducerPoll("101"));
     try std.testing.expectError(error.InvalidCharacter, parseProducerPoll("a"));
+}
+
+test "adaptive producer cadence busy polls small chunks and honors explicit baseline controls" {
+    const s: Settings = .{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25, .producer_poll_min_rows = 2048 };
+    try s.validate();
+    try std.testing.expectEqual(@as(usize, 0), s.pollForRows(512, null));
+    try std.testing.expectEqual(@as(usize, 0), s.pollForRows(2047, 25));
+    try std.testing.expectEqual(@as(usize, 25), s.pollForRows(2048, null));
+    try std.testing.expectEqual(@as(usize, 25), s.pollForRows(4096, 25));
+    try std.testing.expectEqual(@as(usize, 0), s.pollForRows(4096, 0));
+    try std.testing.expectEqual(@as(usize, 10), s.pollForRows(4096, 10));
+    try std.testing.expectEqual(@as(usize, 0), (Settings{}).pollForRows(4096, null));
+    try std.testing.expectEqual(@as(usize, 25), (Settings{}).pollForRows(512, 25));
+    try std.testing.expectError(error.BadSetting, (Settings{ .producer_poll_min_rows = 2048 }).validate());
+    try std.testing.expectError(error.BadSetting, (Settings{ .mode = .rdma_dmabuf, .progress = .worker, .producer_poll_us = 25, .producer_poll_min_rows = 8193 }).validate());
 }
