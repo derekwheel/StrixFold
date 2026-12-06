@@ -1,7 +1,7 @@
 # Original production and branch regression tracking
 
 The fixed reference is original production **19e0e7d**, not an intermediate
-DMA-on build. Its commit, original configuration SHA256 and225 native file hashes
+DMA-on build. Its commit, original configuration SHA256 and 225 native file hashes
 are committed in `performance/original-production.json`. The reference is never
 replaced when a later optimization succeeds.
 
@@ -38,24 +38,24 @@ bash tools/dsv41-hip/strixfold-control.sh restart dma-on
 `prepare` only verifies/copies separate configuration files. Each explicit
 `restart` stops both ranks and loads the chosen mode; do this in a persistent
 terminal. It preserves model files, original tables, configuration and cache
-roots. Expected restart interruption is approximately2–3minutes, depending on
+roots. Expected restart interruption is approximately 2–3 minutes, depending on
 model/page residency.
 
 | Mode | Pinned native build | Behavior |
 |---|---|---|
-| `base` | Original19e0e7d | Original production configuration and implementation |
-| `dma-off` | Validated7c845b7 | Retained batching/Engram/memory improvements; legacy bulk transport; one producer region |
-| `dma-on` | Validated7c845b7 | Same common improvements; direct DMA-BUF worker/two-ticket path; two producer regions |
+| `base` | Original 19e0e7d | Original production configuration and implementation |
+| `dma-off` | Validated 7c845b7 | Retained batching/Engram/memory improvements; legacy bulk transport; one producer region |
+| `dma-on` | Validated 7c845b7 | Same common improvements; direct DMA-BUF worker/two-ticket path; two producer regions |
 
 The existing external `~/tfp/prefill-optimization/strixfold.sh` remains pinned to
-older6f DMA modes as a recovery/historical tool. The commands above invoke the
+older 6f DMA modes as a recovery/historical tool. The commands above invoke the
 **repository script** containing the latest validated mode selection. Its new
-configuration filenames include `7c845b73210d`; existing6f configuration files
+configuration filenames include `7c845b73210d`; existing 6f configuration files
 are not overwritten. Updating branch files or running `prepare` does not promote
 a build into the running production service.
 
 The optional lower-CPU profile remains separate, with one producer region and
-an adaptive25µs pause above the2048-row threshold. Its CPU saving is not added
+an adaptive 25µs pause above the 2048-row threshold. Its CPU saving is not added
 to the two-region throughput percentage.
 
 ## Direct cumulative measurements
@@ -68,9 +68,9 @@ warmup per context. Raw generated IDs, prompt-end full FP32 vocabulary hashes,
 metrics, input/config/build hashes and resource samples remain available.
 
 The initial direct comparison uses ABC then CBA order, three measured repeats per
-process and two input seeds. Groups4K/8K/16K,32K and65K each fit the existing
-15minute work plus5minute recovery watchdog. At least62seconds healthy production
-separate windows. Both hosts must retain8GiB MemAvailable; no rebuild or system
+process and two input seeds. Groups 4K/8K/16K, 32K and 65K each fit the existing
+15 minute work plus5 minute recovery watchdog. At least 62 seconds healthy production
+separate windows. Both hosts must retain 8 GiB MemAvailable; no rebuild or system
 configuration change is needed. Each window restores the actual captured active
 service, which can differ from the fixed *measurement reference*19e.
 
@@ -87,3 +87,8 @@ add historical percentages or silently rename an intermediate build as the base.
 The directly measured result snapshots belong in `performance/snapshots/`, with
 a new filename for each candidate/benchmark version. The original identity file
 and older snapshots remain intact for later regression checks.
+
+The branch selector also refuses a stale binary when `zig` differs from the
+validated native commit or has uncommitted native changes. It reports this before
+any stop/restart, preserving the source changes. This prevents a later source
+improvement from appearing enabled while an older binary is still selected.

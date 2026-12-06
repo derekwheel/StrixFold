@@ -59,10 +59,15 @@ lifecycle() {
 }
 
 check_builds() {
-  python3 - "$WORKSPACE" <<'CHECKPY'
+  python3 - "$WORKSPACE" "${BASH_SOURCE[0]}" <<'CHECKPY'
 import hashlib,json,subprocess,sys
 from pathlib import Path
 expected='7c845b73210d63aa71094fb6385dc3afce703ac8'
+repo=Path(sys.argv[2]).resolve().parents[2]
+if subprocess.run(['git','-C',str(repo),'diff','--quiet',expected,'HEAD','--','zig']).returncode:
+    raise SystemExit('Branch native source differs from its validated binary; build/qualify the change and update the profile pin before starting this branch mode.')
+if subprocess.check_output(['git','-C',str(repo),'status','--porcelain','--','zig'],text=True).strip():
+    raise SystemExit('Uncommitted native changes are not in the selected binary; preserve them and qualify a new artifact before advertising this mode.')
 p=Path(sys.argv[1])/'deploy/dma-adaptive-cadence-v1'
 def inspect(p):
     r=json.loads((p/'DEPLOY.json').read_text())
