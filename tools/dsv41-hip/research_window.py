@@ -2,7 +2,9 @@
 """Deadline-controlled private experiments with an independent recovery watchdog."""
 import argparse
 import contextlib
+import datetime
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +16,20 @@ import time
 W = Path.home() / 'tfp/prefill-optimization'
 PROD = Path.home() / 'tfp/run/conf/production-vision.conf'
 TOOLS = Path.home() / 'tfp/deploy-1m-vision/19e0e7d66b38/tools/dsv41-hip'
+
+
+def validate_extended_window(path, minutes, workload_tokens):
+    """Narrow, expiring user authorization; the default twenty-minute cap is unchanged."""
+    if minutes<=20:return None
+    if path is None:raise ValueError('Extended one-million-token windows require explicit recorded user approval')
+    path=Path(path);raw=path.read_bytes();r=json.loads(raw)
+    if not(r.get('approved')is True and r.get('schema')=='strixfold-extended-prefill-approval/1'
+           and workload_tokens==r.get('tokens')==1000000 and 20<minutes<=r.get('max_minutes',0)<=40):
+        raise ValueError('Approval does not cover this exact workload/window')
+    expiry=datetime.datetime.fromisoformat(r['expires_utc'])
+    if expiry.tzinfo is None or datetime.datetime.now(datetime.timezone.utc)>=expiry:
+        raise ValueError('Extended-window approval expired or lacks its time zone')
+    return dict(path=str(path.resolve()),sha256=hashlib.sha256(raw).hexdigest())
 
 
 def update(path, **changes):
@@ -151,9 +167,13 @@ def watchdog(path):
 
 
 class Window:
-    def __init__(self, label, root=W, minutes=20, recovery_minutes=5, check=True, watch=True, recovery_config=None):
-        if not 0 < recovery_minutes < minutes <= 20:
-            raise ValueError('Window must fit20 minutes with a recovery reserve')
+    def __init__(self, label, root=W, minutes=20, recovery_minutes=5, check=True, watch=True, recovery_config=None,
+                 extended_approval=None,workload_tokens=None):
+        if not 0 < recovery_minutes < minutes <= 40:
+            raise ValueError('Window duration/recovery reserve is invalid')
+        self.authorization=validate_extended_window(extended_approval,minutes,workload_tokens)
+        if minutes>20 and recovery_minutes<5:raise ValueError('Extended windows retain at least5minutes recovery')
+        self.extended_approval,self.workload_tokens=extended_approval,workload_tokens
         if watch and not os.environ.get('TMUX'):
             raise RuntimeError('Run lifecycle controllers inside a persistent tmux session')
         self.root, self.check, self.watch = Path(root), check, watch
@@ -191,8 +211,9 @@ class Window:
         for host in ('andromeda','vivian'):
             path=self.root/'profiles'/(rid+'-'+host+'.jsonl')
             output=path.open('xb')
-            args=[sys.executable,str(self.root/'scripts/resource_sample.py'),'--seconds','1200']
-            if host=='vivian':args=['ssh','-o','BatchMode=yes','node0','timeout','1210','python3','tfp/prefill-optimization/scripts/resource_sample.py','--seconds','1200']
+            duration=str(int(self.seconds))
+            args=[sys.executable,str(self.root/'scripts/resource_sample.py'),'--seconds',duration]
+            if host=='vivian':args=['ssh','-o','BatchMode=yes','node0','timeout',str(int(self.seconds)+10),'python3','tfp/prefill-optimization/scripts/resource_sample.py','--seconds',duration]
             p=subprocess.Popen(args,stdout=output,stderr=subprocess.DEVNULL,start_new_session=True)
             output.close()
             samplers.append(dict(child_pid=p.pid,child_start=pid_start(p.pid),path=str(path),started=time.monotonic()))
@@ -205,6 +226,9 @@ class Window:
         update(self.path, private_runs=[x for x in s['private_runs'] if x != [str(Path(config).resolve()),rid]])
 
     def __enter__(self):
+        if self.authorization:
+            current=validate_extended_window(self.extended_approval,self.seconds/60,self.workload_tokens)
+            if current!=self.authorization:raise RuntimeError('Extended-window authorization changed')
         self.lock = (self.root/'research-window.lock').open('a')
         try:
             fcntl.flock(self.lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -226,7 +250,8 @@ class Window:
         start = time.monotonic()
         update(self.path, controller_pid=os.getpid(), controller_start=pid_start(os.getpid()),
                started=start, work_deadline=start+self.seconds-self.reserve, overall_deadline=start+self.seconds,
-               shutdown_attempted=False, private_runs=[], restored=False, recovering=False)
+               shutdown_attempted=False, private_runs=[], restored=False, recovering=False,
+               extended_authorization=self.authorization,workload_tokens=self.workload_tokens)
         update(self.path, recovery_config=str(self.recovery_config))
         if self.check:
             update(self.path, baseline_snapshot=str(snapshot), baseline_config_sha256=baseline['config_sha256'])
