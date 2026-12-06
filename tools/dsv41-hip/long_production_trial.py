@@ -18,6 +18,8 @@ def main():
     p.add_argument('--mode',choices=PROFILES,required=True);p.add_argument('--block',type=int,choices=(1,2),required=True)
     p.add_argument('--seed',type=int,default=20261205);p.add_argument('--minutes',type=int,default=20);p.add_argument('--approval',type=Path)
     a=p.parse_args();approval(a.approval,a.tokens,a.minutes)
+    if a.tokens==1000000 and a.minutes<=20:
+        p.error('The one-million-token protocol needs an explicitly approved extended window; no engine was stopped')
     source=identity();artifacts=verify_artifacts();fixture=W/'benchmarks/realtext-long-v1/code'/str(a.seed)/f'{a.tokens}.json'
     corpus=json.loads((fixture.parent/'corpus.json').read_text());raw=fixture.read_bytes()
     assert hashlib.sha256(raw).hexdigest()==corpus['fixtures'][str(a.tokens)]
