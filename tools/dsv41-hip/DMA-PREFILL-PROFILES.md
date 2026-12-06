@@ -2,19 +2,19 @@
 
 Status: CPU qualification is complete. Fixed-startup speed confirmation is still
 running; the final results/qualification record will identify whether that
-profile meets its confidence requirement. Production continues on captured6f
+profile meets its confidence requirement. Production continues on captured 6f
 DMA-on. Preparing files does not activate a profile.
 
 The tested native build and GPU objects already exist identically on both hosts:
 `~/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1`, compiled from
 `7c845b73210d63aa71094fb6385dc3afce703ac8`. No rebuild is needed to use that
 immutable build. Updating a source checkout alone does not enable these options;
-old6f binaries do not implement producer regions or the adaptive threshold.
+old 6f binaries do not implement producer regions or the adaptive threshold.
 
 `prepare-dma-prefill.sh speed|cpu` verifies the tested native artifact on both
 hosts and writes matching separate0600 configurations. It preserves the operator
-configuration's1GiB memory prompt cache,256GiB disk quota, model/Engram paths,
-1046510 API context limit,8 streams, DSpark, vision and API settings. Research
+configuration's1 GiB memory prompt cache,256 GiB disk quota, model/Engram paths,
+1,046,510 API context limit,8 streams, DSpark, vision and API settings. Research
 cache0/port8181 settings are not copied into this profile. It selects a new
 persistent-cache root because cross-build cache reuse is not established;
 original cache roots are retained for rollback. It refuses differing existing
@@ -30,7 +30,7 @@ bash tools/dsv41-hip/prepare-dma-prefill.sh cpu
 ```
 
 For a later operator-authorized activation, both ranks restart together using
-the prepared configuration. The expected interruption is about2–3minutes based
+the prepared configuration. The expected interruption is about2–3 minutes based
 on observed load times; actual model/page residency varies. Current configuration
 and original cache roots provide rollback. Example operator commands for speed:
 
@@ -44,8 +44,8 @@ TF_SERVE_CONF="$HOME/tfp/prefill-optimization/config/strixfold-prefill-speed-7c8
 
 For CPU, replace `speed` with `cpu` in the configuration path. These are explicit
 operator actions, not actions performed by the preparation script. Verify health,
-resolved native commit7c845b7 and both ranks' effective environment before relying
-on the chosen profile. The existing6f control script's `dma-on` option stays
+resolved native commit 7c845b7 and both ranks' effective environment before relying
+on the chosen profile. The existing 6f control script's `dma-on` option stays
 pinned to the old captured baseline; it does not select this new build.
 
 Rollback after stopping the selected profile:
@@ -54,7 +54,7 @@ Rollback after stopping the selected profile:
 ~/tfp/prefill-optimization/strixfold.sh restart dma-on
 ```
 
-This uses the existing6f DMA-on configuration. Do not substitute the historical
+This uses the existing 6f DMA-on configuration. Do not substitute the historical
 19e deployment link for the captured active baseline. No original cache deletion
 or model/Engram rewrite is necessary.
 
@@ -65,4 +65,4 @@ value. Preparation appends the selected flags on both ranks and removes private
 benchmark control-file variables.
 
 See [implementation, validation and limits](DMA-GAIN-IMPLEMENTATION.md). Neither
-profile reaches2000 uncached t/s in the completed measurements.
+profile reaches 2000 uncached t/s in the completed measurements.

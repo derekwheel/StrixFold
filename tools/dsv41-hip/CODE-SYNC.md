@@ -34,10 +34,10 @@ documentation and evidence; their `zig` subtree remains identical to that build.
 `DEPLOY.json`, `NATIVE-SHA256.json` and `source/SOURCE.json` identify the compiled
 native/GPU files and exact committed build source on each host. Both running
 ranks use identical native artifacts during every experiment; production
-recovery uses the separate captured6f DMA-on build.
+recovery uses the separate captured 6f DMA-on build.
 
 Code mirroring does not restore the missing historical independent numerical
-oracle1067cf0. Split-K arithmetic changes remain unqualified until a suitable
+oracle 1067cf0. Split-K arithmetic changes remain unqualified until a suitable
 independent reference is established, with existing frozen budgets preserved.
 
 See [optional profiles](DMA-PREFILL-PROFILES.md) for prepared configurations and

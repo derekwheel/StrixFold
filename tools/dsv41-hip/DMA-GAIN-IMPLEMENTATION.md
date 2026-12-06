@@ -14,8 +14,8 @@ Only those last producer operations are divided; routing, expert gate/up/down,
 quantization and FP32 expert accumulation order retain their original behavior.
 
 - `zig/src/families/dsv41/prompt_tiles.zig:27–72`, `begin`, `attention`, `moe`,
-  prepares the existing gather and publishes row regions. Minimum256 rows per
-  region, at most4 regions; unsupported edits/2D/shapes retain the existing path.
+  prepares the existing gather and publishes row regions. Minimum 256 rows per
+  region, at most 4 regions; unsupported edits/2D/shapes retain the existing path.
 - `zig/src/families/dsv41/rdma_bulk_tiles.zig:6–90`, `rowEnds`, `readyChunks`,
   `Tiles.prepare/publish/advance`, separates RX-buffer reuse from TX-producer
   readiness. Only complete ready network chunks post; the last partial chunk
@@ -24,15 +24,15 @@ quantization and FP32 expert accumulation order retain their original behavior.
 - `zig/src/families/dsv41/rdma_bulk_worker.zig:5–100`, `runQueue`, advances the
   existing bounded two-ticket queue with one CQ owner. Consumers still wait for
   the complete gather. No additional payload buffer is allocated. Ticket/site/
-  epoch and full64-bit sequence validation remain in force.
+  epoch and full 64-bit sequence validation remain in force.
 - `zig/src/families/dsv41/model.zig:961–970`, `fillChunk`, and
   `rdma_proxy.zig:67–75`, `setProducerPoll`, apply the separate optional cadence.
   `rdma_bulk_settings.zig:43–45`, `Settings.pollForRows`, keeps chunks below the
   configured threshold busy-polling. Larger chunks may sleep while waiting for
   a producer; active CQ progress continues polling.
 
-Both mechanisms are optional. Defaults remain1 producer region,0 microsecond
-pause and0 threshold. Transport memory registration and RC WRITE completion
+Both mechanisms are optional. Defaults remain 1 producer region, 0 microsecond
+pause and 0 threshold. Transport memory registration and RC WRITE completion
 protocol are unchanged. These changes do not alter kernel parameters, NIC
 configuration, precision, model files, original Engram tables, context capacity,
 stream count or the OpenAI API/custom metadata.
@@ -62,30 +62,30 @@ Vivian was not rebuilt. Original checkouts and their local changes are preserved
 
 ## Evidence and limits
 
-The two-region crossover improves uncached engine throughput about0.8–1.1% at
+The two-region crossover improves uncached engine throughput about 0.8–1.1% at
 4K–65K, with exact generated-token and full FP32 vocabulary hashes. An independent
 reverse window reproduces a positive effect at every tested size. The fixed
 public-configuration6f-versus-new-build comparison uses independent ABBA restarts;
 its final run-cluster confidence expansion is recorded separately. Do not use
 within-process repeats as independent confidence clusters.
 
-The CPU profile passes short shared p95 TTFT (512 ratio1.012142,4K1.000045), solo
-decode ratio0.995243, mixed maximum-gap ratio1.007084, C8 and vision. Six4K/32K
-pairs and an independent reverse65K window show about25–32% lower process CPU
-per token at32K/65K, with no demonstrated throughput change. This comparison uses
-its own matching-binary busy-poll control, not old6f production CPU measurements.
+The CPU profile passes short shared p95 TTFT (512 ratio 1.012142,4K 1.000045), solo
+decode ratio 0.995243, mixed maximum-gap ratio 1.007084, C8 and vision. Six4K/32K
+pairs and an independent reverse65K window show about 25–32% lower process CPU
+per token at 32K/65K, with no demonstrated throughput change. This comparison uses
+its own matching-binary busy-poll control, not old 6f production CPU measurements.
 
-147 build steps and810 tests passed. GPU-produced known patterns on both ranks,
+147 build steps and 810 tests passed. GPU-produced known patterns on both ranks,
 odd lengths, delayed producers, ticket wrap and actual partial-publication
 failures passed. Selected two-region model checks include shared decode, eight
 streams, vision, tool/reasoning/DSpark/API cases, ZIP boundaries and private
-persistent-cache restart. Exact full-logit/token screens extend through262K.
+persistent-cache restart. Exact full-logit/token screens extend through 262K.
 The latest profile has no new near-million-token throughput qualification;
 capacity remains unchanged. All cold-prefill timing records have0 engine cached
 tokens; filesystem caches were not purged.131K single-pair gains are confounded
 by lookup warming and cannot be attributed to producer tiling.
 
-The2000 uncached t/s target and dual DGX Spark parity remain unachieved. Kernel
+The 2000 uncached t/s target and dual DGX Spark parity remain unachieved. Kernel
 execution still occupies most of the traced65K interval; long-context index and
 expert/dense compute, plus input-dependent lookup I/O, remain relevant. Host
 collective call durations include GPU/peer waits and cannot be counted as wire
@@ -111,13 +111,13 @@ transfer time or added to overlapping kernel/I/O durations.
 
 ## Reproduction and recovery
 
-`static_gain_trial.py` compares public static settings against captured6f using
+`static_gain_trial.py` compares public static settings against captured 6f using
 four ABBA processes, one retained warmup/process, exact tokens/full logits and
-separate functional checks. `static_gain_suite.py` predeclares12 then24 matched
+separate functional checks. `static_gain_suite.py` predeclares 12 then24 matched
 observations, one independent window as one confidence cluster, and stage-
 adjusted intervals. A failure stops the suite. All live controllers use approved
-15minute work plus5minute recovery watchdog windows and at least62seconds
-verified healthy production between windows, with8GiB MemAvailable per rank.
+15 minute work plus5 minute recovery watchdog windows and at least62 seconds
+verified healthy production between windows, with 8 GiB MemAvailable per rank.
 No automatic promotion is performed.
 
 Raw JSON, request resource samples, failed receipts, qualification composites and

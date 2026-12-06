@@ -4,7 +4,6 @@ import argparse
 import datetime
 import json
 from pathlib import Path
-import shlex
 import subprocess
 import live_state
 from research_window import W
