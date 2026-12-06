@@ -59,6 +59,8 @@ def freeze(runs,out):
             data=gzip.compress(path.read_bytes(),mtime=0)
             target=out/'profiles'/(path.name+'.gz');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
     for relative in fixtures:copy(W/relative,Path('inputs')/Path(relative).relative_to('benchmarks/realtext-v1'))
+    for plan in sorted((W/'results').glob('original-comparison-confidence-plan*.json')):
+        copy(plan,Path('plans')/plan.name)
     save('comparison.json',report)
     save('provenance.json',dict(schema='strixfold-original-comparison-snapshot/1',utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
         analysis_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),ledger=ledger,
