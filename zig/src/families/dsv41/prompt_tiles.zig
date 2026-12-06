@@ -1,11 +1,31 @@
 //! Optional prefix producers on the existing ZIP buffers. Original scheduling is the fallback.
+const std = @import("std");
 const coll = @import("coll.zig");
 const prompt = @import("prompt.zig");
 const rowEnds = @import("rdma_bulk_tiles.zig").rowEnds;
 const Plan = struct { pending: coll.Coll.Pending, count: usize, ends: [4]usize };
 
+fn selectedTiles(e: *const prompt.Engine) !usize {
+    const maximum = e.comm.producerTiles();
+    if (maximum == 1) return 1;
+    const path = std.c.getenv("TF_DS_PREFILL_PRODUCER_TILES_FILE") orelse return maximum;
+    const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true, .NONBLOCK = true });
+    if (fd < 0) return error.BadProducerTileControl;
+    defer _ = std.c.close(fd);
+    var value: [2]u8 = undefined;
+    if (std.c.pread(fd, &value, value.len, 0) != 1) return error.BadProducerTileControl;
+    const n: usize = switch (value[0]) {
+        '1' => 1,
+        '2' => 2,
+        '4' => 4,
+        else => return error.BadProducerTileControl,
+    };
+    if (n > maximum) return error.BadProducerTileControl;
+    return n;
+}
+
 fn begin(e: *const prompt.Engine, ch: *prompt.Chunk, previous: ?coll.Coll.Pending, site: coll.Site, send: u64, recv: u64) !?Plan {
-    const requested = e.comm.producerTiles();
+    const requested = try selectedTiles(e);
     if (requested == 1 or e.world != 2 or prompt.two2d(e) != null) return null;
     const rows = rowEnds(ch.n, requested);
     if (rows.count == 1) return null;
