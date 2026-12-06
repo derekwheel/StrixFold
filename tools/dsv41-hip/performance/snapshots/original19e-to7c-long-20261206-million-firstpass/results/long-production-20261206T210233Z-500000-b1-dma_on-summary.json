@@ -1,0 +1,77 @@
+{
+  "run": "long-production-20261206T210233Z-500000-b1-dma_on",
+  "tokens": 500000,
+  "mode": "dma_on",
+  "block": 1,
+  "seed": 20261205,
+  "source_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "controller_commit": "b17ba631402874a74a23f28f7ae061499ea3a122",
+  "original_reference": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+  "latest_native": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "artifacts": {
+    "andromeda": {
+      "original_commit": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+      "original_native_files": 225,
+      "original_binary_sha256": "a5403f42fbe6c3740f440342974f9c363ca2d9ffd22002e1b8efa8506178fbbf",
+      "original_config_sha256": "12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315",
+      "candidate_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+      "candidate_native_files": 178
+    },
+    "vivian": {
+      "original_commit": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+      "original_native_files": 225,
+      "original_binary_sha256": "a5403f42fbe6c3740f440342974f9c363ca2d9ffd22002e1b8efa8506178fbbf",
+      "original_config_sha256": "12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315",
+      "candidate_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+      "candidate_native_files": 178
+    }
+  },
+  "effective": [
+    {
+      "rank": 0,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PROGRESS": "worker",
+        "TF_COLL_BULK_INFLIGHT": "2",
+        "TF_COLL_BULK_SCHED": "oldest_first",
+        "TF_COLL_BULK_CHUNK_MIB": "4",
+        "TF_COLL_BULK_WINDOW": "4",
+        "TF_COLL_BULK_SIGNAL_EVERY": "1",
+        "TF_COLL_BULK_CPU": "7",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+        "TF_COLL_BULK_PRODUCER_FENCE": "event",
+        "TF_COLL_BULK_PRODUCER_TILES": "2"
+      }
+    },
+    {
+      "rank": 1,
+      "effective": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PROGRESS": "worker",
+        "TF_COLL_BULK_INFLIGHT": "2",
+        "TF_COLL_BULK_SCHED": "oldest_first",
+        "TF_COLL_BULK_CHUNK_MIB": "4",
+        "TF_COLL_BULK_WINDOW": "4",
+        "TF_COLL_BULK_SIGNAL_EVERY": "1",
+        "TF_COLL_BULK_CPU": "7",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+        "TF_COLL_BULK_PRODUCER_FENCE": "event",
+        "TF_COLL_BULK_PRODUCER_TILES": "2"
+      }
+    }
+  ],
+  "request_file": "long-production-20261206T210233Z-500000-b1-dma_on-request.json",
+  "vocabulary": {
+    "prompt_logits": "request",
+    "sha256": "5be1dd269134d50499d674d189953a140e5103450623f72d3f2244360f95a41d",
+    "rows": 500000
+  },
+  "token_ids_sha256": "25fd0c6c0e65c0be4b0f0002692cf62f00bcdfe9270543e647e16c0c83e7ff2d",
+  "input_sha256": "5ef87e6f412403ea8dceb036d33619e999db977da0dfbed45f6b489d29188cb3",
+  "engine_prefill_tps": 1515.2225331724867,
+  "ttft_seconds": 330.03327003098093,
+  "minutes": 20,
+  "limits": "One full first-after-start prompt; no full-size warmup. Readiness probe42tokens excluded; filesystem caches unpurged. Compare exact output across all profiles after the logical block completes; one process sample is not a qualified speed gain."
+}

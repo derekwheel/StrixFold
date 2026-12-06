@@ -110,3 +110,23 @@ large range remains visible. The approved1M trials now follow with40minute
 windows (35work+5recovery); actual duration/authorization are in their receipts.
 The plan's normal15/5budget field describes smaller cases; the million exception
 is separate. No1M result is inferred from the smaller contexts.
+
+## One-million-token first pass
+
+[First complete million-token block](performance/snapshots/original19e-to7c-long-20261206-million-firstpass/comparison.json)
+is a single first-after-start observation per mode. The reverse block is still
+running; this is not the final two-sample result or a small-gain qualification.
+All tokens are uncached, output reserve64, configured context1046510/streams8.
+
+|Mode|Uncached t/s|TTFTs|
+|---|---:|---:|
+|original|1002.45|997.6611|
+|dma_off|1255.65|796.5023|
+|dma_on|1258.61|794.6415|
+
+All IDs and full final-position FP32 vocabulary hashes match original production.
+DMA-on and DMA-off are nearly tied in this block; do not claim a large independent
+DMA gain. No sample reaches2000t/s. The snapshot includes the actual user approval
+record and40minute receipts (35work+5recovery), with both original and branch
+native identities and verified recovery. Each mode completed before its deadline.
+The reverse CBA block remains necessary to record variability before final reporting.
