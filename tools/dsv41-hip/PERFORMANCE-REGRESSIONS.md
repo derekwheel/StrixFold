@@ -34,6 +34,18 @@ Tools/documentation commits alone require no native rebuild.
 
 ## Operator modes in this branch
 
+On Andromeda, the home-directory launcher `~/strixfold.sh` forwards arguments to
+this branch's controller. Its source is `tools/dsv41-hip/strixfold-home.sh`.
+Run it from any directory; no arguments display help without starting a model:
+
+```bash
+~/strixfold.sh restart dma-on
+~/strixfold.sh status
+```
+
+Changing modes restarts both ranks. No rebuild is needed while native source
+matches the existing validated build. The repository commands are also available:
+
 ```bash
 bash tools/dsv41-hip/strixfold-control.sh prepare
 bash tools/dsv41-hip/strixfold-control.sh restart base
