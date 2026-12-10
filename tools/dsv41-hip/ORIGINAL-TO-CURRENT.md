@@ -1,5 +1,7 @@
 # Original production to current jmejiaperez
 
+> These measurements remain frozen for native 7c. The current branch also contains a subsequent source merge and the off-by-default [index-row experiment](DMA-INDEX-ROWS.md), which have no new inference performance qualification. The original production reference and the numbers below are unchanged.
+
 The reference is the actual original production binary **19e0e7d**, whose 225
 native file hashes and original configuration hash are frozen in Git. The
 current tested native build is **7c845b7**. Later branch commits add tools,

@@ -142,3 +142,5 @@ cache boundaries, eight streams, vision and API behavior before timed DMA-off/on
 comparisons. The incoming `HEAD_ARGMAX=check` provides an additional decode
 head comparison. Qualify prompt `spin` and `mwaitx` separately; the restricted
 host validation has not established the new wait mode's latency guarantee.
+
+The subsequent opt-in [index-row experiment](DMA-INDEX-ROWS.md) targets replicated long-context scoring. It remains unqualified and off by default; the active 7c deployment and original performance tables are unchanged.

@@ -49,6 +49,8 @@ def main():
     p.add_argument('--order',choices=('AB','BA'),required=True);p.add_argument('--label',required=True)
     p.add_argument('--sizes',default='4096,16384,32768,65536');p.add_argument('--reps',type=int,choices=(1,3),default=3)
     p.add_argument('--family',choices=('code','docs'),default='code');p.add_argument('--seed',type=int,default=20261205)
+    p.add_argument('--matching-launcher',nargs='?',const='AB',choices=('A','B','AB'),default='')
+    p.add_argument('--require-index-rows',action='store_true',help='Verify actual index collective routes/checks on both ranks')
     p.add_argument('--api',action='store_true');a=p.parse_args()
     for name in(a.a_bundle,a.b_bundle,a.label):
         if not re.fullmatch('[A-Za-z0-9_-]+',name):raise ValueError('Literal labels required')
@@ -70,7 +72,7 @@ def main():
                 for rank in(0,1):text+=f'WRAP{rank}="${{WRAP{rank}}} /usr/bin/env {flags}"\n'
             config.write_text(text);config.chmod(0o600)
             window.run(['scp','-q',str(config),'node0:tfp/prefill-optimization/config/'],'copy-'+mode,15)
-            window.start(config,run)
+            window.start(config,run,launcher=W/'deploy'/bundle/'tools/dsv41-hip' if mode in a.matching_launcher else None)
             expected={'TF_COLL_BULK':'rdma_dmabuf','TF_COLL_BULK_PROGRESS':'worker','TF_COLL_BULK_INFLIGHT':'2',
                 'TF_COLL_BULK_SCHED':'oldest_first','TF_COLL_BULK_CHUNK_MIB':'4','TF_COLL_BULK_WINDOW':'4',
                 'TF_COLL_BULK_SIGNAL_EVERY':'1','TF_COLL_BULK_CPU':'7','TF_COLL_BULK_PRODUCER_POLL_US':'0'}
@@ -101,6 +103,11 @@ def main():
             window.stop(config,run)
             window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',str(W/'profiles'/(run+'-rank0.log'))],'log-'+mode,15)
             (W/'profiles'/(run+'-rank1.log')).write_bytes((W/'runs'/run/'rank1.log').read_bytes())
+            if a.require_index_rows:
+                from index_rows_qualification import verify_logs
+                proof=verify_logs([(W/'profiles'/(run+f'-rank{rank}.log')).read_text()for rank in (0,1)],
+                                  settings[mode].get('TF_DS_PREFILL_INDEX_ROWS','0'),sizes)
+                blocks.append(dict(mode=mode,index_row_proof=proof))
             entries=[json.loads(line)for line in(W/'profiles'/(run+'-rank0.log')).read_text().splitlines()if line.startswith('{"prompt_logits"')]
             entries=[e for e in entries if e['rows']in sizes][:len(block)]
             if [e['rows']for e in entries]!=[r['prompt_tokens']for r in block]:raise RuntimeError('Incomplete full-logit records')
@@ -111,8 +118,8 @@ def main():
         for n in sizes:
             cells={mode:dict(median_tps=statistics.median(r['engine_prefill_tps']for r in outputs if r['mode']==mode and r['prompt_tokens']==n and not r['warmup']),
                 median_ttft=statistics.median(r['ttft_seconds']for r in outputs if r['mode']==mode and r['prompt_tokens']==n and not r['warmup']))for mode in('A','B')}
-            summary.append(dict(tokens=n,modes=cells,throughput_gain_percent=100*(cells['B']['median_tps']/cells['A']['median_tps']-1)))
-        report=dict(run=rid,controller_commit=commit,order=a.order,blocks=blocks,summary=summary,full_logits_equal=True,
+            summary.append(dict(tokens=n,modes=cells,throughput_gain_percent=None if any(v.get('TF_DS_PREFILL_INDEX_ROWS')=='check'for v in settings.values())else 100*(cells['B']['median_tps']/cells['A']['median_tps']-1)))
+        report=dict(run=rid,correctness_only=any(v.get('TF_DS_PREFILL_INDEX_ROWS')=='check'for v in settings.values()),controller_commit=commit,order=a.order,blocks=blocks,summary=summary,full_logits_equal=True,
             limits='One half of ABBA. First request per size/process is a declared warmup; filesystem caches unpurged. Confidence and efficiency require the reversed-order run and resource analysis.')
         (W/'results'/(rid+'-summary.json')).write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)

@@ -1,0 +1,172 @@
+# DMA-on prefill: partitioned index-query rows
+
+Status: **experimental, off by default, not GPU/model/performance qualified**.
+This work builds on source merge `0500a666`. The active service is still the
+unchanged immutable `7c845b7` DMA-on deployment. No improvement in measured
+prefill tokens/s or TTFT is claimed yet.
+
+## Why this work
+
+Previous matched measurements established that DMA-BUF works, but removing TCP
+and tuning transfer geometry alone did not remove the GPU/Engram critical path.
+See [the retained comparison](ORIGINAL-TO-CURRENT.md) and
+[the original-production comparison](LONG-CONTEXT-COMPARISON.md). Those are
+historical observations, not measurements of the newly merged source.
+
+`weights.Loader` loads the index-query and index-head-weight matrices without
+sharding. `prompt.indexer` then scores and selects the complete query-row set on
+both ranks. The actual model config has 40 layers, index sources
+`2,8,14,20,24,28,32,36`, candidate source `20`, and top-k `512`.
+This first experiment covers only index-query layers **2, 8 and 14**, before
+candidate-pool ownership becomes involved.
+
+The hypothesis is that removing half the replicated score/top-k rows per rank
+saves more GPU time than the extra selected-index exchange and its dependency
+cost. This does not imply that total prefill time falls by half.
+
+## Implementation
+
+- `prefill_index_rows.zig`: mode parsing, even/odd row ownership and ticket
+  exchange ordering. Rank 0 owns the first ceil(n/2) rows; rank 1 owns the rest.
+  An odd request has one padding row at the end of the wire buffer.
+- `prompt.indexer` / `indexSelectRows`: query projection, RoPE, quantization and
+  weight projection retain their original full-row shapes. Each rank runs the
+  existing score and top-k kernels only on its own rows. Selected **int64**
+  indices are gathered into the full row order before sparse attention reads them.
+  Candidate-source and later layers keep their original selection and pool state.
+- `Chunk.initSharing`: each half retains its own registered index buffer.
+  Ordinary split mode reuses the existing index capacity; check mode adds a
+  private full-row reference buffer. A 2048-row half has an 8 MiB index buffer
+  and sends 4 MiB at top-k 512. Both split halves remain independent.
+- `prompt_tiles.attention`: eligible attention preparation happens before its
+  producer ticket is reserved. The preceding ZIP ticket may overlap local
+  score work, then finishes before the index ticket is acquired. The index
+  ticket finishes before reserving the attention ticket. No third ticket or
+  larger global queue is introduced. Attention output still uses producer tiles
+  when enabled; the non-tiled fallback avoids running preparation twice.
+- `RdmaProxy.bulkFor`: the new `prompt_index` site uses DMA-BUF even below the
+  legacy slot threshold. An ordinary 4 MiB gather retains its existing route.
+  Both one- and two-ticket DMA-BUF configurations use registered buffers.
+  Existing producer/consumer fences, credits, completions and aborts are retained.
+- `Model.planText`: enabled and check modes have distinct peer-handshake and disk
+  cache identities. Off mode preserves the previous plan text.
+
+Eligibility requires HIP TP2, DMA-BUF, at least **256 query rows**, at least
+**32768 compressed keys**, a power-of-two selection width, and a query layer
+before the candidate source. Image chunks, edited attention output, BF16-wire
+mode and unsupported layouts keep the existing path. Decode is unchanged.
+The ratio-2 layers begin qualifying near 65536 input positions; 4K/8K/16K/32K
+requests are regression controls, not expected recipients of this optimization.
+
+## Modes and correctness
+
+| serve.conf key | Engine environment | Behavior |
+|---|---|---|
+| `PREFILL_INDEX_ROWS=0` or empty | `TF_DS_PREFILL_INDEX_ROWS=0` or unset | Original replicated scoring |
+| `PREFILL_INDEX_ROWS=check` | `TF_DS_PREFILL_INDEX_ROWS=check` | Full reference plus split/gather; compare every selected int64 |
+| `PREFILL_INDEX_ROWS=1` | `TF_DS_PREFILL_INDEX_ROWS=1` | Split/gather eligible rows |
+
+Set the same mode on both ranks. Enabled modes require DMA-BUF and a matching
+new native build. The current branch controller deliberately retains its 7c
+artifact pin and refuses a mismatched source tree; do not bypass it.
+
+Check mode explicitly synchronizes before host comparison, reports each verified
+layer/chunk, and aborts on a mismatch. It is **not a timing configuration**.
+`index_rows_qualification.verify_logs` requires actual `prompt_index` transfers
+on both ranks at long context, exclusively through `bulk_dmabuf`, matching call
+and byte counts, and one exact-index check per gather in check mode. It rejects
+staging routes, absent optimization work and timing runs containing check work.
+Check-mode synchronization can change the memory schedule, so normal unsynchronized split mode must independently pass full-output numerical comparison. The normal benchmark also compares generated token IDs and full prompt-end FP32
+vocabulary hashes, and refuses cached-token results.
+
+The standalone `index_microbench.py` now checks contiguous half-row views,
+odd tails and exact score/key/tile-max bytes against the full-row launch. It
+refuses GPU initialization while model memory or an inference process remains
+resident, even if an advisory GPU lock can be acquired. Its GPU extension has
+been prepared but not executed during production.
+
+## Builds and private qualification
+
+The investigation uses a separate worktree and build outputs. Compilation is
+capped at 2 GiB, zero swap, two CPU cores and an 8 GiB available-memory floor.
+Large native/host-test compiler steps declare 1792 MiB; device compilers declare
+768 MiB. HIP host latency tests wait for the native and ISA compiler dependencies
+instead of measuring compiler contention. Default production behavior is not
+changed by these build scheduling declarations.
+
+`prepare_index_rows_bundle.py --receipt <native-build-receipt> --mirror` packages
+only a clean, exact source-matched successful build. It includes the matching
+launcher, native/tool SHA256 manifests and source archive. Optional SCP mirroring
+verifies the archive and every file on Vivian. It never starts an engine and
+never overwrites an existing bundle.
+
+`dma_gain_trial.py` accepts `--matching-launcher` (both modes), or
+`--matching-launcher B` for an old-artifact A/new-artifact B comparison. Only
+private candidate startup uses that launcher. Stop and watchdog recovery keep
+the immutable original launcher and captured configuration. The existing window
+limits, memory guards, tmux requirement and strict active-service preflight remain.
+
+After explicit production-interruption approval and successful preflight, the
+first comparisons are:
+
+1. Current 7c versus the merged candidate with index rows off, at 4K/32K/131K.
+   This identifies incoming-source regressions separately from the new experiment.
+2. One candidate artifact, off versus check, at 131K; then cache/ZIP boundaries.
+   Reject any selected-index, full-FP32 or generated-token mismatch.
+3. The same artifact, off versus split, at 4K/32K/131K in AB then BA windows.
+   Use identical frozen inputs, declared filesystem warmups, zero prompt-cache
+   hits, resource sampling and restored production between windows.
+4. Expand to 262K and longer contexts only if the small gates pass. Retain short
+   TTFT, decode, mixed-workload, eight-stream, vision and API regression gates.
+   Do not repeat expensive million-token runs before the candidate is promising.
+
+Example correctness comparison (replace BUNDLE with the prepared artifact name):
+
+```bash
+python3 tools/dsv41-hip/dma_gain_trial.py \
+  --a-bundle BUNDLE --b-bundle BUNDLE --label index-check --order AB \
+  --sizes 131072 --reps 1 --matching-launcher --require-index-rows \
+  --a-env TF_DS_PREFILL_INDEX_ROWS=0 --b-env TF_DS_PREFILL_INDEX_ROWS=check
+```
+
+For timed comparisons use `1`, declare warmups, and run the reverse `--order BA`
+in a separate bounded window. A check-mode comparison suppresses the speedup
+field. Cold prompt-KV and cold filesystem state are separate conditions; existing
+caches are never purged to create a benchmark.
+
+The recorded production GPU-lock helpers were already absent before this work,
+although both ranks and the API remained healthy. The strict window preflight
+therefore currently refuses an experiment. An approved restart of the captured
+7c service must re-establish lock ownership before GPU/model qualification.
+That condition has not been repaired or bypassed by this source work.
+
+## Research boundaries
+
+AMD distinguishes synchronization and memory visibility from shared physical
+memory: [coherence control](https://rocm.docs.amd.com/projects/HIP/en/docs-7.1.0/how-to/hip_runtime_api/memory_management/coherence_control.html)
+and [asynchronous execution](https://rocm.docs.amd.com/projects/HIP/en/docs-7.2.2/how-to/hip_runtime_api/asynchronous.html)
+(accessed 2026-12-10). These documents explain API semantics; they are not proof
+of this machine's NIC/GPU interoperability. This experiment reuses StrixFold's
+previously hardware-tested registration and DMA-BUF fencing mechanisms. The new
+index-transfer schedule still requires actual two-rank correctness tests.
+
+No NVMe, model, Engram table, quantization, context limit, network configuration,
+original production reference or persistent cache has been changed.
+
+## Source references
+
+| Function | Source lines |
+|---|---|
+| `init` | [prefill_index_rows.zig:35–42](../../zig/src/families/dsv41/prefill_index_rows.zig#L35-L42) |
+| `exchange` | [prefill_index_rows.zig:47–55](../../zig/src/families/dsv41/prefill_index_rows.zig#L47-L55) |
+| `initSharing` | [prompt.zig:353–609](../../zig/src/families/dsv41/prompt.zig#L353-L609) |
+| `attentionPreparePending` | [prompt.zig:924–1052](../../zig/src/families/dsv41/prompt.zig#L924-L1052) |
+| `indexer` | [prompt.zig:1127–1168](../../zig/src/families/dsv41/prompt.zig#L1127-L1168) |
+| `indexRowPlan` | [prompt.zig:1172–1181](../../zig/src/families/dsv41/prompt.zig#L1172-L1181) |
+| `indexSelectRows` | [prompt.zig:1200–1237](../../zig/src/families/dsv41/prompt.zig#L1200-L1237) |
+| `checkIndexRows` | [prompt.zig:1183–1198](../../zig/src/families/dsv41/prompt.zig#L1183-L1198) |
+| `attention` | [prompt_tiles.zig:46–66](../../zig/src/families/dsv41/prompt_tiles.zig#L46-L66) |
+| `bulkFor` | [rdma_proxy.zig:74–76](../../zig/src/families/dsv41/rdma_proxy.zig#L74-L76) |
+| `gatherSubmit0` | [rdma_proxy.zig:113–132](../../zig/src/families/dsv41/rdma_proxy.zig#L113-L132) |
+| `gatherBegin` | [rdma_proxy.zig:255–303](../../zig/src/families/dsv41/rdma_proxy.zig#L255-L303) |
+| `planText` | [model.zig:908–924](../../zig/src/families/dsv41/model.zig#L908-L924) |

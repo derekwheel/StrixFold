@@ -1,0 +1,131 @@
+{
+  "schema": "strixfold-experimental-optimization/1",
+  "base_commit": "0500a6660635f4cd523fdc867bd93b0919a302f2",
+  "status": "implemented-host-tested-awaiting-GPU-qualification",
+  "enabled_by_default": false,
+  "measured_tps_gain": null,
+  "measured_ttft_gain": null,
+  "current_production_native": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "configuration": {
+    "TF_DS_PREFILL_INDEX_ROWS": [
+      "0",
+      "check",
+      "1"
+    ],
+    "requires": "TP2 HIP DMA-BUF",
+    "min_query_rows": 256,
+    "min_compressed_keys": 32768,
+    "eligible_model_layers": [
+      2,
+      8,
+      14
+    ],
+    "index_topk": 512,
+    "precision_changes": false
+  },
+  "source": [
+    {
+      "file": "zig/src/families/dsv41/prefill_index_rows.zig",
+      "function": "init",
+      "first_line": 35,
+      "last_line": 42
+    },
+    {
+      "file": "zig/src/families/dsv41/prefill_index_rows.zig",
+      "function": "exchange",
+      "first_line": 47,
+      "last_line": 55
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt.zig",
+      "function": "initSharing",
+      "first_line": 353,
+      "last_line": 609
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt.zig",
+      "function": "attentionPreparePending",
+      "first_line": 924,
+      "last_line": 1052
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt.zig",
+      "function": "indexer",
+      "first_line": 1127,
+      "last_line": 1168
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt.zig",
+      "function": "indexRowPlan",
+      "first_line": 1172,
+      "last_line": 1181
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt.zig",
+      "function": "indexSelectRows",
+      "first_line": 1200,
+      "last_line": 1237
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt.zig",
+      "function": "checkIndexRows",
+      "first_line": 1183,
+      "last_line": 1198
+    },
+    {
+      "file": "zig/src/families/dsv41/prompt_tiles.zig",
+      "function": "attention",
+      "first_line": 46,
+      "last_line": 66
+    },
+    {
+      "file": "zig/src/families/dsv41/rdma_proxy.zig",
+      "function": "bulkFor",
+      "first_line": 74,
+      "last_line": 76
+    },
+    {
+      "file": "zig/src/families/dsv41/rdma_proxy.zig",
+      "function": "gatherSubmit0",
+      "first_line": 113,
+      "last_line": 132
+    },
+    {
+      "file": "zig/src/families/dsv41/rdma_proxy.zig",
+      "function": "gatherBegin",
+      "first_line": 255,
+      "last_line": 303
+    },
+    {
+      "file": "zig/src/families/dsv41/model.zig",
+      "function": "planText",
+      "first_line": 908,
+      "last_line": 924
+    }
+  ],
+  "validation": {
+    "host_build_steps_passed": 80,
+    "host_build_steps_total": 80,
+    "executed_host_tests_passed": 318,
+    "real_hardware_tests_skipped": 14,
+    "GPU_tests_executed": 0,
+    "kernel_source_changes": false
+  },
+  "acceptance": {
+    "require_exact_selected_indices": true,
+    "require_full_FP32_and_generated_token_equality_in_unsynchronized_split_mode": true,
+    "require_zero_cached_tokens": true,
+    "require_actual_bulk_dmabuf_index_traffic_both_ranks": true,
+    "require_AB_and_BA_windows": true,
+    "preserve_original_production_reference": true
+  },
+  "remaining": [
+    "Matching committed-source immutable build on both hosts",
+    "Approved restart to restore missing GPU-lock helpers",
+    "GPU index-view parity gate",
+    "7c vs merged-source control numerical screen",
+    "Off vs check and off vs split full-output gates",
+    "Timed short and 131K paired windows, resource analysis and concurrency/vision guards",
+    "Expand context lengths only after a promising result"
+  ]
+}

@@ -1,5 +1,7 @@
 # Exact 120K–1M original-production comparison
 
+> These measurements remain frozen for native 7c. The current branch also contains a subsequent source merge and the off-by-default [index-row experiment](DMA-INDEX-ROWS.md), which have no new inference performance qualification. The original production reference and the numbers below are unchanged.
+
 All **24 requests** completed: exactly **120000, 250000, 500000 and 1000000
 uncached prompt tokens**, two first-after-start observations per mode/context,
 64 output-token reservation. The original reference is **19e0e7d**; both branch
