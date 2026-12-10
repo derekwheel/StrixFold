@@ -54,7 +54,7 @@ cost. This does not imply that total prefill time falls by half.
 Eligibility requires HIP TP2, DMA-BUF, the native 32-head/128-dimension score kernel, at least **256 query rows**, at least
 **32768 compressed keys**, a power-of-two selection width, and a query layer
 before the candidate source. Image chunks, edited attention output, BF16-wire
-mode Triton-only score configurations and unsupported layouts keep the existing path. Decode is unchanged.
+mode, Triton-only score configurations and unsupported layouts keep the existing path. Decode is unchanged.
 The ratio-2 layers begin qualifying near 65536 input positions; 4K/8K/16K/32K
 requests are regression controls, not expected recipients of this optimization.
 
@@ -139,6 +139,38 @@ although both ranks and the API remained healthy. The strict window preflight
 therefore currently refuses an experiment. An approved restart of the captured
 7c service must re-establish lock ownership before GPU/model qualification.
 That condition has not been repaired or bypassed by this source work.
+
+`repair_active_gpu_locks.py --prepare` makes a private recovery snapshot without
+stopping anything. It accepts only the known, healthy, idle 7c build with absent
+helpers and no foreign GPU-lock owner. After explicit interruption approval,
+`--restart <fresh-snapshot>` uses the existing independent recovery watchdog to
+restart **only that captured 7c service**. It requires tmux, a snapshot at most
+five minutes old, unchanged process start times/config/binary/kernel identities,
+and strict verification of restored GPU-lock ownership. The recovery reserve is
+five minutes. It cannot select the candidate and does not bypass window preflight.
+Do not run `--restart` as part of source installation or an unattended build.
+
+## Completed source validation
+
+The immutable candidate is `dma-index-rows-01cbd3e6a0bd`, native source
+`01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9`. Both hosts have verified copies:
+177 native files, 279 launcher files, matching source archive and manifests.
+Neither copy has been activated. Later recovery tooling and evidence changes
+do not change this native source or require another native build.
+
+- Native build: 33/33 steps passed.
+- Final HIP host target: 80/80 steps; 324 passed, 14 hardware tests skipped.
+- Final CPU target: 33/33 steps; 302 passed, 2 skipped.
+- Python host tests: 63 passed; mocked controller and 10 row-cache checks passed.
+- An earlier CPU target failed one host-wake timing check: 5.328 ms against
+  a 5 ms maximum. Its log is retained alongside the later passing source build.
+- Both original production references (225 files per host) and current 7c
+  artifacts (178 files per host), configuration, PIDs and original checkout
+  patches were verified unchanged. The pre-existing absent lock helpers remain.
+
+[Raw build/check receipts and validation record](performance/snapshots/dma-index-rows-20261210/README.md)
+include every failed, stopped and successful attempt. These are compilation and
+host checks, not GPU numerical qualification or a measured prefill/TTFT gain.
 
 ## Research boundaries
 

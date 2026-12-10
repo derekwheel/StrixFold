@@ -1,0 +1,109 @@
+{
+  "schema": "strixfold-source-validation/1",
+  "utc": "2026-12-10T23:57:59.209330+00:00",
+  "base_commit": "0500a6660635f4cd523fdc867bd93b0919a302f2",
+  "native_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+  "attempts": [
+    {
+      "attempt": 1,
+      "step": "native-hip",
+      "returncode": 0,
+      "aborted": null,
+      "source_commit": null,
+      "source_sha256": null,
+      "summary": "Build Summary: 33/33 steps succeeded",
+      "receipt": "dma-index-rows-20261210T224216Z-a1-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a1-build.log.gz"
+    },
+    {
+      "attempt": 2,
+      "step": "test-dsv41-hip-host",
+      "returncode": -15,
+      "aborted": "Stopped this build scope before editing resource declarations; serialize the large host/native compiler tasks and run latency probes after compiler dependencies.",
+      "source_commit": null,
+      "source_sha256": null,
+      "summary": null,
+      "receipt": "dma-index-rows-20261210T224216Z-a2-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a2-build.log.gz"
+    },
+    {
+      "attempt": 3,
+      "step": "test-dsv41-hip-host",
+      "returncode": 0,
+      "aborted": null,
+      "source_commit": null,
+      "source_sha256": null,
+      "summary": "Build Summary: 80/80 steps succeeded; 318/332 tests passed (14 skipped)",
+      "receipt": "dma-index-rows-20261210T224216Z-a3-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a3-build.log.gz"
+    },
+    {
+      "attempt": 4,
+      "step": "native-hip",
+      "returncode": 0,
+      "aborted": null,
+      "source_commit": "231539cb89d24dbb68883d7cdfcca520c1dc324d",
+      "source_sha256": "590afafab74d65a54a52daabc5485d64138a8d531ceda9907be790b79ee21f04",
+      "summary": "Build Summary: 33/33 steps succeeded",
+      "receipt": "dma-index-rows-20261210T224216Z-a4-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a4-build.log.gz"
+    },
+    {
+      "attempt": 5,
+      "step": "test",
+      "returncode": 1,
+      "aborted": null,
+      "source_commit": "231539cb89d24dbb68883d7cdfcca520c1dc324d",
+      "source_sha256": "590afafab74d65a54a52daabc5485d64138a8d531ceda9907be790b79ee21f04",
+      "summary": "Build Summary: 31/33 steps succeeded (1 failed); 496/498 tests passed (1 skipped, 1 failed)",
+      "receipt": "dma-index-rows-20261210T224216Z-a5-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a5-build.log.gz"
+    },
+    {
+      "attempt": 6,
+      "step": "native-hip",
+      "returncode": 0,
+      "aborted": null,
+      "source_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+      "source_sha256": "690a481190954a10cb80da91db9cc968658dcd84b7cc438b311e427683a680f5",
+      "summary": "Build Summary: 33/33 steps succeeded",
+      "receipt": "dma-index-rows-20261210T224216Z-a6-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a6-build.log.gz"
+    },
+    {
+      "attempt": 7,
+      "step": "test-dsv41-hip-host",
+      "returncode": 0,
+      "aborted": null,
+      "source_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+      "source_sha256": "690a481190954a10cb80da91db9cc968658dcd84b7cc438b311e427683a680f5",
+      "summary": "Build Summary: 80/80 steps succeeded; 324/338 tests passed (14 skipped)",
+      "receipt": "dma-index-rows-20261210T224216Z-a7-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a7-build.log.gz"
+    },
+    {
+      "attempt": 8,
+      "step": "test",
+      "returncode": 0,
+      "aborted": null,
+      "source_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+      "source_sha256": "690a481190954a10cb80da91db9cc968658dcd84b7cc438b311e427683a680f5",
+      "summary": "Build Summary: 33/33 steps succeeded; 302/304 tests passed (2 skipped)",
+      "receipt": "dma-index-rows-20261210T224216Z-a8-build.json",
+      "log": "dma-index-rows-20261210T224216Z-a8-build.log.gz"
+    }
+  ],
+  "production_restarted": false,
+  "GPU_execution": false,
+  "measured_ttft_gain": null,
+  "measured_tps_gain": null,
+  "enabled_by_default": false,
+  "python_tests_passed": 63,
+  "mocked_controller_test_passed": true,
+  "row_cache_checks_passed": 10,
+  "known_limitations": [
+    "An earlier CPU target failed its 5ms maximum wake-latency check at 5.32825ms; retained.",
+    "Host tests and successful compilation do not establish GPU correctness or model performance.",
+    "Pre-existing absent GPU-lock helpers prevent strict research-window entry until approved current-service restart."
+  ]
+}

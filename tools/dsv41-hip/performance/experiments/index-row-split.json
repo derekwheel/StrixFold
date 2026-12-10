@@ -107,10 +107,22 @@
   "validation": {
     "host_build_steps_passed": 80,
     "host_build_steps_total": 80,
-    "executed_host_tests_passed": 318,
+    "executed_host_tests_passed": 324,
     "real_hardware_tests_skipped": 14,
     "GPU_tests_executed": 0,
-    "kernel_source_changes": false
+    "kernel_source_changes": false,
+    "host_tests_including_hardware_skips": 338,
+    "CPU_build_steps_passed": 33,
+    "CPU_tests_passed": 302,
+    "CPU_tests_skipped": 2,
+    "python_tests_passed": 63,
+    "earlier_CPU_timing_failure": {
+      "test": "MONITORX/MWAITX store-to-wake",
+      "observed_max_ms": 5.32825,
+      "limit_ms": 5,
+      "preserved": true
+    },
+    "evidence": "performance/snapshots/dma-index-rows-20261210/README.md"
   },
   "acceptance": {
     "require_exact_selected_indices": true,
@@ -121,12 +133,21 @@
     "preserve_original_production_reference": true
   },
   "remaining": [
-    "Matching committed-source immutable build on both hosts",
     "Approved restart to restore missing GPU-lock helpers",
     "GPU index-view parity gate",
     "7c vs merged-source control numerical screen",
     "Off vs check and off vs split full-output gates",
     "Timed short and 131K paired windows, resource analysis and concurrency/vision guards",
     "Expand context lengths only after a promising result"
-  ]
+  ],
+  "native_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+  "artifact": {
+    "name": "dma-index-rows-01cbd3e6a0bd",
+    "native_files_per_host": 177,
+    "launcher_files_per_host": 279,
+    "source_and_manifests_verified_on_both_hosts": true,
+    "qualified": false,
+    "activated": false,
+    "archive_sha256": "d2afa1ee57753cf749c1ebdf6729af40339f5dd6d5eee44625d582b053f138c6"
+  }
 }

@@ -1,0 +1,8 @@
+{
+  "run": "dma-index-rows-20261210T224216Z",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/dma-index-rows-20261210T224216Z",
+  "branch": "perf/dma-index-rows-20261210T224216Z",
+  "base": "0500a6660635f4cd523fdc867bd93b0919a302f2",
+  "source_only": true,
+  "approval_for_production_interruption": false
+}

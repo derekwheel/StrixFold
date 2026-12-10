@@ -1,0 +1,12 @@
+{
+  "schema": "tf-port-deploy/1",
+  "commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+  "bin_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+  "clean": true,
+  "tree": "945220212397e91d6fb647bf6111c8fcf9ea1bd3",
+  "source_archive_sha256": "1d4863fefd9cc9720b2dceec0ea11b45711407fa5261544e96aa4cd5377f7f33",
+  "source_subdirectory": "source/TensorFold",
+  "source_sha256": "690a481190954a10cb80da91db9cc968658dcd84b7cc438b311e427683a680f5",
+  "purpose": "Unqualified opt-in index-row research; no production activation",
+  "qualified": false
+}

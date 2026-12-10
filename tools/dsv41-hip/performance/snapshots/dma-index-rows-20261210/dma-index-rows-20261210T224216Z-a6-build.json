@@ -1,0 +1,19 @@
+{
+  "source_commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+  "source_sha256": "690a481190954a10cb80da91db9cc968658dcd84b7cc438b311e427683a680f5",
+  "utc": "2026-12-10T23:33:13.385335+00:00",
+  "metadata": "/home/andromeda/tfp/prefill-optimization/results/dma-index-rows-20261210T224216Z.json",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/dma-index-rows-20261210T224216Z",
+  "unit": "sf-index-validate-6-20261210T224216Z.scope",
+  "step": "native-hip",
+  "returncode": 0,
+  "aborted": null,
+  "elapsed_seconds": 246.07254068506882,
+  "cpu_quota_percent": 300,
+  "memory_max_bytes": 2147483648,
+  "mem_available_min_bytes": 11601170432,
+  "memory_peak_bytes": 1879310336,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/dma-index-rows-20261210T224216Z-a6-build.log",
+  "gpu_execution": false,
+  "limits": "CPU-only compilation and host tests; GPU test executables built but not run. No model unload or experimental deployment."
+}

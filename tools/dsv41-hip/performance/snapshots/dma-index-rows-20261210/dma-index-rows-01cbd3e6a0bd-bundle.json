@@ -1,0 +1,16 @@
+{
+  "name": "dma-index-rows-01cbd3e6a0bd",
+  "commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+  "directory": "/home/andromeda/tfp/prefill-optimization/deploy/dma-index-rows-01cbd3e6a0bd",
+  "native_files": 177,
+  "launcher_files": 279,
+  "qualified": false,
+  "activated": false,
+  "remote": {
+    "commit": "01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9",
+    "directory": "/home/vivian/tfp/prefill-optimization/deploy/dma-index-rows-01cbd3e6a0bd",
+    "verified": true,
+    "activated": false
+  },
+  "package_sha256": "d2afa1ee57753cf749c1ebdf6729af40339f5dd6d5eee44625d582b053f138c6"
+}

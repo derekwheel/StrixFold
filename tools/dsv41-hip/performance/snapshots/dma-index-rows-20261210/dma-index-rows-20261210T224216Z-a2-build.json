@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-10T22:55:53.044907+00:00",
+  "metadata": "/home/andromeda/tfp/prefill-optimization/results/dma-index-rows-20261210T224216Z.json",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/dma-index-rows-20261210T224216Z",
+  "unit": "sf-index-validate-2-20261210T224216Z.scope",
+  "step": "test-dsv41-hip-host",
+  "returncode": -15,
+  "aborted": "Stopped this build scope before editing resource declarations; serialize the large host/native compiler tasks and run latency probes after compiler dependencies.",
+  "elapsed_seconds": 82.02318422298413,
+  "cpu_quota_percent": 300,
+  "memory_max_bytes": 2147483648,
+  "mem_available_min_bytes": 12646637568,
+  "memory_peak_bytes": 872976384,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/dma-index-rows-20261210T224216Z-a2-build.log",
+  "gpu_execution": false,
+  "limits": "CPU-only compilation and host tests; GPU test executables built but not run. No model unload or experimental deployment."
+}

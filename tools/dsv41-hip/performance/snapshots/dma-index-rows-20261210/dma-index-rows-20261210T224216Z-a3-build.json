@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-10T23:00:05.202634+00:00",
+  "metadata": "/home/andromeda/tfp/prefill-optimization/results/dma-index-rows-20261210T224216Z.json",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/dma-index-rows-20261210T224216Z",
+  "unit": "sf-index-validate-3-20261210T224216Z.scope",
+  "step": "test-dsv41-hip-host",
+  "returncode": 0,
+  "aborted": null,
+  "elapsed_seconds": 252.05217628192622,
+  "cpu_quota_percent": 300,
+  "memory_max_bytes": 2147483648,
+  "mem_available_min_bytes": 11791310848,
+  "memory_peak_bytes": 1879310336,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/dma-index-rows-20261210T224216Z-a3-build.log",
+  "gpu_execution": false,
+  "limits": "CPU-only compilation and host tests; GPU test executables built but not run. No model unload or experimental deployment."
+}
