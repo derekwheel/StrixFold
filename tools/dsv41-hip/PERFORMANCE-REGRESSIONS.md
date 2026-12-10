@@ -1,5 +1,10 @@
 # Original production and branch regression tracking
 
+> Source integration, 2026-12-10: [orenaksakal's changes](UPSTREAM-INTEGRATION.md)
+> are being integrated on top of this branch. The published results below belong
+> to native 7c845b7. Merged native source needs a new build and qualification;
+> the controller's stale-binary check intentionally refuses selecting it as 7c.
+
 The directly measured throughput and TTFT tables are in
 [original production to current branch](ORIGINAL-TO-CURRENT.md).
 The [exact long-context comparison](LONG-CONTEXT-COMPARISON.md) covers 120000,

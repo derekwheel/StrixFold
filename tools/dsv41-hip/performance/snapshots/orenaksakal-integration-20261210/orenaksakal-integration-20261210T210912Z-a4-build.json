@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-10T21:53:10.723464+00:00",
+  "metadata": "/home/andromeda/tfp/prefill-optimization/results/orenaksakal-integration-20261210T210912Z.json",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z",
+  "unit": "sf-oren-validate-20261210T210912Z-a4.scope",
+  "step": "test-dsv41-hip-host",
+  "returncode": 1,
+  "aborted": null,
+  "elapsed_seconds": 300.06965039204806,
+  "cpu_quota_percent": 300,
+  "memory_max_bytes": 2147483648,
+  "mem_available_min_bytes": 10808668160,
+  "memory_peak_bytes": 1752543232,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/orenaksakal-integration-20261210T210912Z-a4-build.log",
+  "gpu_execution": false,
+  "limits": "CPU-only compilation and host tests; GPU test executables built but not run. No model unload or experimental deployment."
+}

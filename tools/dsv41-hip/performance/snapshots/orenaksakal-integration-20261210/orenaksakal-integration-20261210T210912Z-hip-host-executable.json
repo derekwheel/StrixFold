@@ -1,0 +1,5 @@
+{
+  "executable": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z/.zig-cache/o/b86d74cd760a034726b27b39c7067ae0/test",
+  "sha256": "f88baa8a776097bf9183e23aae3d5cd9b01b0c17977d98f522ad76c23033cd13",
+  "origin": "Attempt4 failed command: host-only HIP family test executable; no GPU test runner. Repeat after all compilations complete, with identical tests and unmodified latency thresholds to distinguish compiler contention."
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-10T21:59:38.491255+00:00",
+  "metadata": "/home/andromeda/tfp/prefill-optimization/results/orenaksakal-integration-20261210T210912Z.json",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z",
+  "unit": "sf-oren-validate-20261210T210912Z-a8.scope",
+  "step": "native-hip",
+  "returncode": -9,
+  "aborted": "Build-scope OOM: unbudgeted HIP device compiler overlapped one native compiler; device compiler RSS estimate added for next run",
+  "elapsed_seconds": 90.02566018607467,
+  "cpu_quota_percent": 300,
+  "memory_max_bytes": 2147483648,
+  "mem_available_min_bytes": 11258482688,
+  "memory_peak_bytes": 1995264000,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/orenaksakal-integration-20261210T210912Z-a8-build.log",
+  "gpu_execution": false,
+  "limits": "CPU-only compilation and host tests; GPU test executables built but not run. No model unload or experimental deployment.",
+  "scope_result": "oom-kill"
+}

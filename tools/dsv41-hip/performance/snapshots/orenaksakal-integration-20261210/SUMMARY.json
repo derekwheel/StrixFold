@@ -1,0 +1,126 @@
+{
+  "schema": "strixfold-source-integration-validation/1",
+  "utc": "2026-12-10T22:07:23.896911+00:00",
+  "parents": [
+    "a5f68799def8235ab1b3bb9eff74274dc61fefd9",
+    "1a221753e3d335500e265542a8c7b51222f464b8"
+  ],
+  "upstream_commits": 74,
+  "native_build": {
+    "attempt": 9,
+    "steps_passed": 33,
+    "steps_total": 33
+  },
+  "gpu_test_program_build": {
+    "attempt": 10,
+    "steps_passed": 46,
+    "steps_total": 46,
+    "gpu_execution": false
+  },
+  "cpu_target": {
+    "attempt": 7,
+    "steps_passed": 33,
+    "steps_total": 33,
+    "executed_tests_passed": 88,
+    "executed_tests_total": 88,
+    "additional_family_tests": "Passed in attempt5 and cached in attempt7"
+  },
+  "hip_family_standalone": {
+    "attempt": 11,
+    "passed": 309,
+    "skipped": 14,
+    "failed": 0
+  },
+  "tools": {
+    "python_tests": 56,
+    "row_cache_checks": 10,
+    "mocked_control_passed": true
+  },
+  "earlier_failures": {
+    "host_test_target_attempt4": "337 passed,14 skipped,2 timing failures while compiler steps were running. Identical family executable alone passed both thresholds in attempt11.",
+    "build_scope_oom_attempts": [
+      3,
+      6,
+      8
+    ],
+    "test_races_fixed": [
+      "Fake decoder can finish before second submission",
+      "Lane observed after fake decoder has finished",
+      "Encoder charge may include next reservation before forget returns",
+      "4K prefill fixture needed initialized reuse state"
+    ]
+  },
+  "qualification": "Compile and CPU-host validation only. No GPU, real-HCA, numerical-model, concurrency, vision, long-context or performance qualification. Existing active 7c and original 19e artifacts unchanged.",
+  "logs": [
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a1-build.log.gz",
+      "raw_sha256": "780efda7f9bafef15542ca55241ce5524eac2f82d952e8d177ba252d03473760",
+      "raw_bytes": 8679
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a10-build.log.gz",
+      "raw_sha256": "d9336f3532a1abb89d522a803b96a3af34a6be2c34f5d08221597e2c46093b9f",
+      "raw_bytes": 7506
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a11-build.log.gz",
+      "raw_sha256": "4d27356120044aa430e1e36bbf648f3beecda107dcd6137b5c35dd137cc730dd",
+      "raw_bytes": 36005
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a2-build.log.gz",
+      "raw_sha256": "b716cd7093ab6ea1c89aeeb7d37e93eae7fdfcbbef5cb547edd0ecf0e77d2f2c",
+      "raw_bytes": 33677
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a3-build.log.gz",
+      "raw_sha256": "0f4f717d67a4280aaf52a14d64fd215e4c14735e9b8bb1cdbb0f10beb132ac62",
+      "raw_bytes": 57
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a4-build.log.gz",
+      "raw_sha256": "7bb4219abf1917db7c3d29da2053973472a898a769e1600a0ac9749977110a88",
+      "raw_bytes": 16250
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a5-build.log.gz",
+      "raw_sha256": "5ded3bee08d1f140ccabfccd0e86d9c1a3e4962063d58865f928d20e1e57a139",
+      "raw_bytes": 6353
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a6-build.log.gz",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a7-build.log.gz",
+      "raw_sha256": "efee9fc7f92e38d299019832ff8e45a0ec30a3ef9a8291c8e3c8b3b24d5eb85d",
+      "raw_bytes": 2511
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a8-build.log.gz",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-a9-build.log.gz",
+      "raw_sha256": "d5a9f832a83bbdc83e863e987b45d109aacb1b58c2bcb776c48c104c5e70cc71",
+      "raw_bytes": 3211
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-tool-0.log.gz",
+      "raw_sha256": "68725c1efa2c4bc434721900f52b61700fbff277b7ddcd2cdee7ea78b25c3e03",
+      "raw_bytes": 155
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-tool-1.log.gz",
+      "raw_sha256": "e87d5696edc316feaead94347bafaadc07a89b2c8cd1c1cd264a256d02e394a0",
+      "raw_bytes": 91
+    },
+    {
+      "file": "orenaksakal-integration-20261210T210912Z-tool-2.log.gz",
+      "raw_sha256": "9cea9205e038b9efe2ce311fbd3e1b6ba2a165eb46f2bb4215e0000354062706",
+      "raw_bytes": 396
+    }
+  ]
+}

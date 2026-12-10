@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-10T21:47:34.626853+00:00",
+  "metadata": "/home/andromeda/tfp/prefill-optimization/results/orenaksakal-integration-20261210T210912Z.json",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z",
+  "unit": "sf-oren-validate-20261210T210912Z-a3.scope",
+  "returncode": -15,
+  "aborted": "Build-scope OOM kill confirmed by systemd Result=oom-kill; no production OOM or process change",
+  "elapsed_seconds": 220.0529245979851,
+  "cpu_quota_percent": 300,
+  "memory_max_bytes": 2147483648,
+  "mem_available_min_bytes": 11213398016,
+  "memory_peak_bytes": 2146643968,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/orenaksakal-integration-20261210T210912Z-a3-build.log",
+  "gpu_execution": false,
+  "limits": "CPU-only compilation and host tests; GPU test executables built but not run. No model unload or experimental deployment.",
+  "scope_result": "oom-kill"
+}

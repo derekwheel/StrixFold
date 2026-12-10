@@ -1,0 +1,11 @@
+{
+  "run": "orenaksakal-integration-20261210T210912Z",
+  "ours": "a5f68799def8235ab1b3bb9eff74274dc61fefd9",
+  "theirs": "1a221753e3d335500e265542a8c7b51222f464b8",
+  "base": "89dd6b715f69d6d56035bcca03f87a040d91db54",
+  "backup": "backup/jmejiaperez-before-orenaksakal-integration-20261210T210912Z",
+  "branch": "integration/orenaksakal-integration-20261210T210912Z",
+  "worktree": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z",
+  "runtime_baseline": "/home/andromeda/tfp/prefill-optimization/receipts/orenaksakal-integration-20261210T210912Z-before.json",
+  "source_url": "https://github.com/orenaksakal/StrixFold"
+}

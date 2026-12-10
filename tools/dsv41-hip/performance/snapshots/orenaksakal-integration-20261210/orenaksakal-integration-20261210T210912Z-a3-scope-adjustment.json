@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-10T21:47:13.024106+00:00",
+  "scope": "sf-oren-validate-20261210T210912Z-a3.scope",
+  "memory_high_before_bytes": 1879048192,
+  "memory_high_after_bytes": 2080374784,
+  "memory_max_bytes": 2147483648,
+  "swap_max_bytes": 0,
+  "reason": "Build cgroup spending >90% wall time on its own MemoryHigh throttling; retain hard 2GiB cap and 8GiB MemAvailable guard. CPU has zero CFS throttles. No production setting changed."
+}

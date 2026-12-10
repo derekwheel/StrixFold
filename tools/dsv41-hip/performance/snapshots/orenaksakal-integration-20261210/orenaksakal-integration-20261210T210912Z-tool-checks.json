@@ -1,0 +1,44 @@
+{
+  "utc": "2026-12-10T21:59:16.051326+00:00",
+  "records": [
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "test_performance_regression",
+        "test_production_compare",
+        "test_static_gain_suite",
+        "test_pipeline_analysis",
+        "test_live_state",
+        "test_research_window",
+        "test_counter_analysis",
+        "test_prefill_bench",
+        "test_verify_inputs",
+        "test_long_production",
+        "test_long_results"
+      ],
+      "cwd": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z/tools/dsv41-hip",
+      "returncode": 0,
+      "log": "/home/andromeda/tfp/prefill-optimization/profiles/orenaksakal-integration-20261210T210912Z-tool-0.log"
+    },
+    {
+      "command": [
+        "bash",
+        "test_strixfold_control.sh"
+      ],
+      "cwd": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z/tools/dsv41-hip",
+      "returncode": 0,
+      "log": "/home/andromeda/tfp/prefill-optimization/profiles/orenaksakal-integration-20261210T210912Z-tool-1.log"
+    },
+    {
+      "command": [
+        "bash",
+        "test_serve_row_cache.sh"
+      ],
+      "cwd": "/home/andromeda/tfp/prefill-optimization/worktrees/orenaksakal-integration-20261210T210912Z/tools/dsv41-hip",
+      "returncode": 0,
+      "log": "/home/andromeda/tfp/prefill-optimization/profiles/orenaksakal-integration-20261210T210912Z-tool-2.log"
+    }
+  ]
+}

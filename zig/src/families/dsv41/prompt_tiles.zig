@@ -25,6 +25,8 @@ fn selectedTiles(e: *const prompt.Engine) !usize {
 }
 
 fn begin(e: *const prompt.Engine, ch: *prompt.Chunk, previous: ?coll.Coll.Pending, site: coll.Site, send: u64, recv: u64) !?Plan {
+    // Prefix kernels produce f32. The optional bf16-wire path must convert before its gather instead.
+    if (e.coll_bf16) return null;
     const requested = try selectedTiles(e);
     if (requested == 1 or e.world != 2 or prompt.two2d(e) != null) return null;
     const rows = rowEnds(ch.n, requested);

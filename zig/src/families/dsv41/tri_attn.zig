@@ -30,8 +30,9 @@ fn isPow2(n: usize) bool {
 /// sparse_attn's compressed keys: none, bf16 rows [N, HD], or a packed FP4 pair (codes u8 [N, HD/2], scales u8 [N, HD/16]).
 pub const Comp = union(enum) { none, bf16: u64, fp4: struct { codes: u64, scales: u64 } };
 
-/// sparse_attn's rot = (cos, sin, rope dim, wo_a's suh concatenated, its rotated rows' buffer, heads a slice).
-pub const Rot = struct { cos: u64, sin: u64, rd: usize, suh: u64, xh: u64, gh: usize };
+/// sparse_attn's rot = (cos, sin, rope dim, wo_a's suh concatenated, its rotated rows' buffer, heads a slice, optional
+/// RoPE positions when different from Attn.pos, e.g. Drafter's block positions).
+pub const Rot = struct { cos: u64, sin: u64, rd: usize, suh: u64, xh: u64, gh: usize, pos: ?u64 = null };
 
 /// A split call's partials (rows <= decode_rows; Python allocates them): pm, pl fp32 [R * H * 8], po fp32 [R * H * 8 * HD].
 pub const Parts = struct { pm: u64, pl: u64, po: u64 };
@@ -111,10 +112,28 @@ pub fn sparseAttn(t: Tri, a: Attn) !void {
         const flags = @as(i32, @intFromBool(a.ring)) | @as(i32, @intFromBool(has)) << 1 | @as(i32, @intFromBool(pack)) << 2 |
             @as(i32, @intFromBool(final)) << 3 | @as(i32, @intFromBool(based)) << 4;
         try t.runHip("aux.sparse_attn", hip.?, .{ u(a.rows), 1, u(sp) }, tri_aux.AttnArgs{
-            .q = a.q, .wsrc = a.wsrc, .wlo = a.wlo, .comp = codes, .csc = csc, .idx = if (has) a.idx else a.pos, .pos = a.pos,
-            .pm = pp.pm, .pl = pp.pl, .po = pp.po, .sink = a.sink, .out = a.out, .rbase = rbase, .cbase = cbase,
-            .ring_size = @intCast(ring_size), .n_idx = @intCast(n_idx), .rows = @intCast(a.rows), .heads = @intCast(a.h),
-            .win = @intCast(a.window), .splits = @intCast(sp), .flags = flags, .scale = a.scale,
+            .q = a.q,
+            .wsrc = a.wsrc,
+            .wlo = a.wlo,
+            .comp = codes,
+            .csc = csc,
+            .idx = if (has) a.idx else a.pos,
+            .pos = a.pos,
+            .pm = pp.pm,
+            .pl = pp.pl,
+            .po = pp.po,
+            .sink = a.sink,
+            .out = a.out,
+            .rbase = rbase,
+            .cbase = cbase,
+            .ring_size = @intCast(ring_size),
+            .n_idx = @intCast(n_idx),
+            .rows = @intCast(a.rows),
+            .heads = @intCast(a.h),
+            .win = @intCast(a.window),
+            .splits = @intCast(sp),
+            .flags = flags,
+            .scale = a.scale,
         });
     } else try t.run("_sparse_attn_part", .{ u(a.rows), u(groups), u(sp) }, &.{
         p("Q", "*bf16", a.q),              p("WSRC", "*bf16", a.wsrc),                  p("WLO", "*i64", a.wlo),    p("COMP", ct, codes),
@@ -134,7 +153,7 @@ pub fn sparseAttn(t: Tri, a: Attn) !void {
         const merge: []const u8 = if (isPow2(a.hd)) "_sparse_attn_merge_rot2" else "_sparse_attn_merge_rot";
         // TF_EXL3_L2_DISCARD unset in the served build (on): the merge drops the split outputs it read from L2
         const discard = a.hd % 32 == 0 and isPow2(sp * (a.hd / 32));
-        const args = merged ++ [_]aot.Arg{ p("COS", "*fp32", r.cos), p("SIN", "*fp32", r.sin), p("POS", "*i64", a.pos), p("SUH", "*fp16", r.suh), p("XH", "*fp16", r.xh), aot.int("rows", @intCast(a.rows)) };
+        const args = merged ++ [_]aot.Arg{ p("COS", "*fp32", r.cos), p("SIN", "*fp32", r.sin), p("POS", "*i64", r.pos orelse a.pos), p("SUH", "*fp16", r.suh), p("XH", "*fp16", r.xh), aot.int("rows", @intCast(a.rows)) };
         try t.run(merge, .{ u(a.rows), u(a.h), 1 }, &args, &.{
             ci("H", a.h), ci("HD", a.hd), ci("HB", hb), ci("SPLITS", sp), ci("RD", r.rd), ci("GH", r.gh), cb("DISCARD", discard), t.pdlConst(),
         });

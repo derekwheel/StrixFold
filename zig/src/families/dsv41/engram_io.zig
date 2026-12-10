@@ -5,6 +5,7 @@
 //! a decode round's rows as kernel AIO on the same descriptors.
 const std = @import("std");
 const dio = @import("core").direct_io;
+const engram = @import("engram.zig");
 
 /// One layer's table: [rows, row_w] FP8 weights and [rows, row_s] E8M0 scales, by file and offset; fd_wd / fd_sd the same
 /// files through O_DIRECT (-1 where the file system refuses it: the buffered ones serve).
@@ -156,6 +157,7 @@ pub const Pool = struct {
         ids: []const i64,
         out_w: []u8,
         out_s: []u8,
+        out_bf16: ?[]u16 = null,
         next: std.atomic.Value(usize) = .init(0),
         finished: std.atomic.Value(usize) = .init(0),
         failed: std.atomic.Value(bool) = .init(false),
@@ -222,23 +224,47 @@ pub const Pool = struct {
 
     fn work(p: *Pool, j: *Job) void {
         var bounce: [3 * dio.alignment]u8 align(dio.alignment) = undefined;
+        // Batch atomic claims on large prompt gathers (up to 24,576 rows) to avoid cache-line thrashing while keeping
+        // 1-row claims on small decode rounds for minimal NVMe latency.
+        const batch: usize = if (j.ids.len >= 2048) 16 else if (j.ids.len >= 512) 4 else 1;
         while (true) {
-            const task = j.next.fetchAdd(1, .monotonic);
-            if (task >= j.count()) return;
-            const i = if (j.order.len > 0) j.order[task] else task;
-            const id: u64 = @intCast(j.ids[i]);
-            const ok = id < j.t.rows;
-            if (ok) {
-                const w = j.out_w[i * j.t.row_w ..][0..j.t.row_w];
-                const s = j.out_s[i * j.t.row_s ..][0..j.t.row_s];
-                if (j.direct and j.t.fd_wd >= 0) {
-                    readDirect(j.t.fd_wd, &bounce, w, j.t.base_w + id * j.t.row_w) catch j.failed.store(true, .monotonic);
-                } else preadAll(j.t.fd_w, w, j.t.base_w + id * j.t.row_w) catch j.failed.store(true, .monotonic);
-                if (j.direct and j.t.fd_sd >= 0) {
-                    readDirect(j.t.fd_sd, &bounce, s, j.t.base_s + id * j.t.row_s) catch j.failed.store(true, .monotonic);
-                } else preadAll(j.t.fd_s, s, j.t.base_s + id * j.t.row_s) catch j.failed.store(true, .monotonic);
-            } else j.failed.store(true, .monotonic);
-            if (j.finished.fetchAdd(1, .acq_rel) + 1 == j.count()) {
+            const lo = j.next.fetchAdd(batch, .monotonic);
+            if (lo >= j.count()) return;
+            const hi = @min(j.count(), lo + batch);
+            for (lo..hi) |task| {
+                const i = if (j.order.len > 0) j.order[task] else task;
+                const id: u64 = @intCast(j.ids[i]);
+                const ok = id < j.t.rows;
+                if (ok) {
+                    const w = j.out_w[i * j.t.row_w ..][0..j.t.row_w];
+                    const s = j.out_s[i * j.t.row_s ..][0..j.t.row_s];
+                    var row_ok = true;
+                    if (j.direct and j.t.fd_wd >= 0) {
+                        readDirect(j.t.fd_wd, &bounce, w, j.t.base_w + id * j.t.row_w) catch {
+                            j.failed.store(true, .monotonic);
+                            row_ok = false;
+                        };
+                    } else preadAll(j.t.fd_w, w, j.t.base_w + id * j.t.row_w) catch {
+                        j.failed.store(true, .monotonic);
+                        row_ok = false;
+                    };
+                    if (j.direct and j.t.fd_sd >= 0) {
+                        readDirect(j.t.fd_sd, &bounce, s, j.t.base_s + id * j.t.row_s) catch {
+                            j.failed.store(true, .monotonic);
+                            row_ok = false;
+                        };
+                    } else preadAll(j.t.fd_s, s, j.t.base_s + id * j.t.row_s) catch {
+                        j.failed.store(true, .monotonic);
+                        row_ok = false;
+                    };
+                    // Decode FP8 -> bf16 in the same worker while w and s are hot in L1 cache.
+                    if (row_ok) {
+                        if (j.out_bf16) |bf| engram.decodeRow(w, s, bf[i * j.t.row_w ..][0..j.t.row_w]);
+                    }
+                } else j.failed.store(true, .monotonic);
+            }
+            const done_n = hi - lo;
+            if (j.finished.fetchAdd(done_n, .acq_rel) + done_n == j.count()) {
                 p.mutex.lockUncancelable(p.io);
                 p.done_cond.broadcast(p.io);
                 p.mutex.unlock(p.io);
@@ -248,14 +274,24 @@ pub const Pool = struct {
 
     /// Rows `ids` of table `t` into out_w ([ids.len, row_w]) and out_s ([ids.len, row_s]); this thread reads too.
     pub fn gather(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8) !void {
-        return p.run(t, ids, out_w, out_s, false, &.{});
+        return p.run(t, ids, out_w, out_s, null, false, &.{});
     }
 
     /// Prompt batches read unique rows in table order and restore duplicates to their requested positions.
     pub fn gatherOrdered(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8) !void {
-        if (ids.len < 128) return p.gather(t, ids, out_w, out_s);
+        return p.gatherOrdered0(t, ids, out_w, out_s, null);
+    }
+
+    /// Ordered/deduplicated reads and fused worker decode; restore every requested row, including duplicates.
+    pub fn gatherDecode(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, out_bf16: []u16) !void {
+        if (out_bf16.len != ids.len * t.row_w) return error.BadSize;
+        return p.gatherOrdered0(t, ids, out_w, out_s, out_bf16);
+    }
+
+    fn gatherOrdered0(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, out_bf16: ?[]u16) !void {
         if (out_w.len != ids.len * t.row_w or out_s.len != ids.len * t.row_s) return error.BadSize;
         for (ids) |id| if (id < 0 or @as(u64, @intCast(id)) >= t.rows) return error.ReadFailed;
+        if (ids.len < 128) return p.run(t, ids, out_w, out_s, out_bf16, false, &.{});
         const order = try p.gpa.alloc(usize, ids.len);
         defer p.gpa.free(order);
         const unique = try p.gpa.alloc(usize, ids.len);
@@ -274,7 +310,7 @@ pub const Pool = struct {
                 n += 1;
             }
         }
-        try p.run(t, ids, out_w, out_s, false, unique[0..n]);
+        try p.run(t, ids, out_w, out_s, out_bf16, false, unique[0..n]);
         var source = order[0];
         for (order[1..]) |i| {
             if (ids[i] != ids[source]) {
@@ -282,6 +318,7 @@ pub const Pool = struct {
             } else {
                 @memcpy(out_w[i * t.row_w ..][0..t.row_w], out_w[source * t.row_w ..][0..t.row_w]);
                 @memcpy(out_s[i * t.row_s ..][0..t.row_s], out_s[source * t.row_s ..][0..t.row_s]);
+                if (out_bf16) |bf| @memcpy(bf[i * t.row_w ..][0..t.row_w], bf[source * t.row_w ..][0..t.row_w]);
             }
         }
     }
@@ -289,13 +326,13 @@ pub const Pool = struct {
     /// gather through the tables' O_DIRECT descriptors (gather_rows2_direct_at), the buffered ones where there are none.
     pub fn gatherDirect(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8) !void {
         if (t.row_w > direct_row_max or t.row_s > direct_row_max) return error.RowTooWide;
-        return p.run(t, ids, out_w, out_s, true, &.{});
+        return p.run(t, ids, out_w, out_s, null, true, &.{});
     }
 
-    fn run(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, direct: bool, order: []const usize) !void {
+    fn run(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, out_bf16: ?[]u16, direct: bool, order: []const usize) !void {
         if (out_w.len != ids.len * t.row_w or out_s.len != ids.len * t.row_s) return error.BadSize;
         if (ids.len == 0) return;
-        var job: Job = .{ .t = t, .ids = ids, .out_w = out_w, .out_s = out_s, .direct = direct, .order = order };
+        var job: Job = .{ .t = t, .ids = ids, .out_w = out_w, .out_s = out_s, .out_bf16 = out_bf16, .direct = direct, .order = order };
         p.mutex.lockUncancelable(p.io);
         p.job = &job;
         p.gen += 1;
@@ -345,24 +382,39 @@ test "rows of a toy table by id, on the pool" {
     try pool.gatherDirect(tab, &.{ 5, 0, 2 }, &w, &s);
     try std.testing.expectEqualSlices(u8, &.{ 20, 21, 22, 23, 0, 1, 2, 3, 8, 9, 10, 11 }, &w);
     try std.testing.expectEqualSlices(u8, &.{ 29, 24, 26 }, &s);
+    // gatherDecode produces the exact same bf16 bytes as gather + decodeRows
+    var bf_fused: [3 * 4]u16 = undefined;
+    var bf_ref: [3 * 4]u16 = undefined;
+    try pool.gatherDecode(tab, &.{ 5, 0, 2 }, &w, &s, &bf_fused);
+    engram.decodeRows(&w, &s, &bf_ref, 3, 4, 1, 1);
+    try std.testing.expectEqualSlices(u16, &bf_ref, &bf_fused);
     try std.testing.expectError(error.ReadFailed, pool.gather(tab, &.{6}, w[0..4], s[0..1]));
 
-    // Repeated, permuted prompt lookups must retain original output order across worker hand-offs.
-    var ids: [257]i64 = undefined;
-    var many_w: [257 * 4]u8 = undefined;
-    var many_s: [257]u8 = undefined;
+    // Cross the 2048-row batched-claim threshold, including a final partial batch and duplicate restoration.
+    var ids: [2053]i64 = undefined;
+    var many_w: [2053 * 4]u8 = undefined;
+    var many_s: [2053]u8 = undefined;
     for (0..4) |round| {
         for (&ids, 0..) |*id, i| id.* = if (round == 3) 5 else @intCast((i * 13 + round) % 6);
+        try pool.gather(tab, &ids, &many_w, &many_s);
+        var decoded: [2053 * 4]u16 = undefined;
+        var reference: [2053 * 4]u16 = undefined;
+        engram.decodeRows(&many_w, &many_s, &reference, ids.len, 4, 1, 1);
         try pool.gatherOrdered(tab, &ids, &many_w, &many_s);
+        try pool.gatherDecode(tab, &ids, &many_w, &many_s, &decoded);
+        try std.testing.expectEqualSlices(u16, &reference, &decoded);
         for (ids, 0..) |id, i| {
             for (0..4) |col| try std.testing.expectEqual(@as(u8, @intCast(id * 4 + @as(i64, @intCast(col)))), many_w[i * 4 + col]);
             try std.testing.expectEqual(@as(u8, @intCast(24 + id)), many_s[i]);
         }
     }
-    ids[256] = -1;
+    ids[2052] = -1;
     try std.testing.expectError(error.ReadFailed, pool.gatherOrdered(tab, &ids, &many_w, &many_s));
-    ids[256] = 6;
+    ids[2052] = 6;
     try std.testing.expectError(error.ReadFailed, pool.gatherOrdered(tab, &ids, &many_w, &many_s));
     try std.testing.expectError(error.BadSize, pool.gatherOrdered(tab, &ids, many_w[0..4], &many_s));
     try pool.gatherOrdered(tab, &.{}, &.{}, &.{});
+    try pool.gatherDecode(tab, &.{}, &.{}, &.{}, &.{});
+    try std.testing.expectError(error.BadSize, pool.gatherDecode(tab, &.{0}, w[0..4], s[0..1], bf_fused[0..3]));
+    try std.testing.expectError(error.ReadFailed, pool.gatherDecode(tab, &.{-1}, w[0..4], s[0..1], bf_fused[0..4]));
 }
