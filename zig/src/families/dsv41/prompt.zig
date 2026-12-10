@@ -18,6 +18,7 @@ const tri = @import("tri.zig");
 const tri_basic = @import("tri_basic.zig");
 const tri_hc = @import("tri_hc.zig");
 const tri_norm = @import("tri_norm.zig");
+const tri_aux = @import("tri_aux.zig");
 const tri_attn = @import("tri_attn.zig");
 const tri_markov = @import("tri_markov.zig");
 const exl3_prefill = @import("exl3_prefill.zig");
@@ -1171,6 +1172,11 @@ fn indexer(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usi
 /// shape; decode, pooled selection, edited output, BF16 wire and image chunks retain the original path.
 pub fn indexRowPlan(e: *const Engine, ch: *const Chunk, li: usize) !?index_rows.Plan {
     if (e.index_rows == .off or gpu.backend != .hip or e.world != 2 or e.coll_bf16 or two2d(e) != null or ch.spans.len != 0) return null;
+    // A tail must keep the same per-row score arithmetic, even if its new batch is decode-sized.
+    // Triton's decode/prompt alternatives are outside this first experiment.
+    if (e.c.index_heads != tri_aux.index_heads or e.c.index_head_dim != tri_aux.index_dim) return null;
+    const aux = e.t.aux orelse return null;
+    if (aux.index == null) return null;
     const lay = e.w.layers[li];
     if (ch.n < index_rows.min_rows or lay.ratio == 0 or lay.idx_wq_b == null or li >= e.c.candidate_source or lay.wo_b_edit != null) return null;
     const nkeys = (ch.start + ch.n) / lay.ratio;
@@ -1934,4 +1940,21 @@ test "hd ** -0.5 as the served build passes it" {
 fn notPorted(src: std.builtin.SourceLocation) error{NotPortedYet} {
     std.debug.print("{{\"not_ported\": \"{s}:{d}\"}}\n", .{ src.file, src.line });
     return error.NotPortedYet;
+}
+
+test "partitioning keeps the original Triton path when native row-invariant scoring is unavailable" {
+    if (gpu.backend != .hip) return error.SkipZigTest;
+    var c: Config = undefined;
+    c.index_heads = tri_aux.index_heads;
+    c.index_head_dim = tri_aux.index_dim;
+    var e: Engine = undefined;
+    e.index_rows = .split;
+    e.world = 2;
+    e.coll_bf16 = false;
+    e.c = &c;
+    e.t.aux = null;
+    var ch: Chunk = undefined;
+    ch.spans = &.{};
+    // The eligibility check must stop before touching any layer or GPU pointer on the Triton-only path.
+    try std.testing.expect((try indexRowPlan(&e, &ch, 0)) == null);
 }

@@ -51,10 +51,10 @@ cost. This does not imply that total prefill time falls by half.
 - `Model.planText`: enabled and check modes have distinct peer-handshake and disk
   cache identities. Off mode preserves the previous plan text.
 
-Eligibility requires HIP TP2, DMA-BUF, at least **256 query rows**, at least
+Eligibility requires HIP TP2, DMA-BUF, the native 32-head/128-dimension score kernel, at least **256 query rows**, at least
 **32768 compressed keys**, a power-of-two selection width, and a query layer
 before the candidate source. Image chunks, edited attention output, BF16-wire
-mode and unsupported layouts keep the existing path. Decode is unchanged.
+mode Triton-only score configurations and unsupported layouts keep the existing path. Decode is unchanged.
 The ratio-2 layers begin qualifying near 65536 input positions; 4K/8K/16K/32K
 requests are regression controls, not expected recipients of this optimization.
 
@@ -159,12 +159,12 @@ original production reference or persistent cache has been changed.
 |---|---|
 | `init` | [prefill_index_rows.zig:35–42](../../zig/src/families/dsv41/prefill_index_rows.zig#L35-L42) |
 | `exchange` | [prefill_index_rows.zig:47–55](../../zig/src/families/dsv41/prefill_index_rows.zig#L47-L55) |
-| `initSharing` | [prompt.zig:353–609](../../zig/src/families/dsv41/prompt.zig#L353-L609) |
-| `attentionPreparePending` | [prompt.zig:924–1052](../../zig/src/families/dsv41/prompt.zig#L924-L1052) |
-| `indexer` | [prompt.zig:1127–1168](../../zig/src/families/dsv41/prompt.zig#L1127-L1168) |
-| `indexRowPlan` | [prompt.zig:1172–1181](../../zig/src/families/dsv41/prompt.zig#L1172-L1181) |
-| `indexSelectRows` | [prompt.zig:1200–1237](../../zig/src/families/dsv41/prompt.zig#L1200-L1237) |
-| `checkIndexRows` | [prompt.zig:1183–1198](../../zig/src/families/dsv41/prompt.zig#L1183-L1198) |
+| `initSharing` | [prompt.zig:354–610](../../zig/src/families/dsv41/prompt.zig#L354-L610) |
+| `attentionPreparePending` | [prompt.zig:925–1053](../../zig/src/families/dsv41/prompt.zig#L925-L1053) |
+| `indexer` | [prompt.zig:1128–1169](../../zig/src/families/dsv41/prompt.zig#L1128-L1169) |
+| `indexRowPlan` | [prompt.zig:1173–1187](../../zig/src/families/dsv41/prompt.zig#L1173-L1187) |
+| `indexSelectRows` | [prompt.zig:1206–1243](../../zig/src/families/dsv41/prompt.zig#L1206-L1243) |
+| `checkIndexRows` | [prompt.zig:1189–1204](../../zig/src/families/dsv41/prompt.zig#L1189-L1204) |
 | `attention` | [prompt_tiles.zig:46–66](../../zig/src/families/dsv41/prompt_tiles.zig#L46-L66) |
 | `bulkFor` | [rdma_proxy.zig:74–76](../../zig/src/families/dsv41/rdma_proxy.zig#L74-L76) |
 | `gatherSubmit0` | [rdma_proxy.zig:113–132](../../zig/src/families/dsv41/rdma_proxy.zig#L113-L132) |

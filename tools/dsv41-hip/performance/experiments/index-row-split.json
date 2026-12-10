@@ -21,7 +21,8 @@
       14
     ],
     "index_topk": 512,
-    "precision_changes": false
+    "precision_changes": false,
+    "native_score_kernel_required": true
   },
   "source": [
     {
@@ -39,38 +40,38 @@
     {
       "file": "zig/src/families/dsv41/prompt.zig",
       "function": "initSharing",
-      "first_line": 353,
-      "last_line": 609
+      "first_line": 354,
+      "last_line": 610
     },
     {
       "file": "zig/src/families/dsv41/prompt.zig",
       "function": "attentionPreparePending",
-      "first_line": 924,
-      "last_line": 1052
+      "first_line": 925,
+      "last_line": 1053
     },
     {
       "file": "zig/src/families/dsv41/prompt.zig",
       "function": "indexer",
-      "first_line": 1127,
-      "last_line": 1168
+      "first_line": 1128,
+      "last_line": 1169
     },
     {
       "file": "zig/src/families/dsv41/prompt.zig",
       "function": "indexRowPlan",
-      "first_line": 1172,
-      "last_line": 1181
+      "first_line": 1173,
+      "last_line": 1187
     },
     {
       "file": "zig/src/families/dsv41/prompt.zig",
       "function": "indexSelectRows",
-      "first_line": 1200,
-      "last_line": 1237
+      "first_line": 1206,
+      "last_line": 1243
     },
     {
       "file": "zig/src/families/dsv41/prompt.zig",
       "function": "checkIndexRows",
-      "first_line": 1183,
-      "last_line": 1198
+      "first_line": 1189,
+      "last_line": 1204
     },
     {
       "file": "zig/src/families/dsv41/prompt_tiles.zig",
