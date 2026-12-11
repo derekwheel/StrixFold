@@ -1581,6 +1581,7 @@ pub const Model = struct {
                     // tiled attention queued ga and drained prior pend
                 } else {
                     if (pend_e != null) {
+                        if ((try prompt.indexRowPlan(e, ch, li)) != null) try Zip.flush2(e, &pend, &pend_e, &pend_unpack);
                         try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
                     } else {
                         try prompt.attentionPreparePending(e, ch, &m.view, shh, li, m.ring_view[li], 0, false, &pend);
