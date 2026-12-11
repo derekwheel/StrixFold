@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-11T02:23:59.924344+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "-m",
+    "unittest",
+    "test_index_rows_results",
+    "test_compare_window_logits",
+    "test_index_microbench_inputs",
+    "test_repair_active_gpu_locks",
+    "test_index_rows_qualification",
+    "test_research_window",
+    "test_static_gain_suite",
+    "test_performance_regression",
+    "test_production_compare",
+    "test_pipeline_analysis",
+    "test_live_state",
+    "test_counter_analysis",
+    "test_prefill_bench",
+    "test_verify_inputs",
+    "test_long_production",
+    "test_long_results"
+  ],
+  "returncode": 0,
+  "elapsed_seconds": 1.1767914629308507,
+  "log": "/home/andromeda/tfp/prefill-optimization/profiles/index-rows-20261211-host-tests.log",
+  "source_commit": "1e0da2cb71ba1376db37e272d895e2648e10b5dc",
+  "GPU_execution": false
+}

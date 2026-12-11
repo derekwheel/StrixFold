@@ -1,0 +1,2359 @@
+{
+  "schema": "strixfold-concurrency/1",
+  "wall_s": 3.9517845929367468,
+  "streams": 8,
+  "aggregate_tokens_per_wall_s": 71.36016484907475,
+  "passed": true,
+  "checks": [
+    {
+      "prompt": "Explain why the sky is blue in two short sentences.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.941,
+        "finish": "stop",
+        "content": "Sunlight scatters off air molecules, and shorter blue wavelengths scatter far more than longer red ones. So blue light reaches your eyes from all directions, making the sky appear blue.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 36,
+          "completion_tokens": 37,
+          "total_tokens": 73,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          31704,
+          5296,
+          1337,
+          53603,
+          1375,
+          3525,
+          14387,
+          14,
+          305,
+          22467,
+          8295,
+          53330,
+          17417,
+          3706,
+          850,
+          1099,
+          5827,
+          4332,
+          6684,
+          16,
+          3016,
+          8295,
+          2900,
+          22556,
+          782,
+          5117,
+          538,
+          710,
+          16623,
+          14,
+          3490,
+          270,
+          12709,
+          4067,
+          8295,
+          16,
+          1
+        ],
+        "token_sha": "0fd4549ff5ff",
+        "speculative": {
+          "rounds": 15,
+          "drafted": 34,
+          "accepted": 22,
+          "acceptance_rate": 0.6470588235294118,
+          "tokens_per_round": 2.466666666666667,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                6,
+                222.391,
+                8270.991
+              ],
+              "3": [
+                5,
+                211.181,
+                8923.589
+              ],
+              "4": [
+                1,
+                45.365,
+                2057.972
+              ],
+              "6": [
+                3,
+                172.156,
+                9918.177
+              ]
+            },
+            "draft_ms": [
+              15,
+              80.733,
+              435.067
+            ],
+            "drafted": 34,
+            "accepted": 22,
+            "committed": 37,
+            "first_rejected": 4,
+            "full_accepted": 8,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.21256883,
+        "ttft": 0.212845002,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 1.292,
+        "finish": "stop",
+        "content": "Sunlight scatters off air molecules, and shorter blue wavelengths scatter far more than longer red ones. So blue light reaches your eyes from all directions, making the sky appear blue.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 36,
+          "completion_tokens": 37,
+          "total_tokens": 73,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          31704,
+          5296,
+          1337,
+          53603,
+          1375,
+          3525,
+          14387,
+          14,
+          305,
+          22467,
+          8295,
+          53330,
+          17417,
+          3706,
+          850,
+          1099,
+          5827,
+          4332,
+          6684,
+          16,
+          3016,
+          8295,
+          2900,
+          22556,
+          782,
+          5117,
+          538,
+          710,
+          16623,
+          14,
+          3490,
+          270,
+          12709,
+          4067,
+          8295,
+          16,
+          1
+        ],
+        "token_sha": "0fd4549ff5ff",
+        "speculative": {
+          "rounds": 36,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0277777777777777,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                36,
+                1081.703,
+                32502.677
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 36,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.208299672,
+        "ttft": 0.20870241,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 3.627,
+        "finish": "stop",
+        "content": "Sunlight scatters off air molecules, and shorter blue wavelengths scatter far more than longer red ones. So blue light reaches your eyes from all directions, making the sky appear blue.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 36,
+          "completion_tokens": 37,
+          "total_tokens": 73,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          31704,
+          5296,
+          1337,
+          53603,
+          1375,
+          3525,
+          14387,
+          14,
+          305,
+          22467,
+          8295,
+          53330,
+          17417,
+          3706,
+          850,
+          1099,
+          5827,
+          4332,
+          6684,
+          16,
+          3016,
+          8295,
+          2900,
+          22556,
+          782,
+          5117,
+          538,
+          710,
+          16623,
+          14,
+          3490,
+          270,
+          12709,
+          4067,
+          8295,
+          16,
+          1
+        ],
+        "token_sha": "0fd4549ff5ff",
+        "speculative": {
+          "rounds": 15,
+          "drafted": 22,
+          "accepted": 22,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 2.466666666666667,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                3,
+                335.474,
+                37544.781
+              ],
+              "2": [
+                6,
+                720.045,
+                86478.994
+              ],
+              "3": [
+                2,
+                229.728,
+                26400.561
+              ],
+              "4": [
+                4,
+                449.218,
+                50452.183
+              ]
+            },
+            "draft_ms": [
+              5,
+              271.807,
+              52563.221
+            ],
+            "drafted": 22,
+            "accepted": 22,
+            "committed": 37,
+            "first_rejected": 0,
+            "full_accepted": 12,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.21257749,
+        "ttft": 1.610464588,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "Name three rivers in Europe.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.422,
+        "finish": "stop",
+        "content": "The Rhine, the Danube, and the Volga.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 12,
+          "total_tokens": 43,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          671,
+          98109,
+          14,
+          270,
+          127746,
+          14,
+          305,
+          270,
+          5799,
+          3100,
+          16,
+          1
+        ],
+        "token_sha": "aabe3d3f5d4e",
+        "speculative": {
+          "rounds": 4,
+          "drafted": 17,
+          "accepted": 8,
+          "acceptance_rate": 0.47058823529411764,
+          "tokens_per_round": 3.0,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                47.28,
+                2235.44
+              ],
+              "6": [
+                3,
+                173.008,
+                10023.941
+              ]
+            },
+            "draft_ms": [
+              4,
+              21.336,
+              114.014
+            ],
+            "drafted": 17,
+            "accepted": 8,
+            "committed": 12,
+            "first_rejected": 1,
+            "full_accepted": 1,
+            "eos_drafted": 2,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.184338379,
+        "ttft": 0.184513993,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 0.51,
+        "finish": "stop",
+        "content": "The Rhine, the Danube, and the Volga.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 12,
+          "total_tokens": 43,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          671,
+          98109,
+          14,
+          270,
+          127746,
+          14,
+          305,
+          270,
+          5799,
+          3100,
+          16,
+          1
+        ],
+        "token_sha": "aabe3d3f5d4e",
+        "speculative": {
+          "rounds": 11,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0909090909090908,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                11,
+                330.99,
+                9959.763
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 11,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.178438788,
+        "ttft": 0.178649292,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 2.575,
+        "finish": "stop",
+        "content": "The Rhine, the Danube, and the Volga.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 12,
+          "total_tokens": 43,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          671,
+          98109,
+          14,
+          270,
+          127746,
+          14,
+          305,
+          270,
+          5799,
+          3100,
+          16,
+          1
+        ],
+        "token_sha": "aabe3d3f5d4e",
+        "speculative": {
+          "rounds": 6,
+          "drafted": 6,
+          "accepted": 6,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 2.0,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                1,
+                108.88,
+                11854.955
+              ],
+              "2": [
+                4,
+                462.808,
+                53615.087
+              ],
+              "3": [
+                1,
+                116.248,
+                13513.684
+              ]
+            },
+            "draft_ms": [
+              5,
+              270.859,
+              52550.701
+            ],
+            "drafted": 6,
+            "accepted": 6,
+            "committed": 12,
+            "first_rejected": 0,
+            "full_accepted": 5,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.183360736,
+        "ttft": 0.394379481,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "Name three mountains in Asia.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.357,
+        "finish": "stop",
+        "content": "Mount Everest, K2, and Mount Fuji.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 12,
+          "total_tokens": 43,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          66226,
+          101848,
+          14,
+          657,
+          20,
+          14,
+          305,
+          11631,
+          46454,
+          75,
+          16,
+          1
+        ],
+        "token_sha": "50abdf69fe04",
+        "speculative": {
+          "rounds": 3,
+          "drafted": 10,
+          "accepted": 9,
+          "acceptance_rate": 0.9,
+          "tokens_per_round": 4.0,
+          "proposer": {
+            "rounds_by_rows": {
+              "3": [
+                1,
+                47.645,
+                2270.003
+              ],
+              "4": [
+                1,
+                46.734,
+                2184.032
+              ],
+              "6": [
+                1,
+                63.566,
+                4040.62
+              ]
+            },
+            "draft_ms": [
+              3,
+              15.525,
+              80.38
+            ],
+            "drafted": 10,
+            "accepted": 9,
+            "committed": 12,
+            "first_rejected": 0,
+            "full_accepted": 2,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.186547485,
+        "ttft": 0.186854866,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 0.511,
+        "finish": "stop",
+        "content": "Mount Everest, K2, and Mount Fuji.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 12,
+          "total_tokens": 43,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          66226,
+          101848,
+          14,
+          657,
+          20,
+          14,
+          305,
+          11631,
+          46454,
+          75,
+          16,
+          1
+        ],
+        "token_sha": "50abdf69fe04",
+        "speculative": {
+          "rounds": 11,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0909090909090908,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                11,
+                330.935,
+                9956.351
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 11,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.178869525,
+        "ttft": 0.179093389,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 2.821,
+        "finish": "stop",
+        "content": "Mount Everest, K2, and Mount Fuji.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 12,
+          "total_tokens": 43,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          66226,
+          101848,
+          14,
+          657,
+          20,
+          14,
+          305,
+          11631,
+          46454,
+          75,
+          16,
+          1
+        ],
+        "token_sha": "50abdf69fe04",
+        "speculative": {
+          "rounds": 8,
+          "drafted": 3,
+          "accepted": 3,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 1.5,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                5,
+                570.32,
+                65150.006
+              ],
+              "2": [
+                3,
+                363.006,
+                43942.584
+              ]
+            },
+            "draft_ms": [
+              6,
+              278.765,
+              52612.868
+            ],
+            "drafted": 3,
+            "accepted": 3,
+            "committed": 11,
+            "first_rejected": 0,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.185552954,
+        "ttft": 1.187179686,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "Write a Python function that returns the square of an integer.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.461,
+        "finish": "stop",
+        "content": "```python\ndef square(n: int) -> int:\n    return n * n\n```",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 37,
+          "completion_tokens": 20,
+          "total_tokens": 57,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          9854,
+          36490,
+          201,
+          3465,
+          5080,
+          3913,
+          28,
+          688,
+          11,
+          6248,
+          688,
+          1137,
+          361,
+          1354,
+          313,
+          982,
+          313,
+          201,
+          9854,
+          1
+        ],
+        "token_sha": "5ff8643d02b6",
+        "speculative": {
+          "rounds": 4,
+          "drafted": 18,
+          "accepted": 15,
+          "acceptance_rate": 0.8333333333333334,
+          "tokens_per_round": 5.0,
+          "proposer": {
+            "rounds_by_rows": {
+              "4": [
+                1,
+                50.144,
+                2514.42
+              ],
+              "6": [
+                3,
+                173.949,
+                10090.129
+              ]
+            },
+            "draft_ms": [
+              4,
+              21.611,
+              116.896
+            ],
+            "drafted": 18,
+            "accepted": 15,
+            "committed": 19,
+            "first_rejected": 0,
+            "full_accepted": 3,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.219210889,
+        "ttft": 0.2195432,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 0.783,
+        "finish": "stop",
+        "content": "```python\ndef square(n: int) -> int:\n    return n * n\n```",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 37,
+          "completion_tokens": 20,
+          "total_tokens": 57,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          9854,
+          36490,
+          201,
+          3465,
+          5080,
+          3913,
+          28,
+          688,
+          11,
+          6248,
+          688,
+          1137,
+          361,
+          1354,
+          313,
+          982,
+          313,
+          201,
+          9854,
+          1
+        ],
+        "token_sha": "5ff8643d02b6",
+        "speculative": {
+          "rounds": 19,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0526315789473684,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                19,
+                571.2,
+                17172.425
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 19,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.210907007,
+        "ttft": 0.21115681,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 2.943,
+        "finish": "stop",
+        "content": "```python\ndef square(n: int) -> int:\n    return n * n\n```",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 37,
+          "completion_tokens": 20,
+          "total_tokens": 57,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          9854,
+          36490,
+          201,
+          3465,
+          5080,
+          3913,
+          28,
+          688,
+          11,
+          6248,
+          688,
+          1137,
+          361,
+          1354,
+          313,
+          982,
+          313,
+          201,
+          9854,
+          1
+        ],
+        "token_sha": "5ff8643d02b6",
+        "speculative": {
+          "rounds": 9,
+          "drafted": 11,
+          "accepted": 11,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 2.2222222222222223,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                2,
+                223.957,
+                25083.632
+              ],
+              "2": [
+                4,
+                484.237,
+                58639.493
+              ],
+              "3": [
+                2,
+                238.439,
+                28444.287
+              ],
+              "4": [
+                1,
+                108.881,
+                11855.077
+              ]
+            },
+            "draft_ms": [
+              4,
+              263.779,
+              52499.752
+            ],
+            "drafted": 11,
+            "accepted": 11,
+            "committed": 20,
+            "first_rejected": 0,
+            "full_accepted": 7,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.216427959,
+        "ttft": 0.81356744,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "Explain how a heat pump works in two sentences.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 1.551,
+        "finish": "stop",
+        "content": "A heat pump uses a refrigerant cycle to absorb heat from a cooler source (air, ground, or water) and release it into a warmer space, using a compressor to raise the refrigerant's temperature and pressure. Reversing the cycle lets the same system cool a space by moving heat from indoors to outdoors.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 35,
+          "completion_tokens": 63,
+          "total_tokens": 98,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          35,
+          6212,
+          13806,
+          6623,
+          260,
+          112144,
+          9225,
+          304,
+          16165,
+          6212,
+          538,
+          260,
+          46265,
+          4688,
+          343,
+          1779,
+          14,
+          4682,
+          14,
+          469,
+          2237,
+          11,
+          305,
+          7917,
+          436,
+          1055,
+          260,
+          46733,
+          3987,
+          14,
+          1812,
+          260,
+          65387,
+          304,
+          11493,
+          270,
+          112144,
+          734,
+          5169,
+          305,
+          4935,
+          16,
+          963,
+          1829,
+          288,
+          270,
+          9225,
+          28162,
+          270,
+          1975,
+          1487,
+          7745,
+          260,
+          3987,
+          513,
+          8067,
+          6212,
+          538,
+          54793,
+          304,
+          41915,
+          16,
+          1
+        ],
+        "token_sha": "e424623361bd",
+        "speculative": {
+          "rounds": 28,
+          "drafted": 61,
+          "accepted": 35,
+          "acceptance_rate": 0.5737704918032787,
+          "tokens_per_round": 2.25,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                11,
+                402.436,
+                14727.928
+              ],
+              "3": [
+                9,
+                377.435,
+                15852.022
+              ],
+              "4": [
+                3,
+                143.23,
+                6864.391
+              ],
+              "5": [
+                2,
+                106.731,
+                5720.081
+              ],
+              "6": [
+                3,
+                163.699,
+                8935.512
+              ]
+            },
+            "draft_ms": [
+              28,
+              147.757,
+              780.323
+            ],
+            "drafted": 61,
+            "accepted": 35,
+            "committed": 63,
+            "first_rejected": 8,
+            "full_accepted": 13,
+            "eos_drafted": 2,
+            "budget_reached": 2
+          }
+        },
+        "prefill_seconds": 0.213230531,
+        "ttft": 0.213535372,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 2.069,
+        "finish": "stop",
+        "content": "A heat pump uses a refrigerant cycle to absorb heat from a cooler source (air, ground, or water) and release it into a warmer space, using a compressor to raise the refrigerant's temperature and pressure. Reversing the cycle lets the same system cool a space by moving heat from indoors to outdoors.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 35,
+          "completion_tokens": 63,
+          "total_tokens": 98,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          35,
+          6212,
+          13806,
+          6623,
+          260,
+          112144,
+          9225,
+          304,
+          16165,
+          6212,
+          538,
+          260,
+          46265,
+          4688,
+          343,
+          1779,
+          14,
+          4682,
+          14,
+          469,
+          2237,
+          11,
+          305,
+          7917,
+          436,
+          1055,
+          260,
+          46733,
+          3987,
+          14,
+          1812,
+          260,
+          65387,
+          304,
+          11493,
+          270,
+          112144,
+          734,
+          5169,
+          305,
+          4935,
+          16,
+          963,
+          1829,
+          288,
+          270,
+          9225,
+          28162,
+          270,
+          1975,
+          1487,
+          7745,
+          260,
+          3987,
+          513,
+          8067,
+          6212,
+          538,
+          54793,
+          304,
+          41915,
+          16,
+          1
+        ],
+        "token_sha": "e424623361bd",
+        "speculative": {
+          "rounds": 62,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0161290322580645,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                62,
+                1863.764,
+                56027.284
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 62,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.204305777,
+        "ttft": 0.20452747,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 3.949,
+        "finish": "stop",
+        "content": "A heat pump uses a refrigerant cycle to absorb heat from a cooler source (air, ground, or water) and release it into a warmer space, using a compressor to raise the refrigerant's temperature and pressure. Reversing the cycle lets the same system cool a space by moving heat from indoors to outdoors.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 35,
+          "completion_tokens": 63,
+          "total_tokens": 98,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          35,
+          6212,
+          13806,
+          6623,
+          260,
+          112144,
+          9225,
+          304,
+          16165,
+          6212,
+          538,
+          260,
+          46265,
+          4688,
+          343,
+          1779,
+          14,
+          4682,
+          14,
+          469,
+          2237,
+          11,
+          305,
+          7917,
+          436,
+          1055,
+          260,
+          46733,
+          3987,
+          14,
+          1812,
+          260,
+          65387,
+          304,
+          11493,
+          270,
+          112144,
+          734,
+          5169,
+          305,
+          4935,
+          16,
+          963,
+          1829,
+          288,
+          270,
+          9225,
+          28162,
+          270,
+          1975,
+          1487,
+          7745,
+          260,
+          3987,
+          513,
+          8067,
+          6212,
+          538,
+          54793,
+          304,
+          41915,
+          16,
+          1
+        ],
+        "token_sha": "e424623361bd",
+        "speculative": {
+          "rounds": 19,
+          "drafted": 43,
+          "accepted": 43,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 3.3157894736842106,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                4,
+                457.827,
+                52432.288
+              ],
+              "2": [
+                4,
+                488.81,
+                59736.002
+              ],
+              "3": [
+                2,
+                221.181,
+                24466.452
+              ],
+              "4": [
+                5,
+                566.645,
+                64241.285
+              ],
+              "6": [
+                4,
+                321.428,
+                28328.957
+              ]
+            },
+            "draft_ms": [
+              5,
+              271.636,
+              52561.43
+            ],
+            "drafted": 43,
+            "accepted": 43,
+            "committed": 62,
+            "first_rejected": 0,
+            "full_accepted": 15,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.211068273,
+        "ttft": 1.398168951,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "Count from 1 to 30 separated by commas.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.823,
+        "finish": "length",
+        "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 36,
+          "completion_tokens": 64,
+          "total_tokens": 100,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          19,
+          14,
+          223,
+          20,
+          14,
+          223,
+          21,
+          14,
+          223,
+          22,
+          14,
+          223,
+          23,
+          14,
+          223,
+          24,
+          14,
+          223,
+          25,
+          14,
+          223,
+          26,
+          14,
+          223,
+          27,
+          14,
+          223,
+          553,
+          14,
+          223,
+          779,
+          14,
+          223,
+          736,
+          14,
+          223,
+          907,
+          14,
+          223,
+          929,
+          14,
+          223,
+          856,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1002,
+          14,
+          223,
+          864,
+          14,
+          223,
+          511,
+          14,
+          223,
+          397,
+          14,
+          223,
+          1602,
+          14,
+          223,
+          1302
+        ],
+        "token_sha": "de602bc390b9",
+        "speculative": {
+          "rounds": 11,
+          "drafted": 52,
+          "accepted": 52,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 5.818181818181818,
+          "proposer": {
+            "rounds_by_rows": {
+              "4": [
+                1,
+                50.478,
+                2548.066
+              ],
+              "5": [
+                1,
+                52.492,
+                2755.432
+              ],
+              "6": [
+                9,
+                502.435,
+                28057.05
+              ]
+            },
+            "draft_ms": [
+              2,
+              9.579,
+              45.897
+            ],
+            "drafted": 52,
+            "accepted": 52,
+            "committed": 63,
+            "first_rejected": 0,
+            "full_accepted": 11,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        },
+        "prefill_seconds": 0.210849259,
+        "ttft": 0.211096142,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 2.1,
+        "finish": "length",
+        "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 36,
+          "completion_tokens": 64,
+          "total_tokens": 100,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          19,
+          14,
+          223,
+          20,
+          14,
+          223,
+          21,
+          14,
+          223,
+          22,
+          14,
+          223,
+          23,
+          14,
+          223,
+          24,
+          14,
+          223,
+          25,
+          14,
+          223,
+          26,
+          14,
+          223,
+          27,
+          14,
+          223,
+          553,
+          14,
+          223,
+          779,
+          14,
+          223,
+          736,
+          14,
+          223,
+          907,
+          14,
+          223,
+          929,
+          14,
+          223,
+          856,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1002,
+          14,
+          223,
+          864,
+          14,
+          223,
+          511,
+          14,
+          223,
+          397,
+          14,
+          223,
+          1602,
+          14,
+          223,
+          1302
+        ],
+        "token_sha": "de602bc390b9",
+        "speculative": {
+          "rounds": 63,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0158730158730158,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                63,
+                1893.7,
+                56922.758
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 63,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        },
+        "prefill_seconds": 0.204970398,
+        "ttft": 0.205134203,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 3.835,
+        "finish": "length",
+        "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 36,
+          "completion_tokens": 64,
+          "total_tokens": 100,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          19,
+          14,
+          223,
+          20,
+          14,
+          223,
+          21,
+          14,
+          223,
+          22,
+          14,
+          223,
+          23,
+          14,
+          223,
+          24,
+          14,
+          223,
+          25,
+          14,
+          223,
+          26,
+          14,
+          223,
+          27,
+          14,
+          223,
+          553,
+          14,
+          223,
+          779,
+          14,
+          223,
+          736,
+          14,
+          223,
+          907,
+          14,
+          223,
+          929,
+          14,
+          223,
+          856,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1002,
+          14,
+          223,
+          864,
+          14,
+          223,
+          511,
+          14,
+          223,
+          397,
+          14,
+          223,
+          1602,
+          14,
+          223,
+          1302
+        ],
+        "token_sha": "de602bc390b9",
+        "speculative": {
+          "rounds": 17,
+          "drafted": 46,
+          "accepted": 46,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 3.764705882352941,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                2,
+                222.493,
+                24762.798
+              ],
+              "3": [
+                6,
+                722.673,
+                87082.886
+              ],
+              "4": [
+                6,
+                671.854,
+                75237.662
+              ],
+              "5": [
+                1,
+                117.427,
+                13789.141
+              ],
+              "6": [
+                2,
+                207.674,
+                21857.196
+              ]
+            },
+            "draft_ms": [
+              2,
+              232.8,
+              52021.755
+            ],
+            "drafted": 46,
+            "accepted": 46,
+            "committed": 63,
+            "first_rejected": 0,
+            "full_accepted": 17,
+            "eos_drafted": 0,
+            "budget_reached": 1
+          }
+        },
+        "prefill_seconds": 0.210795791,
+        "ttft": 0.211070832,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "List the first ten prime numbers.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.505,
+        "finish": "stop",
+        "content": "2, 3, 5, 7, 11, 13, 17, 19, 23, 29",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 29,
+          "total_tokens": 61,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          20,
+          14,
+          223,
+          21,
+          14,
+          223,
+          23,
+          14,
+          223,
+          25,
+          14,
+          223,
+          779,
+          14,
+          223,
+          907,
+          14,
+          223,
+          1002,
+          14,
+          223,
+          511,
+          14,
+          223,
+          1349,
+          14,
+          223,
+          1557,
+          1
+        ],
+        "token_sha": "bf498e5122ea",
+        "speculative": {
+          "rounds": 5,
+          "drafted": 25,
+          "accepted": 24,
+          "acceptance_rate": 0.96,
+          "tokens_per_round": 5.8,
+          "proposer": {
+            "rounds_by_rows": {
+              "6": [
+                5,
+                290.774,
+                17012.497
+              ]
+            },
+            "draft_ms": [
+              5,
+              26.005,
+              135.594
+            ],
+            "drafted": 25,
+            "accepted": 24,
+            "committed": 29,
+            "first_rejected": 0,
+            "full_accepted": 4,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.190801873,
+        "ttft": 0.191128644,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 1.026,
+        "finish": "stop",
+        "content": "2, 3, 5, 7, 11, 13, 17, 19, 23, 29",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 29,
+          "total_tokens": 61,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          20,
+          14,
+          223,
+          21,
+          14,
+          223,
+          23,
+          14,
+          223,
+          25,
+          14,
+          223,
+          779,
+          14,
+          223,
+          907,
+          14,
+          223,
+          1002,
+          14,
+          223,
+          511,
+          14,
+          223,
+          1349,
+          14,
+          223,
+          1557,
+          1
+        ],
+        "token_sha": "bf498e5122ea",
+        "speculative": {
+          "rounds": 28,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0357142857142858,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                28,
+                842.699,
+                25362.941
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 28,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.182505741,
+        "ttft": 0.182672116,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 3.055,
+        "finish": "stop",
+        "content": "2, 3, 5, 7, 11, 13, 17, 19, 23, 29",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 29,
+          "total_tokens": 61,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          20,
+          14,
+          223,
+          21,
+          14,
+          223,
+          23,
+          14,
+          223,
+          25,
+          14,
+          223,
+          779,
+          14,
+          223,
+          907,
+          14,
+          223,
+          1002,
+          14,
+          223,
+          511,
+          14,
+          223,
+          1349,
+          14,
+          223,
+          1557,
+          1
+        ],
+        "token_sha": "bf498e5122ea",
+        "speculative": {
+          "rounds": 10,
+          "drafted": 18,
+          "accepted": 18,
+          "acceptance_rate": 1.0,
+          "tokens_per_round": 2.9,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                6,
+                709.368,
+                84008.57
+              ],
+              "3": [
+                2,
+                234.49,
+                27541.792
+              ],
+              "4": [
+                1,
+                110.343,
+                12175.584
+              ],
+              "6": [
+                1,
+                113.614,
+                12908.094
+              ]
+            },
+            "draft_ms": [
+              3,
+              249.864,
+              52311.336
+            ],
+            "drafted": 18,
+            "accepted": 18,
+            "committed": 28,
+            "first_rejected": 0,
+            "full_accepted": 10,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.188182648,
+        "ttft": 1.001632001,
+        "drafts": true
+      }
+    },
+    {
+      "prompt": "Describe photosynthesis in two sentences.",
+      "passed": true,
+      "solo": {
+        "status": 200,
+        "wall_s": 0.912,
+        "finish": "stop",
+        "content": "Photosynthesis is the process by which plants, algae, and some bacteria use sunlight to convert carbon dioxide and water into glucose and oxygen. It occurs in chloroplasts, where chlorophyll absorbs light energy to drive the chemical reactions.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 45,
+          "total_tokens": 76,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          68334,
+          26990,
+          344,
+          270,
+          1699,
+          513,
+          778,
+          6873,
+          14,
+          44452,
+          14,
+          305,
+          1093,
+          14287,
+          1347,
+          27642,
+          304,
+          4321,
+          7569,
+          23796,
+          305,
+          2237,
+          1055,
+          19571,
+          305,
+          11627,
+          16,
+          983,
+          10122,
+          295,
+          88535,
+          85,
+          14,
+          1479,
+          78501,
+          89627,
+          2900,
+          3342,
+          304,
+          7818,
+          270,
+          7658,
+          14429,
+          16,
+          1
+        ],
+        "token_sha": "e682a36faba0",
+        "speculative": {
+          "rounds": 14,
+          "drafted": 41,
+          "accepted": 31,
+          "acceptance_rate": 0.7560975609756098,
+          "tokens_per_round": 3.2142857142857144,
+          "proposer": {
+            "rounds_by_rows": {
+              "2": [
+                1,
+                36.763,
+                1351.525
+              ],
+              "3": [
+                6,
+                254.377,
+                10821.834
+              ],
+              "4": [
+                3,
+                142.346,
+                6763.215
+              ],
+              "5": [
+                1,
+                49.903,
+                2490.357
+              ],
+              "6": [
+                3,
+                172.41,
+                9940.768
+              ]
+            },
+            "draft_ms": [
+              14,
+              74.536,
+              397.036
+            ],
+            "drafted": 41,
+            "accepted": 31,
+            "committed": 45,
+            "first_rejected": 0,
+            "full_accepted": 6,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.184618681,
+        "ttft": 0.185023229,
+        "drafts": true
+      },
+      "plain": {
+        "status": 200,
+        "wall_s": 1.499,
+        "finish": "stop",
+        "content": "Photosynthesis is the process by which plants, algae, and some bacteria use sunlight to convert carbon dioxide and water into glucose and oxygen. It occurs in chloroplasts, where chlorophyll absorbs light energy to drive the chemical reactions.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 45,
+          "total_tokens": 76,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          68334,
+          26990,
+          344,
+          270,
+          1699,
+          513,
+          778,
+          6873,
+          14,
+          44452,
+          14,
+          305,
+          1093,
+          14287,
+          1347,
+          27642,
+          304,
+          4321,
+          7569,
+          23796,
+          305,
+          2237,
+          1055,
+          19571,
+          305,
+          11627,
+          16,
+          983,
+          10122,
+          295,
+          88535,
+          85,
+          14,
+          1479,
+          78501,
+          89627,
+          2900,
+          3342,
+          304,
+          7818,
+          270,
+          7658,
+          14429,
+          16,
+          1
+        ],
+        "token_sha": "e682a36faba0",
+        "speculative": {
+          "rounds": 44,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": 0.0,
+          "tokens_per_round": 1.0227272727272727,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                44,
+                1322.069,
+                39724.515
+              ]
+            },
+            "draft_ms": [
+              0,
+              0.0,
+              0.0
+            ],
+            "drafted": 0,
+            "accepted": 0,
+            "committed": 44,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 0,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.175954189,
+        "ttft": 0.176179852,
+        "drafts": false
+      },
+      "concurrent": {
+        "status": 200,
+        "wall_s": 3.744,
+        "finish": "stop",
+        "content": "Photosynthesis is the process by which plants, algae, and some bacteria use sunlight to convert carbon dioxide and water into glucose and oxygen. It occurs in chloroplasts, where chlorophyll absorbs light energy to drive the chemical reactions.",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 45,
+          "total_tokens": 76,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          68334,
+          26990,
+          344,
+          270,
+          1699,
+          513,
+          778,
+          6873,
+          14,
+          44452,
+          14,
+          305,
+          1093,
+          14287,
+          1347,
+          27642,
+          304,
+          4321,
+          7569,
+          23796,
+          305,
+          2237,
+          1055,
+          19571,
+          305,
+          11627,
+          16,
+          983,
+          10122,
+          295,
+          88535,
+          85,
+          14,
+          1479,
+          78501,
+          89627,
+          2900,
+          3342,
+          304,
+          7818,
+          270,
+          7658,
+          14429,
+          16,
+          1
+        ],
+        "token_sha": "e682a36faba0",
+        "speculative": {
+          "rounds": 16,
+          "drafted": 31,
+          "accepted": 29,
+          "acceptance_rate": 0.9354838709677419,
+          "tokens_per_round": 2.8125,
+          "proposer": {
+            "rounds_by_rows": {
+              "1": [
+                1,
+                113.614,
+                12908.063
+              ],
+              "2": [
+                5,
+                574.324,
+                66075.887
+              ],
+              "3": [
+                4,
+                479.874,
+                57649.334
+              ],
+              "4": [
+                6,
+                682.586,
+                77683.643
+              ]
+            },
+            "draft_ms": [
+              5,
+              269.091,
+              52527.955
+            ],
+            "drafted": 31,
+            "accepted": 29,
+            "committed": 45,
+            "first_rejected": 0,
+            "full_accepted": 14,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.202995684,
+        "ttft": 0.597137532,
+        "drafts": true
+      }
+    }
+  ]
+}

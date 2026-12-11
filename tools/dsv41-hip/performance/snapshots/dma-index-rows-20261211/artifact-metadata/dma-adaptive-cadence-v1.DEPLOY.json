@@ -1,0 +1,10 @@
+{
+  "source_archive_sha256": "b155ef867a932620a860ab3ce46505b58d2d321e9ea17c65f4936755eccc40bb",
+  "source_subdirectory": "source/TensorFold",
+  "schema": "tf-port-deploy/1",
+  "commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "bin_commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+  "clean": true,
+  "tree": "c2e2df6de113a41f40c813fb897a1c549025088a",
+  "purpose": "isolated whole-engine DMA-BUF gain candidate dma-adaptive-cadence-v1"
+}

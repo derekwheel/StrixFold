@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-11T01:40:05.714696+00:00",
+  "approval": "index-rows-approval-20261211T013559Z.json",
+  "research_window": 1,
+  "max_windows": 4,
+  "tmux": "index-control-20261211T014005Z",
+  "command": [
+    "python3",
+    "-u",
+    "/home/andromeda/tfp/prefill-optimization/worktree/tools/dsv41-hip/dma_gain_trial.py",
+    "--a-bundle",
+    "dma-adaptive-cadence-v1",
+    "--b-bundle",
+    "dma-index-rows-01cbd3e6a0bd",
+    "--label",
+    "index-control",
+    "--order",
+    "AB",
+    "--sizes",
+    "4096,32768,131072",
+    "--reps",
+    "1",
+    "--matching-launcher",
+    "B",
+    "--require-index-rows",
+    "--index-view-gate",
+    "--a-env",
+    "TF_DS_PREFILL_INDEX_ROWS=0",
+    "--b-env",
+    "TF_DS_PREFILL_INDEX_ROWS=0"
+  ],
+  "log": "/home/andromeda/tfp/prefill-optimization/reports/index-control-20261211T014005Z.log"
+}

@@ -1,0 +1,537 @@
+{
+  "results/dma-gain-20261211T014005Z-index-control-AB-A-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-A-131072-0.json",
+    "uncompressed_sha256": "b11e1b88c26438e62748d156a7372c7b9ab90f19dad3fcd1847d25dcc4c3c61c",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-A-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-A-131072-1.json",
+    "uncompressed_sha256": "e6c9d15491a68e1992efecf25d3b42ccc6efa835922a46c2b4d441eca4427a9d",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-A-32768-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-A-32768-0.json",
+    "uncompressed_sha256": "0005e2d94d221944b042b96e37a3595f55fe012b6550a19a353d1e4931a0c972",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-A-32768-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-A-32768-1.json",
+    "uncompressed_sha256": "0b059e5879b611dccef4cfb84ce947d184d9185ef5cce781a62e037d32beb03c",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-A-4096-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-A-4096-0.json",
+    "uncompressed_sha256": "0a19fdb5959a2906519510ff56f6be6924695f97f5078ae4751d78596e530084",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-A-4096-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-A-4096-1.json",
+    "uncompressed_sha256": "60fd9eebea59dd0d62e6e971e696645ad7da99b50ba0b5cf1881bc897f67befe",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-B-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-B-131072-0.json",
+    "uncompressed_sha256": "2ce7b1f77e960ad1c2eedac0aacf1490b14427b857389395e05a0857b7bb7553",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-B-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-B-131072-1.json",
+    "uncompressed_sha256": "15f6e50895f45a7fc55c975fde977131829321e43b8f812b31ecd5d4d7521cc9",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-B-32768-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-B-32768-0.json",
+    "uncompressed_sha256": "9ac3d4b893a2151c4030cb097d23b73c29db2887b22b269de06373f1afacbc68",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-B-32768-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-B-32768-1.json",
+    "uncompressed_sha256": "19f7f82bcaaf098e3a8d878b5ada98805340a408269de7d658d42eafa9827690",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-B-4096-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-B-4096-0.json",
+    "uncompressed_sha256": "631174686ee7a35ffbaed90b300a9172ad64577216e7dcc5387a9c8a9afcbaef",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-B-4096-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-B-4096-1.json",
+    "uncompressed_sha256": "b79fe4ee4d0063a6976a4d8ba31acea1647b0bb8f935961148b6e81d06eec17f",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-summary.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-summary.json",
+    "uncompressed_sha256": "ae015e05ce74c1808a944c4a9fa10eaef0bb6942f5b55d60f71d6f6cfc6c2fc7",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T014005Z-index-control-AB-window.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T014005Z-index-control-AB-window.json",
+    "uncompressed_sha256": "3e494caaf03d6ca60cd1d22089376fd0fcbe0f0406ac5780a7bedf9fb5399074",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T014005Z-index-control-AB-window.baseline.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T014005Z-index-control-AB-window.baseline.json",
+    "uncompressed_sha256": "2053aeced2cb8070c99ada8b38f0a115c202348a722359a099b63b8db6df55f6",
+    "compressed": false
+  },
+  "profiles/dma-gain-20261211T014005Z-index-control-AB-andromeda.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T014005Z-index-control-AB-andromeda.jsonl",
+    "uncompressed_sha256": "e33e8e266a1c6aa8691e19a9203eac5fd303fbb52c5a16ffabfdd8e12d9c4598",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T014005Z-index-control-AB-vivian.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T014005Z-index-control-AB-vivian.jsonl",
+    "uncompressed_sha256": "cbd61b0b0f8c0b9ffec5cd04a60e6e7a91971443fdbd65290ee1a0b3c0b269e9",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T014005Z-index-control-AB-A-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T014005Z-index-control-AB-A-rank0.log",
+    "uncompressed_sha256": "5f7b5a8a5b737c320ce328e7ce9aaa772699d175ad34c0385af4b9db1a8445ab",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T014005Z-index-control-AB-A-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T014005Z-index-control-AB-A-rank1.log",
+    "uncompressed_sha256": "8554dfe75d5bef3379df07dc6811d591ac389af779e4b84977dcf0c56d1c980c",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T014005Z-index-control-AB-B-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T014005Z-index-control-AB-B-rank0.log",
+    "uncompressed_sha256": "c92675f0fadd93789ee5c95328d966c1d40e84890cbb7c3ed6b6a5494ef1f5ef",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T014005Z-index-control-AB-B-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T014005Z-index-control-AB-B-rank1.log",
+    "uncompressed_sha256": "64ab7dc3f7e312b7d04b4a118f14489a88423d2f85991460aad6f407b6adbc81",
+    "compressed": true
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-index-view-rank0.jsonl": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-index-view-rank0.jsonl",
+    "uncompressed_sha256": "418c31e26028dc33bf07e5f0ffbb0d441608a370a45421cba515da5c12bb0eae",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T014005Z-index-control-AB-index-view-rank1.jsonl": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T014005Z-index-control-AB-index-view-rank1.jsonl",
+    "uncompressed_sha256": "1139622865f028d94eaaf7b8c3d3bfcce5355974bc98d4eedd6c696f215b9754",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T015138Z-index-check-AB-A-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T015138Z-index-check-AB-A-131072-0.json",
+    "uncompressed_sha256": "4ac3b653ab71951f86aa48ddcdec1477ae4f568e6ebcd13dc41fc983cc4a6748",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T015138Z-index-check-AB-A-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T015138Z-index-check-AB-A-131072-1.json",
+    "uncompressed_sha256": "3d38e40c4f902b2f2328a1242e6680e5100062ef00f327a61fb07a4f9fd728a1",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T015138Z-index-check-AB-B-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T015138Z-index-check-AB-B-131072-0.json",
+    "uncompressed_sha256": "de32b2963645759fd79bcfc39432c90618f82c9dd04e93f217fca1b621fdaf92",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T015138Z-index-check-AB-B-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T015138Z-index-check-AB-B-131072-1.json",
+    "uncompressed_sha256": "3a95b9ede9a8a8c39e7bc0119bf81a2acb083fbad7887ff10f863e05487429e8",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T015138Z-index-check-AB-summary.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T015138Z-index-check-AB-summary.json",
+    "uncompressed_sha256": "6cdcea114f03e662198aba0283785ce21a46276125203033ccdcd98080660ea7",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T015138Z-index-check-AB-window.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T015138Z-index-check-AB-window.json",
+    "uncompressed_sha256": "810ef7c0dd1ac1f4ed7ed282548e2a86ad9eb4f51b39a9e9aa92388059ae2b97",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T015138Z-index-check-AB-window.baseline.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T015138Z-index-check-AB-window.baseline.json",
+    "uncompressed_sha256": "0b8088e5f710b72ada56186e9d461909b220b7f433e7e0e2844a5b0b9acec387",
+    "compressed": false
+  },
+  "profiles/dma-gain-20261211T015138Z-index-check-AB-andromeda.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T015138Z-index-check-AB-andromeda.jsonl",
+    "uncompressed_sha256": "5c2a684fc14cbb1be303fa0ca73980533f7091f6e97ae96f53e67446bff2a546",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T015138Z-index-check-AB-vivian.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T015138Z-index-check-AB-vivian.jsonl",
+    "uncompressed_sha256": "99149cefe364b15c61408ef26889881a42e6e23747c2e9684c0ec9cbb8b5371c",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T015138Z-index-check-AB-A-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T015138Z-index-check-AB-A-rank0.log",
+    "uncompressed_sha256": "7d4128a07f2490462a49434bef92a3b971456b49d5b215a7c36520ad77587fdc",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T015138Z-index-check-AB-A-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T015138Z-index-check-AB-A-rank1.log",
+    "uncompressed_sha256": "7e6e7388365b178fbe1c6d0445151be64a4bbb6d52d3c11e57c51a5d615d68b0",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T015138Z-index-check-AB-B-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T015138Z-index-check-AB-B-rank0.log",
+    "uncompressed_sha256": "a58111b2bdce3f38d3364ccd90316ee745638ad972d29d3b5f285d1745b6d749",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T015138Z-index-check-AB-B-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T015138Z-index-check-AB-B-rank1.log",
+    "uncompressed_sha256": "8c46a0c3dc7d67d4c14aca7ec82135d0e5536cb5b8f10ec180e3f7d7910140a8",
+    "compressed": true
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-A-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-A-131072-0.json",
+    "uncompressed_sha256": "be09c4c218f7ba44294fd377378e0ce235e5f26f67687899dd49408bd747097b",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-A-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-A-131072-1.json",
+    "uncompressed_sha256": "0987be15b4c3f486cd2a4ec9aa7daba7604da72e0e34d13fa179b1ea37c224a4",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-A-32768-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-A-32768-0.json",
+    "uncompressed_sha256": "8b7c53cffc71929ef21d6bc91e0c0a29021a17cc06ade337baac1b009f016e46",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-A-32768-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-A-32768-1.json",
+    "uncompressed_sha256": "a4606447d93919e12988baaca725db04327096920d7abef94b7f43e440163acf",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-A-4096-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-A-4096-0.json",
+    "uncompressed_sha256": "f5337e334f389ccca34f43840699209b486ad5ec99ef05d8b9ba1d2a95323373",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-A-4096-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-A-4096-1.json",
+    "uncompressed_sha256": "cb7fb4c180810016304ba71514fa921fc391c2514d3520423d9fc93d8d889e86",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-131072-0.json",
+    "uncompressed_sha256": "fe81ff4930f41bbc9b31e702153680945d14154a1a4461b4b7882171e98a4037",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-131072-1.json",
+    "uncompressed_sha256": "fd6c53e19db4f023053d525ac8839ed93fef6de937614efd4394ad516c7b0c08",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-32768-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-32768-0.json",
+    "uncompressed_sha256": "c36f92505b3ecd6bdef0db8367c407152a25e880d996eff633e6acf2bfad4d45",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-32768-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-32768-1.json",
+    "uncompressed_sha256": "00047d9f3568b464a7501f87f2226f1a010036bb304c97773189329254555e5a",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-4096-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-4096-0.json",
+    "uncompressed_sha256": "7ed4e70b3719d48a5a718e6dde48b33a0c5cc4b95543c40cd10f17efde9d09fe",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-4096-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-4096-1.json",
+    "uncompressed_sha256": "6887e584c946a463a466d54eb5df56ae2c5a8a0acd9f4c7d642aba8f3fce6313",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-api.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-api.json",
+    "uncompressed_sha256": "8e349b4ebcc40bb49a12ad67713097a05f8869feb27dbded477067c91a646c40",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-c8.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-c8.json",
+    "uncompressed_sha256": "bcaf95e065758a158a75e5912e3fefb664cc46772525048e80403d6849f825a0",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-B-vision.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-B-vision.json",
+    "uncompressed_sha256": "d7edf78c385211d0b08d93a228dfef8716f6f8d326d24fb1f04de21a96c3996f",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T020147Z-index-timing-AB-summary.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T020147Z-index-timing-AB-summary.json",
+    "uncompressed_sha256": "4e0c3176e550eb2152adf5eb35cc341aa004ecc1579d998ae0853c146d6b7307",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T020147Z-index-timing-AB-window.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T020147Z-index-timing-AB-window.json",
+    "uncompressed_sha256": "b9751f4b914585cd17c762757e734d569ea342f17326c0120fc4615569db0043",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T020147Z-index-timing-AB-window.baseline.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T020147Z-index-timing-AB-window.baseline.json",
+    "uncompressed_sha256": "d63a344969330fd48dbba002f9d7b244efd2a21ee2127af1fdc890dad1b77d5d",
+    "compressed": false
+  },
+  "profiles/dma-gain-20261211T020147Z-index-timing-AB-andromeda.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T020147Z-index-timing-AB-andromeda.jsonl",
+    "uncompressed_sha256": "fae3c9dbc85557ea3228cb386f51a70da7dc9e70d9bf8972c5c043505143bec2",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T020147Z-index-timing-AB-vivian.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T020147Z-index-timing-AB-vivian.jsonl",
+    "uncompressed_sha256": "1cdc8d80ef1419a75bee86e4374b7848ec7b971558e6a5de0e80eb585b4c8163",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T020147Z-index-timing-AB-A-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T020147Z-index-timing-AB-A-rank0.log",
+    "uncompressed_sha256": "37a94fdf325c0669cfce3ae1ab4f9dd27c6b1e2d7a55610d92232283088e3d78",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T020147Z-index-timing-AB-A-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T020147Z-index-timing-AB-A-rank1.log",
+    "uncompressed_sha256": "26f8aaa1e6b3b2ec634e847c9a293985718102cd5aa056c77f9dbf79ed742e00",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T020147Z-index-timing-AB-B-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T020147Z-index-timing-AB-B-rank0.log",
+    "uncompressed_sha256": "982b3aadfd739664d8847f60b879cd738f37d22c38b500869adb821195f66019",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T020147Z-index-timing-AB-B-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T020147Z-index-timing-AB-B-rank1.log",
+    "uncompressed_sha256": "abd8bd0350178585d26ba239f448673f7664c7b21ce9e1ccc959b0eb8d104935",
+    "compressed": true
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-A-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-A-131072-0.json",
+    "uncompressed_sha256": "4eea711a57f840f1dd1c47243019285139eea591cf2b1b2c71e5ab35bdf03916",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-A-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-A-131072-1.json",
+    "uncompressed_sha256": "a899e8c72ed49a654481b6ba7d4aaef2bd39388ee458f50a320de31deb150cba",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-A-32768-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-A-32768-0.json",
+    "uncompressed_sha256": "1392a596b55d8e5421f5a3d6aef8dfadacd5e65328f7efd8144d8ccf0b292487",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-A-32768-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-A-32768-1.json",
+    "uncompressed_sha256": "acad7d0c7f95dd8149a5f5d84b40017563ea9d664a6cd917d93b57dae28493b7",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-A-4096-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-A-4096-0.json",
+    "uncompressed_sha256": "ea435ad769f4532b71934e34f8467dc38e5a4aa9f560f13e7bc0d3ba6faed3c3",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-A-4096-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-A-4096-1.json",
+    "uncompressed_sha256": "d3f2923de1c2c9bdd3684ceee2fc581d3164f27b8862355b122b1a384f92c384",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-B-131072-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-B-131072-0.json",
+    "uncompressed_sha256": "02ea725d35c3a2f3d3406684692946e29dd97399b11facaf3590e7799d65ef8a",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-B-131072-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-B-131072-1.json",
+    "uncompressed_sha256": "44ed1b60a7cc2c188fc2e857ccf2654af3660288713ce40433275e77b5c83221",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-B-32768-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-B-32768-0.json",
+    "uncompressed_sha256": "56d7bf2d1286185cadf79d20b86ae242a78abbf454d08d38ff0b4252766e3da4",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-B-32768-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-B-32768-1.json",
+    "uncompressed_sha256": "21153cb0150a1ed648064ac0198d3150c80efb3c463d2c8ab10a8ea43193f855",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-B-4096-0.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-B-4096-0.json",
+    "uncompressed_sha256": "8e5b97ab2418dd1656bece00f139ac83f29e9d554df6bb42b16f3ff6a26452e2",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-B-4096-1.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-B-4096-1.json",
+    "uncompressed_sha256": "71640267a3e54d8c23822a2f944e0de806e9ef09698837d03e200b5ae6726916",
+    "compressed": false
+  },
+  "results/dma-gain-20261211T021431Z-index-timing-BA-summary.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-gain-20261211T021431Z-index-timing-BA-summary.json",
+    "uncompressed_sha256": "d512d26762fb0dd2a6638af6f51c34fcd713ebb936883cd8aa6172072c7300ca",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T021431Z-index-timing-BA-window.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T021431Z-index-timing-BA-window.json",
+    "uncompressed_sha256": "e123f2b4c334c0d29294c938772de8f7fd475c2a44080847a2ddda134840ea27",
+    "compressed": false
+  },
+  "receipts/dma-gain-20261211T021431Z-index-timing-BA-window.baseline.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T021431Z-index-timing-BA-window.baseline.json",
+    "uncompressed_sha256": "98461ce9973208bccd69442cac2a7855f2e16af9484a00191879b3095841e1e8",
+    "compressed": false
+  },
+  "profiles/dma-gain-20261211T021431Z-index-timing-BA-andromeda.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-andromeda.jsonl",
+    "uncompressed_sha256": "2425b79edbee5cf29a5a093a41ca29bccfa428a339d5451dd167a02a67207bd8",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T021431Z-index-timing-BA-vivian.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-vivian.jsonl",
+    "uncompressed_sha256": "cbfd31e59e3b5c3089277690035340a722f28846e9086987ec0585a1961e4a29",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T021431Z-index-timing-BA-A-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-A-rank0.log",
+    "uncompressed_sha256": "9de6dc22f01d14dd724d9cff1cc2703285cb0173eca88a251e3c018f6bb591b2",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T021431Z-index-timing-BA-A-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-A-rank1.log",
+    "uncompressed_sha256": "a5bf58583d725f4dc8bdc82118fff9a48545b1406e09c4c8c118a9af43fbde83",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T021431Z-index-timing-BA-B-rank0.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-B-rank0.log",
+    "uncompressed_sha256": "dbc972f197b8b8dd31c02b3d3f601dfa240e1a063e402b1410efc26894f8cfcc",
+    "compressed": true
+  },
+  "profiles/dma-gain-20261211T021431Z-index-timing-BA-B-rank1.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-B-rank1.log",
+    "uncompressed_sha256": "26064699384848f5158f3286a5848e0fcc97c6298c95887a555ad425dde33237",
+    "compressed": true
+  },
+  "index-rows-final-analysis-20261211.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-final-analysis-20261211.json",
+    "uncompressed_sha256": "0c5d5ac7b7eeb11ab55025c626f0e5930a86c200808751fa1c404920a66f26eb",
+    "compressed": false
+  },
+  "index-rows-cross-window-audit-20261211.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-cross-window-audit-20261211.json",
+    "uncompressed_sha256": "7180de82a8501baf4b46a0603627605958773d191752e78ec4d0b89a9629a004",
+    "compressed": false
+  },
+  "index-rows-final-audit-20261211.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-final-audit-20261211.json",
+    "uncompressed_sha256": "58eb66cd30c916e2d77dfefd6d2eceb334703b77eb3a5e1ba92303072b338a66",
+    "compressed": false
+  },
+  "index-rows-20261211-host-tests.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-20261211-host-tests.json",
+    "uncompressed_sha256": "606ebebc3542cc4f7ca116c2dd048c355dd11f9b2c84aba72fd03c4569eeaecd",
+    "compressed": false
+  },
+  "analysis.md": {
+    "source": "/home/andromeda/tfp/prefill-optimization/reports/index-rows-final-analysis-20261211.md",
+    "uncompressed_sha256": "2d8eae68a86a7debbc21ab65debb3208129d176946efcf32e4748b42657a5804",
+    "compressed": false
+  },
+  "index-rows-20261211-host-tests.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/profiles/index-rows-20261211-host-tests.log",
+    "uncompressed_sha256": "6838590647959c3a1991efdeeae45794b8de9722e9edb9e67b5767cd8a0ceed9",
+    "compressed": true
+  },
+  "commands/index-rows-window1-20261211T014005Z.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-window1-20261211T014005Z.json",
+    "uncompressed_sha256": "d4648cc805d09af2358db9ca9904d81b1f237d82494713b2e6bdfb60746f8b26",
+    "compressed": false
+  },
+  "commands/index-rows-window2-20261211T015137Z.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-window2-20261211T015137Z.json",
+    "uncompressed_sha256": "5dfff6ae9d819c0606f33385f09868569912261885f68aa7d725a935395da2f7",
+    "compressed": false
+  },
+  "commands/index-rows-window3-20261211T020146Z.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-window3-20261211T020146Z.json",
+    "uncompressed_sha256": "381ff7efc60d892697400db1f803f138a7a48828ab9072397122377e51fffe8c",
+    "compressed": false
+  },
+  "commands/index-rows-window4-20261211T021431Z.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/index-rows-window4-20261211T021431Z.json",
+    "uncompressed_sha256": "59a5cadb9241793465143fd6f96aefc33a28a632e8ba519880cc3e04f981b1f8",
+    "compressed": false
+  },
+  "receipts/approval.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/index-rows-approval-20261211T013559Z.json",
+    "uncompressed_sha256": "3c33c15e3175121df59d636b443d1cac0f3fa2466f60245589037f2d0fc8ea6a",
+    "compressed": false
+  },
+  "receipts/gpu-lock-repair-20261211T013559Z.baseline.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/gpu-lock-repair-20261211T013559Z.baseline.json",
+    "uncompressed_sha256": "ba61e25151cbd3357ddc9898e8d4d056df2715534dbf95759e51e63696588920",
+    "compressed": false
+  },
+  "receipts/gpu-lock-repair-20261211T013559Z-recovery.json": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/gpu-lock-repair-20261211T013559Z-recovery.json",
+    "uncompressed_sha256": "ff8fcfe0bb2519f61e56b6c38f3c9c9582aea1df2e3c72a1777f1b3470279a15",
+    "compressed": false
+  },
+  "receipts/index-rows-final-andromeda-kernel.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/index-rows-final-andromeda-kernel.log",
+    "uncompressed_sha256": "19ea1210138898136c6daf830e60e2ed1f5d789d133808dd98964f8c4c78ea6a",
+    "compressed": true
+  },
+  "receipts/index-rows-final-vivian-kernel.log.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/receipts/index-rows-final-vivian-kernel.log",
+    "uncompressed_sha256": "2dcf929fee0531da639eb3618e9afd765c31de4dcee17a1a9724413ba94cdddc",
+    "compressed": true
+  },
+  "scripts/resource_sample.py": {
+    "source": "/home/andromeda/tfp/prefill-optimization/scripts/resource_sample.py",
+    "uncompressed_sha256": "5a9c29b0ea7798a98086fa83d972c6275c461081a77cf9acb5d5c9555092b977",
+    "compressed": false
+  },
+  "scripts/final_index_rows_audit.py": {
+    "source": "/home/andromeda/tfp/prefill-optimization/scripts/final_index_rows_audit.py",
+    "uncompressed_sha256": "baed20973d2adb875fba7ec7e77798844833764085c0fbb315b99ca39b8ea2f6",
+    "compressed": false
+  },
+  "scripts/archive_index_rows_qualification.py": {
+    "source": "/home/andromeda/tfp/prefill-optimization/scripts/archive_index_rows_qualification.py",
+    "uncompressed_sha256": "1b5731a9de478d78751b336ea63345eef65ec9f3176e5c3005ecab04006400a2",
+    "compressed": false
+  },
+  "inputs/4096.json.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/4096.json",
+    "uncompressed_sha256": "271c4150c03ad744757ab69c004e5b30ce1c9a96384060fde260e89224f342cb",
+    "compressed": true
+  },
+  "inputs/32768.json.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/32768.json",
+    "uncompressed_sha256": "9f693829103099e4cd0c18345885c470f89c3d4ee08aa7e09d4d1fbe2acfbd72",
+    "compressed": true
+  },
+  "inputs/131072.json.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/131072.json",
+    "uncompressed_sha256": "8b5f0bbeb5a616cbfd1601674fbb4e70e2ea91cf79be4e88f30a95f2b0968144",
+    "compressed": true
+  },
+  "historical-model-inputs/micro-20261204T134339Z-index.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/micro-20261204T134339Z-index.jsonl",
+    "uncompressed_sha256": "35910607ef75de1ad496e718ac630c4fd8c883c85c59e2aed1240519953cddd0",
+    "compressed": true
+  },
+  "historical-model-inputs/micro-20261204T135023Z-index.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/micro-20261204T135023Z-index.jsonl",
+    "uncompressed_sha256": "ddeeefa8a4f5e801aa4f88cdb8d9061daa458c5465f5821825cdd3f16f1c17b8",
+    "compressed": true
+  },
+  "historical-model-inputs/micro-20261204T135516Z-index.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/micro-20261204T135516Z-index.jsonl",
+    "uncompressed_sha256": "cee34a24cf64ac560c93affa839b24cbc1f13da24041c40f2aa1415670f36e69",
+    "compressed": true
+  },
+  "historical-model-inputs/dma-20261205T214634Z-realtext-timeline-v2-bulk-micro-rank0.samples.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-20261205T214634Z-realtext-timeline-v2-bulk-micro-rank0.samples.jsonl",
+    "uncompressed_sha256": "53b1a0c358a699b1b99ae4dbc8d7be9ebb4435bbee1756b6d69f1f350997df1e",
+    "compressed": true
+  },
+  "historical-model-inputs/dma-20261205T214634Z-realtext-timeline-v2-bulk-micro-rank1.samples.jsonl.gz": {
+    "source": "/home/andromeda/tfp/prefill-optimization/results/dma-20261205T214634Z-realtext-timeline-v2-bulk-micro-rank1.samples.jsonl",
+    "uncompressed_sha256": "dd598cbc4d444a5a160f76c6fe3bb1fe8e092cf19379a62814a214ba582a36b4",
+    "compressed": true
+  }
+}

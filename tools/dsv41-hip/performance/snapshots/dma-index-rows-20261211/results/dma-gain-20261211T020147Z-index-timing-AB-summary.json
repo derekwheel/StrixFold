@@ -1,0 +1,177 @@
+{
+  "run": "dma-gain-20261211T020147Z-index-timing-AB",
+  "correctness_only": false,
+  "controller_commit": "d5327b553feafe8c36ab4e8830f3ef270cfadd9e",
+  "order": "AB",
+  "blocks": [
+    {
+      "mode": "A",
+      "index_row_proof": [
+        {
+          "rank": 0,
+          "calls": 0,
+          "bytes": 0,
+          "exact_index_checks": 0
+        },
+        {
+          "rank": 1,
+          "calls": 0,
+          "bytes": 0,
+          "exact_index_checks": 0
+        }
+      ]
+    },
+    {
+      "mode": "A",
+      "bundle": "dma-index-rows-01cbd3e6a0bd",
+      "effective": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_PROGRESS": "worker",
+            "TF_COLL_BULK_INFLIGHT": "2",
+            "TF_COLL_BULK_SCHED": "oldest_first",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_DS_PREFILL_INDEX_ROWS": "0"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_PROGRESS": "worker",
+            "TF_COLL_BULK_INFLIGHT": "2",
+            "TF_COLL_BULK_SCHED": "oldest_first",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_DS_PREFILL_INDEX_ROWS": "0"
+          }
+        }
+      ],
+      "results": [
+        4096,
+        4096,
+        32768,
+        32768,
+        131072,
+        131072
+      ]
+    },
+    {
+      "mode": "B",
+      "index_row_proof": [
+        {
+          "rank": 0,
+          "calls": 198,
+          "bytes": 830472192,
+          "exact_index_checks": 0
+        },
+        {
+          "rank": 1,
+          "calls": 198,
+          "bytes": 830472192,
+          "exact_index_checks": 0
+        }
+      ]
+    },
+    {
+      "mode": "B",
+      "bundle": "dma-index-rows-01cbd3e6a0bd",
+      "effective": [
+        {
+          "rank": 0,
+          "effective": {
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_PROGRESS": "worker",
+            "TF_COLL_BULK_INFLIGHT": "2",
+            "TF_COLL_BULK_SCHED": "oldest_first",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_DS_PREFILL_INDEX_ROWS": "1"
+          }
+        },
+        {
+          "rank": 1,
+          "effective": {
+            "TF_COLL_BULK": "rdma_dmabuf",
+            "TF_COLL_BULK_PROGRESS": "worker",
+            "TF_COLL_BULK_INFLIGHT": "2",
+            "TF_COLL_BULK_SCHED": "oldest_first",
+            "TF_COLL_BULK_CHUNK_MIB": "4",
+            "TF_COLL_BULK_WINDOW": "4",
+            "TF_COLL_BULK_SIGNAL_EVERY": "1",
+            "TF_COLL_BULK_CPU": "7",
+            "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+            "TF_DS_PREFILL_INDEX_ROWS": "1"
+          }
+        }
+      ],
+      "results": [
+        4096,
+        4096,
+        32768,
+        32768,
+        131072,
+        131072
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "tokens": 4096,
+      "modes": {
+        "A": {
+          "median_tps": 1695.4217816995445,
+          "median_ttft": 2.416951362043619
+        },
+        "B": {
+          "median_tps": 1693.7826268186657,
+          "median_ttft": 2.419281848007813
+        }
+      },
+      "throughput_gain_percent": -0.09668124466559735
+    },
+    {
+      "tokens": 32768,
+      "modes": {
+        "A": {
+          "median_tps": 1780.8048174770163,
+          "median_ttft": 18.40471728995908
+        },
+        "B": {
+          "median_tps": 1774.1719696097248,
+          "median_ttft": 18.47366255999077
+        }
+      },
+      "throughput_gain_percent": -0.37246349528010647
+    },
+    {
+      "tokens": 131072,
+      "modes": {
+        "A": {
+          "median_tps": 1697.2079148064606,
+          "median_ttft": 77.2416586780455
+        },
+        "B": {
+          "median_tps": 1722.3163099236401,
+          "median_ttft": 76.1162108379649
+        }
+      },
+      "throughput_gain_percent": 1.479394180178728
+    }
+  ],
+  "full_logits_equal": true,
+  "gpu_view_proof": null,
+  "limits": "One half of ABBA. First request per size/process is a declared warmup; filesystem caches unpurged. Confidence and efficiency require the reversed-order run and resource analysis."
+}

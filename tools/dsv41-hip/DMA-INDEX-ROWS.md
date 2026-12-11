@@ -1,9 +1,11 @@
 # DMA-on prefill: partitioned index-query rows
 
-Status: **experimental, off by default, not GPU/model/performance qualified**.
-This work builds on source merge `0500a666`. The active service is still the
-unchanged immutable `7c845b7` DMA-on deployment. No improvement in measured
-prefill tokens/s or TTFT is claimed yet.
+Status: **experimental, off by default; numerical pilot passed at 4K/32K/131K;
+performance confidence remains limited**. The balanced pilot observed +1.375%
+throughput and about 1.05 seconds less TTFT at 131K. The stage-adjusted confidence
+interval includes zero; larger contexts are unmeasured and no rollout is selected.
+See [measured results](DMA-INDEX-ROWS-RESULTS.md). This builds on source merge
+`0500a666`; production remains the captured immutable `7c845b7` DMA-on build.
 
 ## Why this work
 
@@ -83,7 +85,9 @@ The standalone `index_microbench.py` now checks contiguous half-row views,
 odd tails and exact score/key/tile-max bytes against the full-row launch. It
 refuses GPU initialization while model memory or an inference process remains
 resident, even if an advisory GPU lock can be acquired. Its GPU extension has
-been prepared but not executed during production.
+passed nine tiny correctness cases on each host during an approved unloaded-GPU
+window, including production query quantize/dequantize values. No microbenchmark
+ran beside a resident production model.
 
 ## Builds and private qualification
 
@@ -106,8 +110,9 @@ private candidate startup uses that launcher. Stop and watchdog recovery keep
 the immutable original launcher and captured configuration. The existing window
 limits, memory guards, tmux requirement and strict active-service preflight remain.
 
-After explicit production-interruption approval and successful preflight, the
-first comparisons are:
+The approved four-window pilot completed comparisons 1–3 below; context expansion
+and stronger confidence remain pending. Reruns require appropriate interruption
+authorization and the existing strict preflight:
 
 1. Current 7c versus the merged candidate with index rows off, at 4K/32K/131K.
    This identifies incoming-source regressions separately from the new experiment.
@@ -136,9 +141,10 @@ caches are never purged to create a benchmark.
 
 The recorded production GPU-lock helpers were already absent before this work,
 although both ranks and the API remained healthy. The strict window preflight
-therefore currently refuses an experiment. An approved restart of the captured
-7c service must re-establish lock ownership before GPU/model qualification.
-That condition has not been repaired or bypassed by this source work.
+correctly refused an experiment. The explicitly approved captured-7c restart
+re-established ownership before testing; the four windows restored owned helpers
+and the same production identities. Preflight was not bypassed. The narrow repair
+helper now refuses the healthy owned-helper state and is not a normal setup step.
 
 `repair_active_gpu_locks.py --prepare` makes a private recovery snapshot without
 stopping anything. It accepts only the known, healthy, idle 7c build with absent
@@ -155,22 +161,27 @@ Do not run `--restart` as part of source installation or an unattended build.
 The immutable candidate is `dma-index-rows-01cbd3e6a0bd`, native source
 `01cbd3e6a0bdd803c25a28f2f16b8497e9236ce9`. Both hosts have verified copies:
 177 native files, 279 launcher files, matching source archive and manifests.
-Neither copy has been activated. Later recovery tooling and evidence changes
+Both copies ran only in bounded private tests; no production activation was
+selected. Later recovery tooling and evidence changes
 do not change this native source or require another native build.
 
 - Native build: 33/33 steps passed.
 - Final HIP host target: 80/80 steps; 324 passed, 14 hardware tests skipped.
 - Final CPU target: 33/33 steps; 302 passed, 2 skipped.
-- Python host tests: 63 passed; mocked controller and 10 row-cache checks passed.
+- Python host tests: 63 passed at build time; the final pilot tooling suite passed
+  77 tests. Mocked controller and 10 row-cache checks also passed.
 - An earlier CPU target failed one host-wake timing check: 5.328 ms against
   a 5 ms maximum. Its log is retained alongside the later passing source build.
 - Both original production references (225 files per host) and current 7c
-  artifacts (178 files per host), configuration, PIDs and original checkout
-  patches were verified unchanged. The pre-existing absent lock helpers remain.
+  artifacts (178 files per host), configuration and original checkout
+  patches were verified unchanged. PIDs changed through approved restarts; the
+  pre-existing absent lock helpers were repaired before private qualification.
 
 [Raw build/check receipts and validation record](performance/snapshots/dma-index-rows-20261210/README.md)
-include every failed, stopped and successful attempt. These are compilation and
-host checks, not GPU numerical qualification or a measured prefill/TTFT gain.
+include every failed, stopped and successful build attempt. Those historical
+receipts are compilation/host checks. The later [pilot evidence](performance/snapshots/dma-index-rows-20261211/README.md)
+contains actual GPU/model numerical checks, timing, API/C8/vision probes and recovery
+proof; its performance confidence gate remains inconclusive.
 
 ## Research boundaries
 
@@ -180,7 +191,8 @@ and [asynchronous execution](https://rocm.docs.amd.com/projects/HIP/en/docs-7.2.
 (accessed 2026-12-10). These documents explain API semantics; they are not proof
 of this machine's NIC/GPU interoperability. This experiment reuses StrixFold's
 previously hardware-tested registration and DMA-BUF fencing mechanisms. The new
-index-transfer schedule still requires actual two-rank correctness tests.
+index-transfer schedule passed the two-rank pilot checks. Larger contexts and
+long concurrent workloads still require qualification.
 
 No NVMe, model, Engram table, quantization, context limit, network configuration,
 original production reference or persistent cache has been changed.

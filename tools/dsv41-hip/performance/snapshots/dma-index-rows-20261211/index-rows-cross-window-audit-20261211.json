@@ -1,0 +1,110 @@
+{
+  "schema": "strixfold-index-row-cross-window-audit/1",
+  "utc": "2026-12-11T02:25:38.964203+00:00",
+  "analysis_file": "/home/andromeda/tfp/prefill-optimization/results/index-rows-final-analysis-20261211.json",
+  "analysis_sha256": "0c5d5ac7b7eeb11ab55025c626f0e5930a86c200808751fa1c404920a66f26eb",
+  "cross_window_hash_parity_passed": true,
+  "request_records_including_warmups": 40,
+  "measured_host_resource_records": 40,
+  "min_available_gib": 12.025962829589844,
+  "rdma_error_rows": 0,
+  "cases": [
+    {
+      "tokens": 4096,
+      "cross_window_numerical_parity": {
+        "input_sha256": "271c4150c03ad744757ab69c004e5b30ce1c9a96384060fde260e89224f342cb",
+        "generated_token_ids_sha256": "496a3d60cfa354e96e261a3793796cee4901ac40ac1bbce76dacaf9166b058f4",
+        "full_FP32_sha256": "c73e67c2658419d01dc4f7bdfb2b95b150111a3dfb051a738174aecde0e9bc3b",
+        "records": 12
+      },
+      "balanced_AB_BA_measured_modes": {
+        "index_split_off": {
+          "samples": 2,
+          "median_uncached_tps": 1690.7475847628248,
+          "min_uncached_tps": 1686.0733878261053,
+          "max_uncached_tps": 1695.4217816995445,
+          "median_ttft_seconds": 2.4236432905308902,
+          "min_ttft_seconds": 2.416951362043619,
+          "max_ttft_seconds": 2.4303352190181613
+        },
+        "index_split_on": {
+          "samples": 2,
+          "median_uncached_tps": 1691.566375409225,
+          "min_uncached_tps": 1689.3501239997843,
+          "max_uncached_tps": 1693.7826268186657,
+          "median_ttft_seconds": 2.4224119595019147,
+          "min_ttft_seconds": 2.419281848007813,
+          "max_ttft_seconds": 2.4255420709960163
+        }
+      },
+      "median_ttft_seconds_saved": 0.0012313310289755464
+    },
+    {
+      "tokens": 32768,
+      "cross_window_numerical_parity": {
+        "input_sha256": "9f693829103099e4cd0c18345885c470f89c3d4ee08aa7e09d4d1fbe2acfbd72",
+        "generated_token_ids_sha256": "c82c4e16e217b7e32eeb64b034ad0682b0b8814a7bd807df136e18e574959cc0",
+        "full_FP32_sha256": "b5cc3f698574cd7c6cae5806ec867739e96cb5d83bdc932be9b38ca2be61d343",
+        "records": 12
+      },
+      "balanced_AB_BA_measured_modes": {
+        "index_split_off": {
+          "samples": 2,
+          "median_uncached_tps": 1768.148230606251,
+          "min_uncached_tps": 1755.4916437354857,
+          "max_uncached_tps": 1780.8048174770163,
+          "median_ttft_seconds": 18.537450353440363,
+          "min_ttft_seconds": 18.40471728995908,
+          "max_ttft_seconds": 18.670183416921645
+        },
+        "index_split_on": {
+          "samples": 2,
+          "median_uncached_tps": 1769.105581424096,
+          "min_uncached_tps": 1764.0391932384673,
+          "max_uncached_tps": 1774.1719696097248,
+          "median_ttft_seconds": 18.526687790988944,
+          "min_ttft_seconds": 18.47366255999077,
+          "max_ttft_seconds": 18.579713021987118
+        }
+      },
+      "median_ttft_seconds_saved": 0.01076256245141849
+    },
+    {
+      "tokens": 131072,
+      "cross_window_numerical_parity": {
+        "input_sha256": "8b5f0bbeb5a616cbfd1601674fbb4e70e2ea91cf79be4e88f30a95f2b0968144",
+        "generated_token_ids_sha256": "c0955f8810a7be9a8e4722d0cdfc5fca90fc2872ea6093928b71bb7a788ade29",
+        "full_FP32_sha256": "cab1b4bcf110cd6328e174dde6f047141a6ea417e5ca9f9ebcd667e12c09452b",
+        "records": 16
+      },
+      "balanced_AB_BA_measured_modes": {
+        "index_split_off": {
+          "samples": 2,
+          "median_uncached_tps": 1694.9806036894943,
+          "min_uncached_tps": 1692.7532925725282,
+          "max_uncached_tps": 1697.2079148064606,
+          "median_ttft_seconds": 77.34324842249043,
+          "min_ttft_seconds": 77.2416586780455,
+          "max_ttft_seconds": 77.44483816693537
+        },
+        "index_split_on": {
+          "samples": 2,
+          "median_uncached_tps": 1718.2958291301984,
+          "min_uncached_tps": 1714.2753483367565,
+          "max_uncached_tps": 1722.3163099236401,
+          "median_ttft_seconds": 76.29466167249484,
+          "min_ttft_seconds": 76.1162108379649,
+          "max_ttft_seconds": 76.47311250702478
+        }
+      },
+      "median_ttft_seconds_saved": 1.048586749995593
+    }
+  ],
+  "limits": [
+    "Both compared modes use DMA-BUF; off/on here refers only to the new index split.",
+    "Only two independent timing windows; no production-promotion claim.",
+    "Pointwise95% CI for131K is positive, but stage-adjusted interval includes zero.",
+    "Source7c versus01cb control has only one order and substantial storage warming; do not chain that control percentage with index splitting into a cumulative gain.",
+    "No new original19e or >131K inference measurement was made."
+  ]
+}

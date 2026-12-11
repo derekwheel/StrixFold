@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-11T01:35:59.521918+00:00",
+  "approved": true,
+  "user_message": "yeah go ahead, you have control of the devices.",
+  "scope": "One captured7c restart, then up to four bounded20-minute private correctness/control/timing windows, restoring current production between windows",
+  "memory_floor_gib": 8,
+  "production_promotion": false
+}

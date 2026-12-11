@@ -1,5 +1,7 @@
 # Original production to current jmejiaperez
 
+Latest index-row pilot: [DMA-on measured results](DMA-INDEX-ROWS-RESULTS.md). Same-artifact off/on observed +1.375% at131K; stricter confidence remains inconclusive. Original references and historical tables below are unchanged.
+
 > These measurements remain frozen for native 7c. The current branch also contains a subsequent source merge and the off-by-default [index-row experiment](DMA-INDEX-ROWS.md), which have no new inference performance qualification. The original production reference and the numbers below are unchanged.
 
 The reference is the actual original production binary **19e0e7d**, whose 225

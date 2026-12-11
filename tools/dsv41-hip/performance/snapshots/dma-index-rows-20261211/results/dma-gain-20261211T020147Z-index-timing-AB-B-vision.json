@@ -1,0 +1,126 @@
+{
+  "schema": "strixfold-vision-check/2",
+  "passed": true,
+  "checks": [
+    {
+      "size": 128,
+      "passed": true,
+      "image_sha256": "650890b12be4fc41564db16d391b8e06c414c4f2e7617deeec04d8d253b68853",
+      "response": {
+        "status": 200,
+        "wall_s": 0.761,
+        "finish": "stop",
+        "content": "Red",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 202,
+          "completion_tokens": 2,
+          "total_tokens": 204,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          14238,
+          1
+        ],
+        "token_sha": "58a082cb5d34",
+        "speculative": {
+          "rounds": 1,
+          "drafted": 3,
+          "accepted": 1,
+          "acceptance_rate": 0.3333333333333333,
+          "tokens_per_round": 2.0,
+          "proposer": {
+            "rounds_by_rows": {
+              "4": [
+                1,
+                51.025,
+                2603.568
+              ]
+            },
+            "draft_ms": [
+              1,
+              5.113,
+              26.14
+            ],
+            "drafted": 3,
+            "accepted": 1,
+            "committed": 2,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 0.416677752,
+        "ttft": 0.707930917,
+        "drafts": true
+      }
+    },
+    {
+      "size": 1344,
+      "passed": true,
+      "image_sha256": "9e31c24409ed5b381bd3ef8c5794388bf64fce1b32c74fe3c65f06a1138d9025",
+      "response": {
+        "status": 200,
+        "wall_s": 5.955,
+        "finish": "stop",
+        "content": "Red",
+        "reasoning": null,
+        "tool_calls": null,
+        "usage": {
+          "prompt_tokens": 4514,
+          "completion_tokens": 2,
+          "total_tokens": 4516,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "ids": [
+          14238,
+          1
+        ],
+        "token_sha": "58a082cb5d34",
+        "speculative": {
+          "rounds": 1,
+          "drafted": 3,
+          "accepted": 1,
+          "acceptance_rate": 0.3333333333333333,
+          "tokens_per_round": 2.0,
+          "proposer": {
+            "rounds_by_rows": {
+              "4": [
+                1,
+                53.98,
+                2913.835
+              ]
+            },
+            "draft_ms": [
+              1,
+              5.119,
+              26.202
+            ],
+            "drafted": 3,
+            "accepted": 1,
+            "committed": 2,
+            "first_rejected": 0,
+            "full_accepted": 0,
+            "eos_drafted": 1,
+            "budget_reached": 0
+          }
+        },
+        "prefill_seconds": 2.651064195,
+        "ttft": 5.899438425,
+        "drafts": true
+      }
+    }
+  ]
+}

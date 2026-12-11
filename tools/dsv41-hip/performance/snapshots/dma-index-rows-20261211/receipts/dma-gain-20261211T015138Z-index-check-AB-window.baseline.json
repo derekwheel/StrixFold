@@ -1,0 +1,110 @@
+{
+  "schema": "strixfold-live-state/1",
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T015138Z-index-check-AB-window.baseline.conf",
+  "config_sha256": "e20be5599c25089bb5fea5cb727b5a729d09f7722e9b1767060b002598bbe6d0",
+  "hosts": {
+    "andromeda": {
+      "home": "/home/andromeda",
+      "rank": 1,
+      "run": "/home/andromeda/tfp/run/serve/20261211T014919Z",
+      "config": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T014005Z-index-control-AB-window.baseline.conf",
+      "config_sha256": "e20be5599c25089bb5fea5cb727b5a729d09f7722e9b1767060b002598bbe6d0",
+      "deploy": "/home/andromeda/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1",
+      "commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+      "kit_sha256": "58e92aacda0e186f61b9e4568af89826caf09faecc056b594bc84b9dd1783564",
+      "engine": {
+        "pid": 2577416,
+        "ppid": 1,
+        "alive": true,
+        "exe": "/home/andromeda/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1/native-hip/bin/tf-dsv41-lanes"
+      },
+      "lock": {
+        "pid": 2577367,
+        "ppid": 2577364,
+        "alive": true,
+        "exe": "/usr/bin/bash"
+      },
+      "gpu_lock_owned": true,
+      "gtt_bytes": 113733640192,
+      "available_bytes": 14417014784,
+      "binary_sha256": "83cde8e2da86600744ba14899535bb338f846ed1c43d275ce908efb9a43271b1",
+      "bulk_env": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PROGRESS": "worker",
+        "TF_COLL_BULK_INFLIGHT": "2",
+        "TF_COLL_BULK_SCHED": "oldest_first",
+        "TF_COLL_BULK_CHUNK_MIB": "4",
+        "TF_COLL_BULK_WINDOW": "4",
+        "TF_COLL_BULK_SIGNAL_EVERY": "1",
+        "TF_COLL_BULK_CPU": "7",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+        "TF_COLL_BULK_PRODUCER_FENCE": "event",
+        "TF_COLL_BULK_PRODUCER_TILES": "2"
+      },
+      "listeners": {
+        "8081": false,
+        "8181": false
+      },
+      "original_config_sha256": "12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315",
+      "original_current": "/home/andromeda/tfp/deploy-1m-vision/19e0e7d66b38",
+      "source_head": "19e0e7d66b3871b05ffea02f7f80d0ef652c1a66",
+      "source_branch": "local/model-capabilities",
+      "source_status": "?? tensorfold.sh\n?? zig/src/server/status_routes.zig.backup-20261202-232440"
+    },
+    "vivian": {
+      "home": "/home/vivian",
+      "rank": 0,
+      "run": "/home/vivian/tfp/run/serve/20261211T014919Z",
+      "config": "/home/vivian/tfp/prefill-optimization/receipts/dma-gain-20261211T014005Z-index-control-AB-window.baseline.conf",
+      "config_sha256": "e20be5599c25089bb5fea5cb727b5a729d09f7722e9b1767060b002598bbe6d0",
+      "deploy": "/home/vivian/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1",
+      "commit": "7c845b73210d63aa71094fb6385dc3afce703ac8",
+      "kit_sha256": "58e92aacda0e186f61b9e4568af89826caf09faecc056b594bc84b9dd1783564",
+      "engine": {
+        "pid": 533833,
+        "ppid": 1,
+        "alive": true,
+        "exe": "/home/vivian/tfp/prefill-optimization/deploy/dma-adaptive-cadence-v1/native-hip/bin/tensorfold-native"
+      },
+      "lock": {
+        "pid": 533700,
+        "ppid": 533697,
+        "alive": true,
+        "exe": "/usr/bin/dash"
+      },
+      "gpu_lock_owned": true,
+      "gtt_bytes": 115063320576,
+      "available_bytes": 13336330240,
+      "binary_sha256": "d6f0a3406424c14c0fc0376252fe1a1bf68e017b7533ad3c4b213e26bcd88206",
+      "bulk_env": {
+        "TF_COLL_BULK": "rdma_dmabuf",
+        "TF_COLL_BULK_PROGRESS": "worker",
+        "TF_COLL_BULK_INFLIGHT": "2",
+        "TF_COLL_BULK_SCHED": "oldest_first",
+        "TF_COLL_BULK_CHUNK_MIB": "4",
+        "TF_COLL_BULK_WINDOW": "4",
+        "TF_COLL_BULK_SIGNAL_EVERY": "1",
+        "TF_COLL_BULK_CPU": "7",
+        "TF_COLL_BULK_PRODUCER_POLL_US": "0",
+        "TF_COLL_BULK_PRODUCER_POLL_MIN_ROWS": "0",
+        "TF_COLL_BULK_PRODUCER_FENCE": "event",
+        "TF_COLL_BULK_PRODUCER_TILES": "2"
+      },
+      "listeners": {
+        "8081": true,
+        "8181": false
+      },
+      "original_config_sha256": "12cd2ca91827dc2a039bd9675365f48be95a16506285785cda13d04c3132c315",
+      "original_current": "/home/vivian/tfp/deploy-1m-vision/19e0e7d66b38",
+      "source_head": "2bb128eedc6de6fb90896374b63371c16b8a16fc",
+      "source_branch": "local/gfx1151-clock-fix",
+      "source_status": ""
+    }
+  },
+  "expected_health": {
+    "model": "DeepSeek V4.1 Flash",
+    "context_length": 1046510,
+    "max_batch_size": 8
+  }
+}

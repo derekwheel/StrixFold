@@ -1,0 +1,38 @@
+{
+  "controller_pid": 2585845,
+  "controller_start": "77652276",
+  "started": 776523.535825844,
+  "work_deadline": 777423.535825844,
+  "overall_deadline": 777723.535825844,
+  "shutdown_attempted": true,
+  "private_runs": [],
+  "restored": true,
+  "recovering": true,
+  "extended_authorization": null,
+  "workload_tokens": null,
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T021431Z-index-timing-BA-window.baseline.conf",
+  "baseline_snapshot": "/home/andromeda/tfp/prefill-optimization/receipts/dma-gain-20261211T021431Z-index-timing-BA-window.baseline.json",
+  "baseline_config_sha256": "e20be5599c25089bb5fea5cb727b5a729d09f7722e9b1767060b002598bbe6d0",
+  "operation": "log-A",
+  "child_pid": null,
+  "child_start": null,
+  "samplers": [
+    {
+      "child_pid": 2585972,
+      "child_start": "77652773",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-andromeda.jsonl",
+      "started": 776527.738505069
+    },
+    {
+      "child_pid": 2585973,
+      "child_start": "77652773",
+      "path": "/home/andromeda/tfp/prefill-optimization/profiles/dma-gain-20261211T021431Z-index-timing-BA-vivian.jsonl",
+      "started": 776527.738897027
+    }
+  ],
+  "recovery_started": 777014.404546146,
+  "recovery_errors": [],
+  "recovery_finished": 777058.711364074,
+  "finished": true,
+  "work_error": null
+}

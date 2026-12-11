@@ -1,0 +1,24 @@
+{
+  "purpose": "repair-current-7c-locks-only",
+  "controller_pid": 2571029,
+  "controller_start": "77421171",
+  "recovery_config": "/home/andromeda/tfp/prefill-optimization/receipts/gpu-lock-repair-20261211T013559Z.conf",
+  "baseline_snapshot": "/home/andromeda/tfp/prefill-optimization/receipts/gpu-lock-repair-20261211T013559Z.baseline.json",
+  "baseline_config_sha256": "e20be5599c25089bb5fea5cb727b5a729d09f7722e9b1767060b002598bbe6d0",
+  "private_runs": [
+    [
+      "/home/andromeda/tfp/prefill-optimization/receipts/gpu-lock-repair-20261211T013559Z.conf",
+      "20261207T003944Z"
+    ]
+  ],
+  "samplers": [],
+  "work_deadline": 774211.969819886,
+  "overall_deadline": 774511.969819886,
+  "shutdown_attempted": true,
+  "restored": true,
+  "finished": false,
+  "recovering": true,
+  "recovery_started": 774211.997836577,
+  "recovery_errors": [],
+  "recovery_finished": 774271.340261286
+}

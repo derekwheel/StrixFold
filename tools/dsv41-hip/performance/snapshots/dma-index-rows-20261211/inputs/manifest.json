@@ -1,0 +1,28 @@
+{
+  "family": "code",
+  "seed": 20261205,
+  "records": [
+    {
+      "family": "code",
+      "seed": 20261205,
+      "tokens": 4096,
+      "path": "/home/andromeda/tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/4096.json",
+      "sha256": "271c4150c03ad744757ab69c004e5b30ce1c9a96384060fde260e89224f342cb"
+    },
+    {
+      "family": "code",
+      "seed": 20261205,
+      "tokens": 32768,
+      "path": "/home/andromeda/tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/32768.json",
+      "sha256": "9f693829103099e4cd0c18345885c470f89c3d4ee08aa7e09d4d1fbe2acfbd72"
+    },
+    {
+      "family": "code",
+      "seed": 20261205,
+      "tokens": 131072,
+      "path": "/home/andromeda/tfp/prefill-optimization/benchmarks/realtext-v1/code/20261205/131072.json",
+      "sha256": "8b5f0bbeb5a616cbfd1601674fbb4e70e2ea91cf79be4e88f30a95f2b0968144"
+    }
+  ],
+  "notes": "Decompress input JSON before replay. Prompt KV/disk caches disabled in private runs; declared filesystem warmups, no cache purge."
+}
