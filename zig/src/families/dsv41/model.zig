@@ -1613,6 +1613,11 @@ pub const Model = struct {
                     if (hi == 1) pipe_phase1_done = li + 1;
                 }
                 try prompt.ffnMixes(e, ch, li);
+                // router_split exchanges packed picks on the proxy QP (t.nic), which cannot overlap a non-bulk begun gather.
+                if (e.router_split != .off and ch.n >= router_split.min_rows) {
+                    if (pend) |p| if (p.ticket == null) try Zip.flush(e, &pend, &pend_unpack);
+                    if (pend_e) |pe| if (pe.ticket == null) try Zip.flush2(e, &pend, &pend_e, &pend_unpack);
+                }
                 if (pend_e == null and try prompt_tiles.moe(e, ch, li, &pend)) {
                     // tiled moe queued gm and drained prior pend
                 } else {
