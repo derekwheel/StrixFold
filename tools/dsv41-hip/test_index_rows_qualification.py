@@ -1,4 +1,5 @@
 import json
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,9 +8,23 @@ from unittest.mock import Mock
 from index_rows_qualification import verify_logs
 from research_window import Window, TOOLS
 from index_microbench import require_idle_gpu
+from dma_gain_trial import exact_output_key
 
 
 class IndexRowsProofTest(unittest.TestCase):
+    def test_exact_output_requires_complete_actual_token_ids(self):
+        ids = [42, 7]
+        row = dict(input_sha256='fixture', token_ids_sha256=hashlib.sha256(json.dumps(ids).encode()).hexdigest(),
+                   extras={'tensorfold': {'token_ids': ids}}, usage={'completion_tokens': 2})
+        self.assertEqual(exact_output_key(row), ('fixture', row['token_ids_sha256']))
+        for missing in (None, [], [42], [42, True], [42, -1]):
+            bad = dict(row, extras={'tensorfold': {'token_ids': missing}})
+            with self.subTest(ids=missing), self.assertRaises(RuntimeError):
+                exact_output_key(bad)
+        for bad in (dict(row, token_ids_sha256=None), dict(row, usage={}), dict(row, input_sha256='')):
+            with self.assertRaises(RuntimeError):
+                exact_output_key(bad)
+
     def logs(self, mode='1', path='bulk_dmabuf'):
         return [f'traffic_submitted phase=prompt_index path={path} calls=1 bytes=4194304\n' +
                 (f'prefill_index_rows verified: rank={rank} layer=2 start=65536 rows=2048 indices=1048576\n'

@@ -26,6 +26,19 @@ def assignments(values):
     return result
 
 
+def exact_output_key(row):
+    """Missing token IDs cannot serve as numerical equality evidence."""
+    ids = row.get('extras', {}).get('tensorfold', {}).get('token_ids')
+    count = row.get('usage', {}).get('completion_tokens')
+    if (not isinstance(ids, list) or not ids or type(count) is not int or count != len(ids)
+            or any(type(token) is not int or token < 0 for token in ids)):
+        raise RuntimeError('Incomplete generated-token IDs; exact-output gate cannot qualify this sample')
+    digest = hashlib.sha256(json.dumps(ids).encode()).hexdigest()
+    if row.get('token_ids_sha256') != digest or not row.get('input_sha256'):
+        raise RuntimeError('Invalid generated-token/input hash evidence')
+    return row['input_sha256'], digest
+
+
 def effective(run,expected):
     program=('import json;from pathlib import Path;'
         'p=Path.home()/"tfp/prefill-optimization/runs"/'+repr(run)+';'
@@ -89,7 +102,7 @@ def main():
                         'print(json.dumps({k:r[k]for k in("prompt_tokens","engine_prefill_tps","ttft_seconds")}))')
                     env=os.environ.copy();env['PYTHONPATH']=str(W/'scripts');budget=n/800+15
                     window.run([sys.executable,'-c',program],f'{mode}-{n}-{rep}',budget,env=env,minimum=budget+45)
-                    row=json.loads(out.read_text());value=(row['input_sha256'],row['token_ids_sha256'])
+                    row=json.loads(out.read_text());value=exact_output_key(row)
                     if n in hashes and hashes[n]!=value:raise RuntimeError('Exact output changed')
                     hashes[n]=value
                     row.update(mode=mode,warmup=rep==0,repetition=rep,resource_run=rid,bundle=bundle,settings=settings[mode],
