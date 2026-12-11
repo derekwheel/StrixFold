@@ -32,7 +32,7 @@ fn begin(e: *const prompt.Engine, ch: *prompt.Chunk, previous: ?coll.Coll.Pendin
     const rows = rowEnds(ch.n, requested);
     if (rows.count == 1) return null;
     const count = ch.n * e.c.hidden;
-    if (previous) |p| if (!e.comm.canQueue(p, send, recv, count, .f32, e.s)) return null;
+    if (previous) |p| if (!e.comm.canQueue(p, site.phase, send, recv, count, .f32, e.s)) return null;
     var ends: [4]usize = undefined;
     for (rows.ends[0..rows.count], 0..) |end, i| ends[i] = end * e.c.hidden * 4;
     const pending = try e.comm.gatherPrepare(site, send, recv, count * 4, ends[0..rows.count], e.s) orelse return null;

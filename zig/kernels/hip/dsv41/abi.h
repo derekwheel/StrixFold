@@ -448,4 +448,76 @@ TF_DS_ASSERT(offsetof(tf_ds_aux_markov_race_args, n_cols) == 92, "n_cols");
 TF_DS_ASSERT(offsetof(tf_ds_aux_markov_race_args, id0) == 96, "id0");
 TF_DS_ASSERT(offsetof(tf_ds_aux_markov_race_args, step) == 100, "step");
 
+/* exl3.rot_in_batch and exl3.gemm_batch (exl3.hip, exl3_prefill.zig): up to 4 prompt-chunk dense linears per launch. */
+#define TF_DS_EXL3_PBATCH_MAX 4
+
+typedef struct {
+    uint64_t x;
+    uint64_t suh;
+    uint64_t xh;
+    int64_t ldx;
+    int32_t x_dtype;
+    int32_t k;
+    int32_t first_blk;
+    int32_t n_blks;
+} tf_ds_exl3_prot_item;
+TF_DS_ASSERT(sizeof(tf_ds_exl3_prot_item) == 48, "tf_ds_exl3_prot_item size");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, x) == 0, "prot x");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, suh) == 8, "prot suh");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, xh) == 16, "prot xh");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, ldx) == 24, "prot ldx");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, x_dtype) == 32, "prot x_dtype");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, k) == 36, "prot k");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, first_blk) == 40, "prot first_blk");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_item, n_blks) == 44, "prot n_blks");
+
+typedef struct {
+    int32_t n;
+    int32_t m;
+    int32_t shared_x;
+    int32_t pad0;
+    tf_ds_exl3_prot_item l[TF_DS_EXL3_PBATCH_MAX];
+} tf_ds_exl3_prot_args;
+TF_DS_ASSERT(sizeof(tf_ds_exl3_prot_args) == 208, "tf_ds_exl3_prot_args size");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_args, n) == 0, "prot_args n");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_args, m) == 4, "prot_args m");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_args, shared_x) == 8, "prot_args shared_x");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_prot_args, l) == 16, "prot_args l");
+
+typedef struct {
+    uint64_t xh;
+    uint64_t words;
+    int64_t stride_k;
+    int64_t stride_nb;
+    uint64_t svh;
+    uint64_t out;
+    int64_t o_stride;
+    int32_t k;
+    int32_t n;
+    int32_t out_f32;
+    int32_t first_wg;
+} tf_ds_exl3_pgemm_item;
+TF_DS_ASSERT(sizeof(tf_ds_exl3_pgemm_item) == 72, "tf_ds_exl3_pgemm_item size");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, xh) == 0, "pgemm xh");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, words) == 8, "pgemm words");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, stride_k) == 16, "pgemm stride_k");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, stride_nb) == 24, "pgemm stride_nb");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, svh) == 32, "pgemm svh");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, out) == 40, "pgemm out");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, o_stride) == 48, "pgemm o_stride");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, k) == 56, "pgemm k");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, n) == 60, "pgemm n");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, out_f32) == 64, "pgemm out_f32");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_item, first_wg) == 68, "pgemm first_wg");
+
+typedef struct {
+    int32_t n;
+    int32_t m;
+    tf_ds_exl3_pgemm_item l[TF_DS_EXL3_PBATCH_MAX];
+} tf_ds_exl3_pgemm_args;
+TF_DS_ASSERT(sizeof(tf_ds_exl3_pgemm_args) == 296, "tf_ds_exl3_pgemm_args size");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_args, n) == 0, "pgemm_args n");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_args, m) == 4, "pgemm_args m");
+TF_DS_ASSERT(offsetof(tf_ds_exl3_pgemm_args, l) == 8, "pgemm_args l");
+
 #endif

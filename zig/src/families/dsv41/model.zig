@@ -19,6 +19,7 @@ const engram = @import("engram.zig");
 const engram_io = @import("engram_io.zig");
 const engram_cache = @import("engram_cache.zig");
 const engram_aio = @import("engram_aio.zig");
+const engram_prefetch = @import("engram_prefetch.zig");
 const exl3_prefill = @import("exl3_prefill.zig");
 const exl3_linear = @import("exl3_linear.zig");
 const dense = @import("dense.zig");
@@ -30,6 +31,7 @@ const blas = @import("blas.zig");
 const comm_mod = @import("comm.zig");
 const coll = @import("coll.zig");
 const index_rows = @import("prefill_index_rows.zig");
+const router_split = @import("prefill_router_split.zig");
 const fan_mod = @import("fan.zig");
 const host_wait = @import("host_wait.zig");
 /// HIP builds: kernel sets from the AMD kit (CUDA builds never reference it).
@@ -251,9 +253,13 @@ pub const Model = struct {
     // TF_DS_ENGRAM_ROWS=0: fillSplit's Engram phase 0 moves the fp32 projections of the peer's columns, as before the
     // rows exchange (prompt.engramPeerLoad; the same bits either way)
     engram_rows: bool = true,
+    engram_pipe: bool = false, // TF_DS_ENGRAM_PIPE (WS5): overlap Engram phase-0/phase-1 gathers with full attn/MoE steps
+    engram_prefetch: bool = false, // TF_DS_ENGRAM_PREFETCH (WS4): continuous 3-slot background Engram prefetch ring
     split_zip: bool = true, // TF_DS_PREFILL_SPLIT_ZIP=0: the halves one after the other (fillWhole), to compare with
     prefill_chunk: usize = chunk_rows, // TF_DS_PREFILL_CHUNK_ROWS: 2048 or 4096 (HIP default)
     index_rows: index_rows.Mode = .off,
+    index_min_keys: usize = index_rows.default_min_keys,
+    router_split: router_split.Mode = .off,
     coll_bf16: bool = false, // TF_DS_COLL_DTYPE=bf16 (opt-in): hidden attn/MoE gathers in bf16 (head stays fp32)
     head_argmax: HeadArgmax = .on, // TF_DS_HEAD_ARGMAX: greedy decode rounds' head exchange (HIP TP2; round.HeadMode)
     // TF_DS_WINDOW_LOGITS=DIR (every rank alike): the replay window's teacher-forced logits of each prompt, written by
@@ -275,7 +281,8 @@ pub const Model = struct {
     epool: ?*engram_io.Pool = null,
     ecache: ?*engram_cache.RowCache = null, // TF_DS_ENGRAM_ROW_CACHE_MIB: the prompt chunks' Engram rows kept dense
     aio: ?*engram_aio.Aio = null,
-    paio: ?*engram_aio.Aio = null, // the prompt chunks' Engram reads, on a ring of their own
+    paio: ?*engram_aio.Aio = null,
+    eprefetch: ?*engram_prefetch.Ring = null, // the prompt chunks' Engram reads, on a ring of their own
     eh: ?prompt.EngramHost = null,
     host_pos: []i64,
     ids64: []i64,
@@ -396,6 +403,7 @@ pub const Model = struct {
         m.aio = null;
         m.paio = null;
         m.ecache = null; // (m starts undefined: without a row cache the prompt reads would follow a stale pointer)
+        m.eprefetch = null;
         m.eh = null;
         m.rdma_mod = null;
         m.ring = null;
@@ -410,12 +418,18 @@ pub const Model = struct {
         m.prefill_chunk = try prefillChunkFrom(if (std.c.getenv("TF_DS_PREFILL_CHUNK_ROWS")) |v| std.mem.span(v) else null);
         m.index_rows = try index_rows.Mode.parse(if (std.c.getenv("TF_DS_PREFILL_INDEX_ROWS")) |v| std.mem.span(v) else null);
         if (m.index_rows != .off and (gpu.backend != .hip or o.world != 2)) return error.BadSetting;
+        m.index_min_keys = try index_rows.parseMinKeys(if (std.c.getenv("TF_DS_PREFILL_INDEX_MIN_KEYS")) |v| std.mem.span(v) else null);
+        m.router_split = try router_split.Mode.parse(if (std.c.getenv("TF_DS_PREFILL_ROUTER_SPLIT")) |v| std.mem.span(v) else null);
+        if (m.router_split != .off and (gpu.backend != .hip or o.world != 2)) return error.BadSetting;
         m.coll_bf16 = try collBf16From(if (std.c.getenv("TF_DS_COLL_DTYPE")) |v| std.mem.span(v) else null);
         if (m.coll_bf16 and (gpu.backend != .hip or o.world != 2)) {
             std.log.err("dsv41: TF_DS_COLL_DTYPE=bf16 is supported on TP2 HIP builds only", .{});
             return error.BadSetting;
         }
         m.engram_rows = if (std.c.getenv("TF_DS_ENGRAM_ROWS")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else true;
+        m.engram_pipe = if (std.c.getenv("TF_DS_ENGRAM_PIPE")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else (gpu.backend == .hip and o.world == 2);
+        if (m.engram_pipe and (gpu.backend != .hip or o.world != 2)) m.engram_pipe = false;
+        m.engram_prefetch = if (std.c.getenv("TF_DS_ENGRAM_PREFETCH")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else (gpu.backend == .hip);
         // TF_DS_HEAD_ARGMAX: the greedy rounds' head exchange (HIP TP2 only; elsewhere the full gather is the only path)
         m.head_argmax = try headArgmaxFrom(if (std.c.getenv("TF_DS_HEAD_ARGMAX")) |v| std.mem.span(v) else null);
         if (gpu.backend != .hip or o.world != 2) {
@@ -632,7 +646,7 @@ pub const Model = struct {
             std.log.err("TF_DS_PREFILL_INDEX_ROWS requires DMA-BUF RDMA on both ranks", .{});
             return error.BadSetting;
         }
-        m.eng = .{ .d = d, .s = m.stream, .t = .{ .set = &m.set, .stream = m.stream, .aux = if (gpu.backend == .hip) &m.aux else null }, .blas = undefined, .comm = &m.coll, .pf = &m.pf, .lin = &m.lg, .ex = &m.exk, .ops = &m.ops, .exact = &m.ex, .c = c, .w = &m.w, .world = sp.world, .plain = rope, .compressed = rope_c, .ring = m.ring, .two = if (gpu.features.world4) (if (m.two) |*t| t else null) else null, .staging = &m.staging, .dk = if (m.dk) |*k| k else null, .coll_bf16 = m.coll_bf16, .index_rows = m.index_rows };
+        m.eng = .{ .d = d, .s = m.stream, .t = .{ .set = &m.set, .stream = m.stream, .aux = if (gpu.backend == .hip) &m.aux else null }, .blas = undefined, .comm = &m.coll, .pf = &m.pf, .lin = &m.lg, .ex = &m.exk, .ops = &m.ops, .exact = &m.ex, .c = c, .w = &m.w, .world = sp.world, .plain = rope, .compressed = rope_c, .ring = m.ring, .two = if (gpu.features.world4) (if (m.two) |*t| t else null) else null, .staging = &m.staging, .dk = if (m.dk) |*k| k else null, .coll_bf16 = m.coll_bf16, .index_rows = m.index_rows, .index_min_keys = m.index_min_keys, .router_split = m.router_split };
         m.eng.round_rows = o.round_rows;
         // split prefill: two halves in the space of one whole chunk (TP2 only; an Engram layer past the replay cut would
         // need fillSplit's Engram steps after it)
@@ -704,6 +718,12 @@ pub const Model = struct {
                 // a prompt chunk's reads (2 x 12 x 2,048 at most): a ring of 4,096 slots (32 MiB), 1,024 rows a batch
                 m.paio = try engram_aio.Aio.init(gpa, io, 4096);
                 m.eh.?.paio = m.paio;
+            }
+            if (m.engram_prefetch and c.engram_layers.slice().len > 0) {
+                const t0 = m.tables.?.layers.get(@intCast(c.engram_layers.slice()[0])) orelse return error.MissingEngramTable;
+                const row_u16 = (m.eh.?.hi - m.eh.?.lo) * t0.row_w;
+                m.eprefetch = try engram_prefetch.Ring.init(gpa, io, m.prefill_chunk, row_u16, c.engram_layers.slice().len, m.eh.?.trace_io, m.rank);
+                m.eh.?.prefetch = m.eprefetch;
             }
         } else if (c.engram_layers.slice().len > 0) return error.NoEngramTables;
         logPhase(io, t_engram, "engram tables", 0);
@@ -790,6 +810,7 @@ pub const Model = struct {
         m.rd.dropSide(&m.eng);
         m.rd.dropPrefetch();
         m.rd.dropAttnSide();
+        if (m.eprefetch) |r| r.deinit();
         if (m.aio) |x| x.deinit();
         if (m.paio) |x| x.deinit();
         if (m.ecache) |x| x.deinit();
@@ -868,6 +889,9 @@ pub const Model = struct {
             .image_rows = o.image_rows,
             .coll_bf16 = m.coll_bf16,
             .index_rows = m.index_rows,
+            .index_min_keys = m.index_min_keys,
+            .router_split = m.router_split,
+            .engram_pipe = m.engram_pipe,
             .head_argmax = m.head_argmax,
         });
         return id;
@@ -900,6 +924,9 @@ pub const Model = struct {
         hc_inline: bool = false, // TF_DS_HC_INLINE (tri_hc.inline_mix): " hc_inline=1" after edit=, only when on
         image_rows: usize = image_rows_default, // " image_tokens=N" after hc_inline=, only when not the default
         index_rows: index_rows.Mode = .off,
+        index_min_keys: usize = index_rows.default_min_keys,
+        router_split: router_split.Mode = .off,
+        engram_pipe: bool = false,
         coll_bf16: bool = false, // TF_DS_COLL_DTYPE=bf16: " coll_dtype=bf16" last, only when on
         head_argmax: HeadArgmax = .on, // TF_DS_HEAD_ARGMAX: " head_argmax=0|check" last, only when not the default
     };
@@ -915,11 +942,16 @@ pub const Model = struct {
             .off => " head_argmax=0",
             .check => " head_argmax=check",
         };
-        return std.fmt.bufPrint(buf, "drafts={} engram={} graphs={} pool={d}{s} streams={d} round_rows={d} chunk_rows={d} replay_floor={} aux={s} {s} engram_rows={} deploy={s} bundle={s} conf={s} kv={s} strict={}{s}{s}{s}{s}{s}{s}{s}{s}", .{
-            p.drafts,              p.engram,                      p.graphs,                             p.pool,        ctx,                                     p.streams, p.round_rows,                                chunk_rows,
-            p.replay_floor,        p.aux,                         p.gather,                             p.engram_rows, p.deploy,                                p.bundle,  p.conf,                                      kv_format,
-            p.strict,              if (p.disk) " disk=1" else "", if (p.edit.len > 0) " edit=" else "", p.edit,        if (p.hc_inline) " hc_inline=1" else "", img,       if (p.coll_bf16) " coll_dtype=bf16" else "", ha,
-            p.index_rows.suffix(),
+        var mk_buf: [40]u8 = undefined;
+        const mk_tok = if (p.index_rows != .off and p.index_min_keys != index_rows.default_min_keys)
+            try std.fmt.bufPrint(&mk_buf, " prefill_index_min_keys={d}", .{p.index_min_keys})
+        else
+            "";
+        return std.fmt.bufPrint(buf, "drafts={} engram={} graphs={} pool={d}{s} streams={d} round_rows={d} chunk_rows={d} replay_floor={} aux={s} {s} engram_rows={} deploy={s} bundle={s} conf={s} kv={s} strict={}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}{s}", .{
+            p.drafts,              p.engram,                      p.graphs,                             p.pool,                                      ctx,                                     p.streams, p.round_rows,                                chunk_rows,
+            p.replay_floor,        p.aux,                         p.gather,                             p.engram_rows,                               p.deploy,                                p.bundle,  p.conf,                                      kv_format,
+            p.strict,              if (p.disk) " disk=1" else "", if (p.edit.len > 0) " edit=" else "", p.edit,                                      if (p.hc_inline) " hc_inline=1" else "", img,       if (p.coll_bf16) " coll_dtype=bf16" else "", ha,
+            p.index_rows.suffix(), mk_tok,                        p.router_split.suffix(),              if (p.engram_pipe) " engram_pipe=1" else "",
         });
     }
 
@@ -1005,6 +1037,7 @@ pub const Model = struct {
     /// A stream's prompt is about to fill pool slot `slot`, its compressed rows in its extent from position `base`.
     /// Wait for the next chunk's Engram read-ahead, if one runs (before the prompt it reads changes or goes).
     pub fn joinAhead(m: *Model) void {
+        if (m.eprefetch) |r| r.stop();
         if (m.ahead) |th| m.joinEngram(th);
         m.ahead = null;
         m.ahead_planned = false;
@@ -1024,7 +1057,9 @@ pub const Model = struct {
     /// its first Engram layer's rows a layer early, which moves that layer's gathers). Rank 0 sends it with the chunk:
     /// a rank's own plan is reset by the frames it gets between chunks and would order the gathers differently.
     pub fn preRead(m: *const Model, start: usize, n: usize) bool {
-        return m.ahead_planned and m.eh != null and m.eh.?.ahead_start == start and m.eh.?.ahead_n == n;
+        if (!m.ahead_planned) return false;
+        if (m.eprefetch) |r| if (r.covers(start, n)) return true;
+        return m.eh != null and m.eh.?.ahead_start == start and m.eh.?.ahead_n == n;
     }
 
     /// A kept prompt state's own bytes (the prompt cache's snapshots; the compressed plane stays in the stream's
@@ -1202,23 +1237,40 @@ pub const Model = struct {
         var floor: usize = 0;
         var kv_done: ?usize = null;
         // Engram rows read ahead on a thread while the GPU runs the layers before them (the served reader pool's
-        // overlap): this chunk's both layers' during the chunk before it (m.ahead), else the first layer's from the
-        // chunk's start and the next's once the first is applied
+        // overlap): continuous 3-slot ring when available, else single-chunk read-ahead thread.
         var ahead: ?std.Thread = m.ahead;
         m.ahead = null;
         m.ahead_planned = false;
         defer if (ahead) |th| m.joinEngram(th);
+        var ring_active = false;
         if (m.eh) |*eh| {
-            if (ahead != null and (eh.ahead_start != start or eh.ahead_n != n)) {
-                m.joinEngram(ahead.?);
-                ahead = null;
+            if (m.eprefetch) |r| {
+                if (ahead) |th| {
+                    m.joinEngram(th);
+                    ahead = null;
+                }
+                if (m.fill_seq.len >= start + n and m.fill_seq.ptr == seq.ptr) {
+                    r.ensureStarted(eh, c, prompt.engramPrefetchRead, m.fill_seq, start, n) catch {
+                        r.stop();
+                    };
+                    ring_active = r.hasSubchunk(start, n);
+                    if (ring_active) m.ahead_planned = (start + n < m.fill_seq.len);
+                } else {
+                    r.stop();
+                }
             }
-            if (ahead == null) {
-                eh.ahead_start = start;
-                eh.ahead_n = n;
-                eh.ahead_ready = .{ false, false };
-                eh.ahead_err = null;
-                ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
+            if (!ring_active) {
+                if (ahead != null and (eh.ahead_start != start or eh.ahead_n != n)) {
+                    m.joinEngram(ahead.?);
+                    ahead = null;
+                }
+                if (ahead == null) {
+                    eh.ahead_start = start;
+                    eh.ahead_n = n;
+                    eh.ahead_ready = .{ false, false };
+                    eh.ahead_err = null;
+                    ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
+                }
             }
         }
         for (0..c.layers) |li| {
@@ -1243,20 +1295,22 @@ pub const Model = struct {
                 }
                 if (eh.ahead_err) |err| return err;
                 try prompt.engramApply(e, ch, eh, li, seq);
-                const j = std.mem.indexOfScalar(u16, c.engram_layers.slice(), @intCast(li)).?;
-                const ne = @min(2, c.engram_layers.slice().len);
-                if (j + 1 < ne) {
-                    if (!eh.ahead_ready[j + 1])
-                        ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
-                } else if (m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
-                    // the next chunk's rows while this one's layers run
-                    const nn = @min(n, m.fill_seq.len - start - n);
-                    eh.ahead_start = start + n;
-                    eh.ahead_n = nn;
-                    eh.ahead_ready = .{ false, false };
-                    eh.ahead_err = null;
-                    m.ahead_planned = true;
-                    m.ahead = std.Thread.spawn(.{}, prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn }) catch null;
+                if (!ring_active) {
+                    const j = std.mem.indexOfScalar(u16, c.engram_layers.slice(), @intCast(li)).?;
+                    const ne = @min(2, c.engram_layers.slice().len);
+                    if (j + 1 < ne) {
+                        if (!eh.ahead_ready[j + 1])
+                            ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
+                    } else if (m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
+                        // the next chunk's rows while this one's layers run
+                        const nn = @min(n, m.fill_seq.len - start - n);
+                        eh.ahead_start = start + n;
+                        eh.ahead_n = nn;
+                        eh.ahead_ready = .{ false, false };
+                        eh.ahead_err = null;
+                        m.ahead_planned = true;
+                        m.ahead = std.Thread.spawn(.{}, prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn }) catch null;
+                    }
                 }
                 if (pt) |t| try t.mark(m.stream, .engram);
             }
@@ -1338,29 +1392,46 @@ pub const Model = struct {
         for (hs) |ch| if (ch.spans.len > 0) try prompt.embedSpans(e, ch);
         var sh: [2]prompt.Shared = .{ .{}, .{} };
         const taps = m.dr != null;
-        // the whole chunk's Engram rows read ahead as fillWhole reads them; each half takes its rows out of them
-        // (pre_read, rank 0's preRead from the frame: the chunk before planned them, so they are likely read by now; it
-        // moves the first Engram layer's gathers a layer early, so every rank takes rank 0's, never its own)
+        // Whole chunk's Engram rows read ahead via continuous 3-slot ring or fallback thread (pre_read moves L1 early).
         m.ahead_planned = false;
         var ahead: ?std.Thread = m.ahead;
         m.ahead = null;
         defer if (ahead) |th| m.joinEngram(th);
+        var ring_active = false;
         if (m.eh) |*eh| {
-            if (ahead != null and (eh.ahead_start != start or eh.ahead_n != n)) {
-                m.joinEngram(ahead.?);
-                ahead = null;
+            if (m.eprefetch) |r| {
+                if (ahead) |th| {
+                    m.joinEngram(th);
+                    ahead = null;
+                }
+                if (m.fill_seq.len >= start + n and m.fill_seq.ptr == seq.ptr) {
+                    r.ensureStarted(eh, c, prompt.engramPrefetchRead, m.fill_seq, start, n) catch {
+                        r.stop();
+                    };
+                    ring_active = r.hasSubchunk(start, n);
+                    if (ring_active) m.ahead_planned = (start + n < m.fill_seq.len);
+                } else {
+                    r.stop();
+                }
             }
-            if (ahead == null) {
-                eh.ahead_start = start;
-                eh.ahead_n = n;
-                eh.ahead_ready = .{ false, false };
-                eh.ahead_err = null;
-                ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
+            if (!ring_active) {
+                if (ahead != null and (eh.ahead_start != start or eh.ahead_n != n)) {
+                    m.joinEngram(ahead.?);
+                    ahead = null;
+                }
+                if (ahead == null) {
+                    eh.ahead_start = start;
+                    eh.ahead_n = n;
+                    eh.ahead_ready = .{ false, false };
+                    eh.ahead_err = null;
+                    ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
+                }
             }
         }
-        // the one begun gather: the half queued last's (plus optional bf16 -> f32 unpack when TF_DS_COLL_DTYPE=bf16)
+        // Up to two pending gathers: primary (hidden attn/MoE or Engram phase-0 A) + optional side Engram gather (WS5).
         const Unpack = struct { src: u64, dst: u64, count: usize };
         var pend: ?coll.Coll.Pending = null;
+        var pend_e: ?coll.Coll.Pending = null;
         var pend_unpack: ?Unpack = null;
         const Zip = struct {
             fn flush(en: *const prompt.Engine, p: *?coll.Coll.Pending, u: *?Unpack) !void {
@@ -1373,10 +1444,31 @@ pub const Model = struct {
                     u.* = null;
                 }
             }
+            fn flush2(en: *const prompt.Engine, p: *?coll.Coll.Pending, pe: *?coll.Coll.Pending, u: *?Unpack) !void {
+                try flush(en, p, u);
+                if (pe.*) |qe| {
+                    try en.comm.gatherEnd(qe, en.s);
+                    pe.* = null;
+                }
+            }
+            fn queueSide(en: *const prompt.Engine, p: *?coll.Coll.Pending, pe: *?coll.Coll.Pending, u: *?Unpack, site: coll.Site, x: prompt.EngramXchg) !void {
+                if (p.* == null and u.* == null) {
+                    p.* = try en.comm.gatherBegin(site, x.send, x.recv, x.count, x.dtype, en.s);
+                    return;
+                }
+                if (u.* == null and pe.* == null) if (p.*) |q| {
+                    if (en.comm.canQueue(q, site.phase, x.send, x.recv, x.count, x.dtype, en.s)) {
+                        pe.* = try en.comm.gatherBegin(site, x.send, x.recv, x.count, x.dtype, en.s);
+                        return;
+                    }
+                };
+                try flush2(en, p, pe, u);
+                p.* = try en.comm.gatherBegin(site, x.send, x.recv, x.count, x.dtype, en.s);
+            }
             fn next(en: *const prompt.Engine, p: *?coll.Coll.Pending, u: *?Unpack, site: coll.Site, src: u64, dst: u64, count: usize, dtype: coll.DType) !void {
                 // Two disjoint DMA tickets may overlap only when no deferred unpack consumes the previous gather.
                 if (u.* == null) if (p.*) |q| {
-                    if (en.comm.canQueue(q, src, dst, count, dtype, en.s)) {
+                    if (en.comm.canQueue(q, site.phase, src, dst, count, dtype, en.s)) {
                         const next_pending = try en.comm.gatherBegin(site, src, dst, count, dtype, en.s);
                         try en.comm.gatherEnd(q, en.s);
                         p.* = next_pending;
@@ -1386,7 +1478,8 @@ pub const Model = struct {
                 try flush(en, p, u);
                 p.* = try en.comm.gatherBegin(site, src, dst, count, dtype, en.s);
             }
-            fn nextHidden(en: *const prompt.Engine, ch: *const prompt.Chunk, p: *?coll.Coll.Pending, u: *?Unpack, site: coll.Site, src: u64, dst: u64) !void {
+            fn nextHidden(en: *const prompt.Engine, ch: *const prompt.Chunk, p: *?coll.Coll.Pending, pe: *?coll.Coll.Pending, u: *?Unpack, site: coll.Site, src: u64, dst: u64) !void {
+                if (pe.* != null) try flush2(en, p, pe, u);
                 const count = ch.n * en.c.hidden;
                 if (en.coll_bf16 and ch.g_bf16 != 0) {
                     const send = ch.g_bf16 + @as(u64, en.comm.rank) * count * 2;
@@ -1402,6 +1495,7 @@ pub const Model = struct {
         const cut = c.layers / 2;
         var tq: [2]u64 = .{ 0, 0 }; // a profile's Engram clocks (engramRows to engramGate)
         const halves = prompt.engramHalves(e); // the Engram exchange in two column-half gathers (TP2 on HIP)
+        const engram_pipe = halves and !e.coll_bf16 and e.comm.directBuffers() and m.engram_pipe;
         const EarlyEngram = struct {
             // halves: a half's Engram rows of layer li (the next layer's: they depend on the tokens only) uploaded and
             // projected, then its phase-0 gather begun (the step before's gather ends); the pending MoE post waits for
@@ -1417,40 +1511,63 @@ pub const Model = struct {
                 const x = prompt.engramXchg(en, ch, li, 0);
                 try Zip.next(en, p, u, .at(.prompt_engram, li), x.send, x.recv, x.count, x.dtype);
             }
+            fn rowsSide(mm: *Model, eh: *prompt.EngramHost, ahead_: *?std.Thread, ch: *prompt.Chunk, li: usize, sq: []const i32, t: *u64, p: *?coll.Coll.Pending, pe: *?coll.Coll.Pending, u: *?Unpack) !void {
+                const en = &mm.eng;
+                if (ahead_.*) |th| {
+                    mm.joinEngram(th);
+                    ahead_.* = null;
+                }
+                if (eh.ahead_err) |err| return err;
+                t.* = try prompt.engramRows(en, ch, eh, li, sq, true, false);
+                const x = prompt.engramXchg(en, ch, li, 0);
+                try Zip.queueSide(en, p, pe, u, .at(.prompt_engram, li), x);
+            }
         };
-        var early_rows: usize = std.math.maxInt(usize); // the Engram layer whose rows the layer before read early
+        var early_rows: usize = std.math.maxInt(usize); // legacy early-rows tracker (when !engram_pipe)
+        var pipe_phase0_done: usize = std.math.maxInt(usize); // Engram layer whose phase-0 gathers completed early (WS5)
+        var pipe_phase1_done: usize = std.math.maxInt(usize); // Engram layer whose phase-1 gathers completed early (WS5)
         for (0..cut) |li| {
             const lay = e.w.layers[li];
-            // halves: the next layer's Engram projections and phase-0 gathers ride in this layer, A's after B's attention
-            // step, B's after A's MoE step (each gather then moves while a MoE step runs); its sums and phase-1 gathers
-            // open the Engram layer, so its gate waits on 2 x n x en / 2 bf16 instead of 2 x n x en fp32
-            // (the first Engram layer's rows of a chunk not read ahead come from a read begun at the chunk's start,
-            // ~0.1 s at 2,048 rows: that layer keeps them at its own start, where the layer before has covered more)
-            const early = halves and li + 1 < cut and e.w.layers[li + 1].engram_wkv != null and
+            // Overlap phase-0 (4.8 ms) and phase-1 (20 ms) Engram gathers in slot 1 alongside hidden gathers.
+            const pipe_rows_at_0 = engram_pipe and li == 0 and pre_read and cut > 1 and e.w.layers[1].engram_wkv != null;
+            const pipe_rows_at_moe = engram_pipe and li + 2 < cut and e.w.layers[li + 2].engram_wkv != null and
+                (pre_read or li + 2 != c.engram_layers.slice()[0]);
+            const pipe_sum_at_moe = engram_pipe and li + 1 < cut and e.w.layers[li + 1].engram_wkv != null and
+                pipe_phase0_done == li + 1;
+            const early = !engram_pipe and halves and li + 1 < cut and e.w.layers[li + 1].engram_wkv != null and
                 (pre_read or li + 1 != c.engram_layers.slice()[0]);
             if (lay.engram_wkv) |ew| {
-                const eh = if (m.eh) |*x| x else return error.NoEngramTables;
-                if (early_rows != li) {
-                    if (ahead) |th| {
-                        m.joinEngram(th);
-                        ahead = null;
+                if (pipe_phase1_done != li) {
+                    const eh = if (m.eh) |*x| x else return error.NoEngramTables;
+                    if (early_rows != li and pipe_phase0_done != li) {
+                        if (ahead) |th| {
+                            m.joinEngram(th);
+                            ahead = null;
+                        }
+                        if (eh.ahead_err) |err| return err;
+                        for (hs, &tq) |ch, *t| {
+                            t.* = try prompt.engramRows(e, ch, eh, li, seq, halves, true);
+                            if (halves) {
+                                const x = prompt.engramXchg(e, ch, li, 0);
+                                try Zip.next(e, &pend, &pend_unpack, .at(.prompt_engram, li), x.send, x.recv, x.count, x.dtype);
+                            } else try Zip.next(e, &pend, &pend_unpack, .at(.prompt_engram, li), ch.engramOut(e, ew.n), ch.ekg, ch.n * ew.n, .f32);
+                        }
+                        if (!ring_active) try m.engramAheadNext(li, seq, start, n, &ahead);
                     }
-                    if (eh.ahead_err) |err| return err;
-                    for (hs, &tq) |ch, *t| {
-                        t.* = try prompt.engramRows(e, ch, eh, li, seq, halves, true);
-                        if (halves) {
-                            const x = prompt.engramXchg(e, ch, li, 0);
-                            try Zip.next(e, &pend, &pend_unpack, .at(.prompt_engram, li), x.send, x.recv, x.count, x.dtype);
-                        } else try Zip.next(e, &pend, &pend_unpack, .at(.prompt_engram, li), ch.engramOut(e, ew.n), ch.ekg, ch.n * ew.n, .f32);
-                    }
-                    try m.engramAheadNext(li, seq, start, n, &ahead);
+                    // halves: each half's bf16 sums once its phase-0 gather has ended, then their gather
+                    if (halves) for (hs) |ch| {
+                        try prompt.engramSum(e, ch, li);
+                        const x = prompt.engramXchg(e, ch, li, 1);
+                        try Zip.next(e, &pend, &pend_unpack, .at(.prompt_engram, li), x.send, x.recv, x.count, x.dtype);
+                    };
                 }
-                // halves: each half's bf16 sums once its phase-0 gather has ended, then their gather
-                if (halves) for (hs) |ch| {
-                    try prompt.engramSum(e, ch, li);
-                    const x = prompt.engramXchg(e, ch, li, 1);
-                    try Zip.next(e, &pend, &pend_unpack, .at(.prompt_engram, li), x.send, x.recv, x.count, x.dtype);
-                };
+            }
+            if (pipe_rows_at_0) {
+                const eh = if (m.eh) |*x| x else return error.NoEngramTables;
+                try EarlyEngram.rowsSide(m, eh, &ahead, hs[0], 1, seq, &tq[0], &pend, &pend_e, &pend_unpack);
+                try EarlyEngram.rowsSide(m, eh, &ahead, hs[1], 1, seq, &tq[1], &pend, &pend_e, &pend_unpack);
+                if (!ring_active) try m.engramAheadNext(1, seq, start, n, &ahead);
+                pipe_phase0_done = 1;
             }
             for (hs, &sh, &tq, 0..) |ch, *shh, *t, hi| {
                 if (lay.engram_wkv != null) {
@@ -1460,9 +1577,20 @@ pub const Model = struct {
                 try prompt.attnMixes(e, ch, li);
                 // Only the second half reaches the decoder; its taps may share the step-local scratch.
                 if (taps and hi == 1) if (std.mem.indexOfScalar(u16, c.dspark_taps.slice(), @intCast(li))) |j| try prompt.tap(e, ch, j);
-                if (!try prompt_tiles.attention(e, ch, &m.view, shh, li, m.ring_view[li], &pend)) {
-                    try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
-                    try Zip.nextHidden(e, ch, &pend, &pend_unpack, .at(.prompt_attn, li), ch.attnOut(e), ch.ga);
+                if (pend_e == null and try prompt_tiles.attention(e, ch, &m.view, shh, li, m.ring_view[li], &pend)) {
+                    // tiled attention queued ga and drained prior pend
+                } else {
+                    if (pend_e != null) {
+                        try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
+                    } else {
+                        try prompt.attentionPreparePending(e, ch, &m.view, shh, li, m.ring_view[li], 0, false, &pend);
+                        const lay_a = e.w.layers[li];
+                        if (prompt.two2d(e)) |t2| try t2.woB(e, ch, lay_a) else {
+                            try prompt.attentionOutputRange(e, ch, li, 0, ch.n);
+                            if (lay_a.wo_b_edit) |ed| try dense.edit(e.dk orelse return error.NoDenseKernels, e.s, ed, ch.attnOut(e), e.c.hidden, ch.attnOut(e), e.c.hidden, e.c.hidden, ch.n, false);
+                        }
+                    }
+                    try Zip.nextHidden(e, ch, &pend, &pend_e, &pend_unpack, .at(.prompt_attn, li), ch.attnOut(e), ch.ga);
                 }
             }
             if (early) {
@@ -1470,21 +1598,36 @@ pub const Model = struct {
                 early_rows = li + 1;
             }
             for (hs, 0..) |ch, hi| {
+                if (pipe_rows_at_moe) {
+                    const eh = if (m.eh) |*x| x else return error.NoEngramTables;
+                    try EarlyEngram.rowsSide(m, eh, &ahead, ch, li + 2, seq, &tq[hi], &pend, &pend_e, &pend_unpack);
+                    if (hi == 1) {
+                        if (!ring_active) try m.engramAheadNext(li + 2, seq, start, n, &ahead);
+                        pipe_phase0_done = li + 2;
+                    }
+                } else if (pipe_sum_at_moe) {
+                    try prompt.engramSum(e, ch, li + 1);
+                    const x = prompt.engramXchg(e, ch, li + 1, 1);
+                    try Zip.queueSide(e, &pend, &pend_e, &pend_unpack, .at(.prompt_engram, li + 1), x);
+                    if (hi == 1) pipe_phase1_done = li + 1;
+                }
                 try prompt.ffnMixes(e, ch, li);
-                if (!try prompt_tiles.moe(e, ch, li, &pend)) {
+                if (pend_e == null and try prompt_tiles.moe(e, ch, li, &pend)) {
+                    // tiled moe queued gm and drained prior pend
+                } else {
                     try prompt.moe(e, ch, li);
-                    try Zip.nextHidden(e, ch, &pend, &pend_unpack, .at(.prompt_moe, li), ch.moeOut(e), ch.gm);
+                    try Zip.nextHidden(e, ch, &pend, &pend_e, &pend_unpack, .at(.prompt_moe, li), ch.moeOut(e), ch.gm);
                 }
                 prompt.endLayer(ch);
                 if (early and hi == 0) {
                     try EarlyEngram.rows(m, &m.eh.?, &ahead, hs[1], li + 1, seq, &tq[1], &pend, &pend_unpack);
-                    try m.engramAheadNext(li + 1, seq, start, n, &ahead);
+                    if (!ring_active) try m.engramAheadNext(li + 1, seq, start, n, &ahead);
                 }
             }
         }
         // A's cut (its layer-cut mixes and kv source: A's own gathered rows only) while B's last MoE gather moves
         const a_past = try prompt.replayCut(e, hs[0], &m.view, &sh[0], cut, replay, m.host_pos[0..s]);
-        try Zip.flush(e, &pend, &pend_unpack);
+        try Zip.flush2(e, &pend, &pend_e, &pend_unpack);
         if (a_past) return error.SplitPastReplay;
         const ch = hs[1];
         if (!try prompt.replayCut(e, ch, &m.view, &sh[1], cut, replay, m.host_pos[s..n])) return false;
@@ -2072,4 +2215,14 @@ test "split index rows leave the original plan intact when off and isolate both 
     const check = try Model.planText(&b, p);
     try std.testing.expect(std.mem.startsWith(u8, check, off));
     try std.testing.expect(std.mem.endsWith(u8, check, " prefill_index_rows=check"));
+    p.index_rows = .off;
+    p.router_split = .split;
+    const rsplit = try Model.planText(&b, p);
+    try std.testing.expect(std.mem.endsWith(u8, rsplit, " prefill_router_split=1"));
+    p.router_split = .off;
+    p.engram_pipe = true;
+    const epipe = try Model.planText(&b, p);
+    try std.testing.expect(std.mem.endsWith(u8, epipe, " engram_pipe=1"));
+    _ = router_split;
+    _ = engram_prefetch;
 }

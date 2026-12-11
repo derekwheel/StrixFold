@@ -751,6 +751,69 @@ TF_DS_EXL3_GLINEAR(16, 4)
 TF_DS_EXL3_GLINEAR(16, 8)
 #undef TF_DS_EXL3_GLINEAR
 
+// Row-tiled batched input rotation (16 rows per WG, up to 4 layers): holds suh in registers across all 16 rows
+// (16x fewer WGs and suh loads than rot_in) and reads shared x once when args.shared_x != 0 (e.g. wq_a + wkv).
+extern "C" __global__ void __launch_bounds__(128) tf_ds_exl3_rot_in_batch(tf_ds_exl3_prot_args args) {
+    const int wave = threadIdx.x >> 5, lane = threadIdx.x & 31;
+    const int bid = (int)blockIdx.x;
+    if (args.shared_x) {
+        const int K = args.l[0].k;
+        const int n_blk_x = ((K >> 7) + 3) >> 2;
+        const int bx = bid % n_blk_x, row0 = (bid / n_blk_x) * 16;
+        const int blk = bx * 4 + wave;
+        if (blk * 128 >= K) return;
+        const int k = blk * 128 + 4 * lane;
+        float s[TF_DS_EXL3_PBATCH_MAX][4];
+#pragma unroll
+        for (int li = 0; li < TF_DS_EXL3_PBATCH_MAX; ++li)
+            if (li < args.n) load4(reinterpret_cast<const void*>(args.l[li].suh), F16, k, s[li]);
+        const void* xp = reinterpret_cast<const void*>(args.l[0].x);
+        const int x_dtype = args.l[0].x_dtype;
+        const size_t ldx = (size_t)args.l[0].ldx;
+        for (int r = 0; r < 16; ++r) {
+            const int row = row0 + r;
+            if (row >= args.m) break;
+            float xv[4];
+            load4(xp, x_dtype, (size_t)row * ldx + k, xv);
+#pragma unroll
+            for (int li = 0; li < TF_DS_EXL3_PBATCH_MAX; ++li) {
+                if (li < args.n) {
+                    float v[4] = {xv[0], xv[1], xv[2], xv[3]};
+                    rot128_in(v, s[li], lane);
+                    store4(reinterpret_cast<void*>(args.l[li].xh), F16, (size_t)row * K + k, v);
+                }
+            }
+        }
+        return;
+    }
+    int li = 0;
+#pragma unroll
+    for (int q = 1; q < TF_DS_EXL3_PBATCH_MAX; ++q)
+        if (q < args.n && bid >= args.l[q].first_blk) li = q;
+    const tf_ds_exl3_prot_item& L = args.l[li];
+    const int local = bid - L.first_blk;
+    if (local >= L.n_blks) return;
+    const int K = L.k;
+    const int n_blk_x = ((K >> 7) + 3) >> 2;
+    const int bx = local % n_blk_x, row0 = (local / n_blk_x) * 16;
+    const int blk = bx * 4 + wave;
+    if (blk * 128 >= K) return;
+    const int k = blk * 128 + 4 * lane;
+    float s[4];
+    load4(reinterpret_cast<const void*>(L.suh), F16, k, s);
+    const void* xp = reinterpret_cast<const void*>(L.x);
+    void* xhp = reinterpret_cast<void*>(L.xh);
+    const size_t ldx = (size_t)L.ldx;
+    for (int r = 0; r < 16; ++r) {
+        const int row = row0 + r;
+        if (row >= args.m) break;
+        float v[4];
+        load4(xp, L.x_dtype, (size_t)row * ldx + k, v);
+        rot128_in(v, s, lane);
+        store4(xhp, F16, (size_t)row * K + k, v);
+    }
+}
+
 // The prompt path's input rotation (linear.cu rot_in_kernel): xh [M, K] fp16 (contiguous) from x's rows (row stride
 // ldx elements): a wave a 128-column block, four blocks a program, a row a grid row.
 extern "C" __global__ void __launch_bounds__(128) tf_ds_exl3_rot_in(const void* x, int32_t x_dtype, int64_t ldx,
@@ -927,7 +990,8 @@ __device__ __forceinline__ f16x16 gemm_load_a(const _Float16* row16) {
 
 template <int K2, int BM, int BK>
 __device__ __forceinline__ void gemm_body(const _Float16* xh, const uint32_t* words, int64_t stride_k, int64_t stride_nb,
-                                          const __half* svh, void* out, int out_f32, int64_t o_stride, int M, int Kd, int N) {
+                                          const __half* svh, void* out, int out_f32, int64_t o_stride, int M, int Kd, int N,
+                                          int bid) {
     static_assert((K2 & 1) == 0, "exl3.gemm: even K2");
     constexpr int K = K2 / 2, TW = 8 * K;
     constexpr int THREADS = 256;
@@ -950,7 +1014,6 @@ __device__ __forceinline__ void gemm_body(const _Float16* xh, const uint32_t* wo
     const int strips = N / 128;
     const int m_tiles = (M + BM - 1) / BM;
     constexpr int GROUP_N = 8;
-    const int bid = (int)blockIdx.x;
     const int group_size = GROUP_N * m_tiles;
     const int group_id = bid / group_size;
     const int strip0 = group_id * GROUP_N;
@@ -1087,7 +1150,18 @@ __device__ __forceinline__ void gemm_body(const _Float16* xh, const uint32_t* wo
     extern "C" __global__ void __launch_bounds__(256) tf_ds_exl3_gemm_k##K2_##_m##BM_(                                  \
         const _Float16* xh, const uint32_t* words, int64_t stride_k, int64_t stride_nb, const __half* svh, void* out,  \
         int64_t o_stride, int32_t m, int32_t k, int32_t n, int32_t out_f32) {                                          \
-        gemm_body<K2_, BM_, BK_>(xh, words, stride_k, stride_nb, svh, out, out_f32, o_stride, m, k, n);                \
+        gemm_body<K2_, BM_, BK_>(xh, words, stride_k, stride_nb, svh, out, out_f32, o_stride, m, k, n, (int)blockIdx.x);\
+    }                                                                                                                   \
+    extern "C" __global__ void __launch_bounds__(256) tf_ds_exl3_gemm_batch_k##K2_##_m##BM_(tf_ds_exl3_pgemm_args args) { \
+        const int gbid = (int)blockIdx.x;                                                                               \
+        int li = 0;                                                                                                     \
+        _Pragma("unroll") for (int q = 1; q < TF_DS_EXL3_PBATCH_MAX; ++q)                                               \
+            if (q < args.n && gbid >= args.l[q].first_wg) li = q;                                                       \
+        const tf_ds_exl3_pgemm_item& L = args.l[li];                                                                    \
+        gemm_body<K2_, BM_, BK_>(reinterpret_cast<const _Float16*>(L.xh), reinterpret_cast<const uint32_t*>(L.words),   \
+                                 L.stride_k, L.stride_nb, reinterpret_cast<const __half*>(L.svh),                       \
+                                 reinterpret_cast<void*>(L.out), L.out_f32, L.o_stride, args.m, L.k, L.n,               \
+                                 gbid - L.first_wg);                                                                    \
     }
 TF_DS_EXL3_GEMM(8, 128, 2)
 TF_DS_EXL3_GEMM(8, 256, 2)

@@ -62,8 +62,10 @@ pub const params = struct {
 
     // EXL3: exl3_prefill.zig
     pub const Exl3RotIn = extern struct { x: u64, x_dtype: i32, ldx: i64, suh: u64, xh: u64, k: i32 };
+    pub const Exl3RotInBatch = extern struct { a: exl3_prefill.PRotArgs };
     pub const Exl3Unpack = extern struct { words: u64, w: u64, n: i32, stride_k: i64, stride_nb: i64 };
     pub const Exl3Gemm = extern struct { xh: u64, w: u64, stride_k: i64, stride_nb: i64, svh: u64, out: u64, o_stride: i64, m: i32, k: i32, n: i32, out_f32: i32 };
+    pub const Exl3GemmBatch = extern struct { a: exl3_prefill.PGemmArgs };
     // exl3_linear.zig: one by-value struct each (RArgs 392 B, GArgs 1,424 B)
     pub const Exl3RotMany = extern struct { a: exl3_linear.RArgs };
     pub const Exl3GLinear = extern struct { a: exl3_linear.GArgs };
@@ -109,7 +111,12 @@ comptime {
     sameLayout(tri_aux.AttnArgs, C.tf_ds_aux_attn_args);
     sameLayout(tri_aux.IndexArgs, C.tf_ds_aux_index_args);
     sameLayout(tri_aux.HcMixArgs, C.tf_ds_aux_hc_mix_args);
+    sameLayout(exl3_prefill.PRotItem, C.tf_ds_exl3_prot_item);
+    sameLayout(exl3_prefill.PRotArgs, C.tf_ds_exl3_prot_args);
+    sameLayout(exl3_prefill.PGemmItem, C.tf_ds_exl3_pgemm_item);
+    sameLayout(exl3_prefill.PGemmArgs, C.tf_ds_exl3_pgemm_args);
     if (C.TF_DS_EXL3_GMAX != exl3_linear.gmax) @compileError("abi.h TF_DS_EXL3_GMAX is not exl3_linear.gmax");
+    if (C.TF_DS_EXL3_PBATCH_MAX != exl3_prefill.pbatch_max) @compileError("abi.h TF_DS_EXL3_PBATCH_MAX is not exl3_prefill.pbatch_max");
 }
 
 fn bind(kit: *const gpu.Kit, comptime id: []const u8, comptime P: type) !gpu.Function {
@@ -350,7 +357,21 @@ fn bindAt(kit: *const gpu.Kit, i: usize, comptime id: []const u8, comptime P: ty
 /// The prompt chunks' dense EXL3 path: exl3.rot_in, exl3.unpack by {k2, cb}, and (optional: matmul falls back to
 /// unpack and the Triton GEMM without it) exl3.gemm by {k2, cb 2, bm 128 | 256}.
 pub fn exl3Prefill(kit: *const gpu.Kit) !exl3_prefill.Kernels {
-    var k: exl3_prefill.Kernels = .{ .module = undefined, .rot_in = try bind(kit, "exl3.rot_in", params.Exl3RotIn), .kit_owned = true };
+    var k: exl3_prefill.Kernels = .{
+        .module = undefined,
+        .rot_in = try bind(kit, "exl3.rot_in", params.Exl3RotIn),
+        .rot_in_batch = try optional(kit, "exl3.rot_in_batch", params.Exl3RotInBatch),
+        .kit_owned = true,
+    };
+    k.bm_override = blk: {
+        const raw = std.c.getenv("TF_DS_GEMM_BM") orelse break :blk null;
+        const s = std.mem.span(raw);
+        if (s.len == 0 or std.mem.eql(u8, s, "auto")) break :blk null;
+        if (std.mem.eql(u8, s, "128")) break :blk 0;
+        if (std.mem.eql(u8, s, "256")) break :blk 1;
+        std.log.err("TF_DS_GEMM_BM must be auto, 128, or 256 (got '{s}')", .{s});
+        return error.BadSetting;
+    };
     for (kit.entries, 0..) |*e, i| {
         if (std.mem.eql(u8, e.k.id, "exl3.unpack")) {
             k.unpack[try specValue(e, "k2", 16)][try specValue(e, "cb", 2)] = try bindAt(kit, i, "exl3.unpack", params.Exl3Unpack);
@@ -359,6 +380,11 @@ pub fn exl3Prefill(kit: *const gpu.Kit) !exl3_prefill.Kernels {
             const bm = try specValue(e, "bm", 256);
             if (bm != 128 and bm != 256) return error.KitManifest;
             k.gemm[try specValue(e, "k2", 16)][if (bm == 256) 1 else 0] = try bindAt(kit, i, "exl3.gemm", params.Exl3Gemm);
+        } else if (std.mem.eql(u8, e.k.id, "exl3.gemm_batch")) {
+            if (try specValue(e, "cb", 2) != exl3_linear.codebook_mul1) continue;
+            const bm = try specValue(e, "bm", 256);
+            if (bm != 128 and bm != 256) return error.KitManifest;
+            k.gemm_batch[try specValue(e, "k2", 16)][if (bm == 256) 1 else 0] = try bindAt(kit, i, "exl3.gemm_batch", params.Exl3GemmBatch);
         }
     }
     return k;
@@ -443,14 +469,17 @@ fn pfExperts(kit: *const gpu.Kit) !?exl3_experts.Pf {
     };
     for (kit.entries, 0..) |*e, i| {
         const gu = std.mem.eql(u8, e.k.id, "exl3.pf_experts.gu");
-        if (!gu and !std.mem.eql(u8, e.k.id, "exl3.pf_experts.down")) continue;
+        const dn = std.mem.eql(u8, e.k.id, "exl3.pf_experts.down");
+        if (!gu and !dn) continue;
         if (try specValue(e, "cb", 2) != exl3_linear.codebook_mul1) continue;
         const nm = try specValue(e, "nm", 128);
         if (nm != 64 and nm != 128) return error.KitManifest;
         const k2 = try specValue(e, "k2", 16);
         if (gu) {
             k.gu[nm / 128][k2] = try bindAt(kit, i, "exl3.pf_experts.gu", p.PfExperts);
-        } else k.down[nm / 128][k2] = try bindAt(kit, i, "exl3.pf_experts.down", p.PfExperts);
+        } else {
+            k.down[nm / 128][k2] = try bindAt(kit, i, "exl3.pf_experts.down", p.PfExperts);
+        }
     }
     return k;
 }
@@ -639,9 +668,15 @@ test "every launcher packs exactly the parameter list its kernel is bound with" 
     try expectPacked(exl3_prefill.rotIn(&pf, s, 0x1000, .bf16, 5120, 0x2000, 0x3000, 64, 5120), .{.{ pf.rot_in, p.Exl3RotIn }});
     try expectPacked(exl3_prefill.unpack(&pf, s, lin, 0x4000), .{.{ pf.unpack[6][cb].?, p.Exl3Unpack }});
     pf.gemm[6] = .{ fake(&n), fake(&n) };
+    pf.rot_in_batch = fake(&n);
+    pf.gemm_batch[6] = .{ fake(&n), fake(&n) };
     // 640 rows of 1,536 columns: 12 strips x 3 tiles of 256 rows < 120 programs, and those would cover 768 rows, the
     // 128-row tile
     try expectPacked(exl3_prefill.gemm(&pf, s, lin, 0x2000, 0x5000, .bf16, 1536, 640), .{.{ pf.gemm[6][0].?, p.Exl3Gemm }});
+    try expectPacked(exl3_prefill.matmulBatch(&pf, t, .{ .xh = 0x3000, .w = 0, .h = 0 }, &.{ lin, lin }, &.{ 0x1000, 0x1000 }, .bf16, &.{ 5120, 5120 }, &.{ 0x5000, 0x6000 }, &.{ .bf16, .bf16 }, &.{ 1536, 1536 }, 2048), .{
+        .{ pf.rot_in_batch.?, p.Exl3RotInBatch },
+        .{ pf.gemm_batch[6][1].?, p.Exl3GemmBatch },
+    });
     try std.testing.expectEqual(@as(usize, 1), exl3_prefill.gemmTile(16384, 2048));
     // under 120 programs: the 256-row tile where it covers the rows 128-row tiles do (from 512 rows)
     try std.testing.expectEqual(@as(usize, 1), exl3_prefill.gemmTile(1280, 1024));
