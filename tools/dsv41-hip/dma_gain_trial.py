@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import statistics
 import subprocess
 import sys
@@ -55,6 +56,50 @@ def effective(run,expected):
     return result
 
 
+def index_view_gate(window, bundle, rid):
+    """Run tiny native row-view parity on both unloaded GPUs, inside this same recovery window."""
+    directory = W/'experiments'/rid
+    directory.mkdir()
+    micro = directory/'index_microbench.py'
+    shutil.copy2(SOURCE/'tools/dsv41-hip/index_microbench.py', micro)
+    snapshot = json.loads(Path(json.loads(window.path.read_text())['baseline_snapshot']).read_text())
+    relative = Path('tfp/prefill-optimization/deploy')/bundle/'native-hip/share/tensorfold/hip/gfx1151/dsv41'
+    kit = Path.home()/relative
+    manifest = json.loads((kit/'manifest.json').read_text())
+    kernel = next(k for k in manifest['kernels'] if k['symbol'] == 'tf_ds_aux_index_rows_h32_d128')
+    if kernel['block'] != [256, 1, 1] or kernel['scratch'] != 0:
+        raise RuntimeError('Unexpected index-kernel geometry')
+    window.run(['ssh', '-o', 'BatchMode=yes', 'node0', 'mkdir', '-p',
+                str(directory).replace(str(Path.home()), snapshot['hosts']['vivian']['home'], 1)],
+               'index-gate-directory', 15)
+    proofs = []
+    for rank, host in ((1, 'andromeda'), (0, 'vivian')):
+        home = Path(snapshot['hosts'][host]['home'])
+        spec = directory/f'index-variants-rank{rank}.json'
+        spec.write_text(json.dumps([dict(label='reference', object=str(home/relative/kernel['object']),
+                                        threads=256, rows_per_group=8)]))
+        output = W/'results'/f'{rid}-index-view-rank{rank}.jsonl'
+        args = ['python3', str(micro), '--variants', str(spec), '--output', str(output), '--correctness-only']
+        if rank == 0:
+            remote_dir = home/directory.relative_to(Path.home())
+            window.run(['scp', '-q', str(micro), str(spec), 'node0:'+str(remote_dir)+'/'], 'index-gate-copy', 15)
+            remote = [str(home/Path(s).relative_to(Path.home())) if s.startswith(str(Path.home())+'/') else s for s in args]
+            args = ['ssh', '-o', 'BatchMode=yes', 'node0', shlex.join(remote)]
+        window.run(args, f'index-gate-rank{rank}', 120, minimum=180)
+        if rank == 0:
+            remote_output = home/output.relative_to(Path.home())
+            window.run(['scp', '-q', 'node0:'+str(remote_output), str(output)], 'index-gate-result', 15)
+        records = [json.loads(line) for line in output.read_text().splitlines()]
+        checks = [r for r in records if r.get('kind') == 'correctness']
+        if (not checks or any(not r.get('exact') or not r.get('tp2_partition_exact') for r in checks)
+                or records[-1] != dict(kind='complete', passed=True)
+                or any(r.get('kind') == 'timing' for r in records)):
+            raise RuntimeError('Incomplete tiny GPU row-view proof')
+        proofs.append(dict(host=host, rank=rank, checks=len(checks), output=str(output),
+                           micro_sha256=hashlib.sha256(micro.read_bytes()).hexdigest()))
+    return proofs
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--a-bundle',default='rdma-overlap-cadence');p.add_argument('--b-bundle',default='rdma-overlap-cadence')
@@ -64,6 +109,7 @@ def main():
     p.add_argument('--family',choices=('code','docs'),default='code');p.add_argument('--seed',type=int,default=20261205)
     p.add_argument('--matching-launcher',nargs='?',const='AB',choices=('A','B','AB'),default='')
     p.add_argument('--require-index-rows',action='store_true',help='Verify actual index collective routes/checks on both ranks')
+    p.add_argument('--index-view-gate', action='store_true', help='Tiny both-host native GPU row-view gate before model startup')
     p.add_argument('--api',action='store_true');a=p.parse_args()
     for name in(a.a_bundle,a.b_bundle,a.label):
         if not re.fullmatch('[A-Za-z0-9_-]+',name):raise ValueError('Literal labels required')
@@ -76,6 +122,7 @@ def main():
     outputs=[];logs={};hashes={};blocks=[]
     with Window(rid)as window:
         recovery=json.loads(window.path.read_text())['recovery_config'];window.sample(rid)
+        gpu_view_proof = index_view_gate(window, a.b_bundle, rid) if a.index_view_gate else None
         for mode in a.order:
             bundle=a.a_bundle if mode=='A'else a.b_bundle;run=rid+'-'+mode
             config=W/'config'/(run+'.conf');text=private_config(recovery,bundle,run,[])
@@ -132,7 +179,7 @@ def main():
             cells={mode:dict(median_tps=statistics.median(r['engine_prefill_tps']for r in outputs if r['mode']==mode and r['prompt_tokens']==n and not r['warmup']),
                 median_ttft=statistics.median(r['ttft_seconds']for r in outputs if r['mode']==mode and r['prompt_tokens']==n and not r['warmup']))for mode in('A','B')}
             summary.append(dict(tokens=n,modes=cells,throughput_gain_percent=None if any(v.get('TF_DS_PREFILL_INDEX_ROWS')=='check'for v in settings.values())else 100*(cells['B']['median_tps']/cells['A']['median_tps']-1)))
-        report=dict(run=rid,correctness_only=any(v.get('TF_DS_PREFILL_INDEX_ROWS')=='check'for v in settings.values()),controller_commit=commit,order=a.order,blocks=blocks,summary=summary,full_logits_equal=True,
+        report=dict(run=rid,correctness_only=any(v.get('TF_DS_PREFILL_INDEX_ROWS')=='check'for v in settings.values()),controller_commit=commit,order=a.order,blocks=blocks,summary=summary,full_logits_equal=True,gpu_view_proof=gpu_view_proof,
             limits='One half of ABBA. First request per size/process is a declared warmup; filesystem caches unpurged. Confidence and efficiency require the reversed-order run and resource analysis.')
         (W/'results'/(rid+'-summary.json')).write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
