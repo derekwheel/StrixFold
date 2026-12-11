@@ -162,6 +162,10 @@ def main():
                 window.run([sys.executable,str(SOURCE/'tools/dsv41-hip/qual/serve_qual.py'),'http://192.168.100.79:8181',
                     str(W/'results'/(run+'-api.json')),'--model','DeepSeek V4.1 Flash','--context','1046510','--drafts','1','--long','1','--cases',cases],
                     'api-'+mode,130,minimum=150)
+                window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/concurrency_check.py'),
+                    '--output', str(W/'results'/(run+'-c8.json'))], 'c8-'+mode, 90, minimum=110)
+                window.run([sys.executable, str(SOURCE/'tools/dsv41-hip/vision_check.py'), '--boundary',
+                    '--output', str(W/'results'/(run+'-vision.json'))], 'vision-'+mode, 60, minimum=90)
             window.stop(config,run)
             window.run(['scp','-q',f'node0:tfp/prefill-optimization/runs/{run}/rank0.log',str(W/'profiles'/(run+'-rank0.log'))],'log-'+mode,15)
             (W/'profiles'/(run+'-rank1.log')).write_bytes((W/'runs'/run/'rank1.log').read_bytes())
