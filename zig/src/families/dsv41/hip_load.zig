@@ -464,6 +464,7 @@ fn pfExperts(kit: *const gpu.Kit) !?exl3_experts.Pf {
         .count = try optional(kit, "exl3.pf_experts.count", p.PfExperts) orelse return null,
         .place = try bind(kit, "exl3.pf_experts.place", p.PfExperts),
         .rot = try bind(kit, "exl3.pf_experts.rot", p.PfExperts),
+        .rot_jobs = try optional(kit, "exl3.pf_experts.rot_jobs", p.PfExperts),
         .combine = try bind(kit, "exl3.pf_experts.combine", p.PfExperts),
         .combine_range = try optional(kit, "exl3.pf_experts.combine_range", p.PfExpertsRange),
     };
@@ -755,10 +756,16 @@ test "every launcher packs exactly the parameter list its kernel is bound with" 
         .{ pfk.down[0][4].?, P }, .{ pfk.down[0][6].?, P }, .{ pfk.combine, P },
     });
     var ranged = pfk;
+    ranged.rot_jobs = fake(&n);
     ranged.combine_range = fake(&n);
     var ranged_sc = sc;
     ranged_sc.rows = 1024;
     const plan = exl3_experts.pfPlan(exs, ranged_sc, 0x1000, 5120, 0x2000, 0x3000, 0x4000, 1024, 10.0).?;
+    try expectPacked(exl3_experts.promptPfPrefix(&ranged, s, plan), .{
+        .{ ranged.count, P },        .{ ranged.place, P },      .{ ranged.rot_jobs.?, P },
+        .{ ranged.gu[0][4].?, P },   .{ ranged.gu[0][6].?, P }, .{ ranged.down[0][4].?, P },
+        .{ ranged.down[0][6].?, P },
+    });
     try expectPacked(exl3_experts.promptPfRange(&ranged, s, plan, 256, 512), .{.{ ranged.combine_range.?, p.PfExpertsRange }});
     xk.pf = null;
     const dsc: exl3_experts.DecodeScratch = .{ .rows = 16, .slots = 7, .xg = 0x200000, .xu = 0x210000, .xd = 0x220000, .z = 0x230000, .y = 0x240000, .cnt_gu = 0x250000, .cnt_d = 0x260000, .epoch = 0x270000, .ready = 0x280000, .ready_cnt = 0x290000, .ids = 0x2a0000, .count = 0x2b0000, .members = 0x2c0000 };

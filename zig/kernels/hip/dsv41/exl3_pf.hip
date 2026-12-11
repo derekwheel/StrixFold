@@ -518,6 +518,12 @@ __device__ __forceinline__ void kloop_grb(int RB, const AS1 uint32_t* wbase, siz
 #ifndef PF_RAWREG
 #define PF_RAWREG 1
 #endif
+#ifndef PF_RAWPERM
+#define PF_RAWPERM 1
+#endif
+#ifndef PF_RAWPERM_DOWN
+#define PF_RAWPERM_DOWN 1
+#endif
 #ifndef PF_RAWREG_DOWN
 #define PF_RAWREG_DOWN 0   // measured: down's VGPRs rise 188 -> 219 (8 -> 6 waves a SIMD), 10% slower
 #endif
@@ -526,6 +532,7 @@ struct LaneRaw
 {
     static constexpr int TW = 8 * K, TB = 256 * K;
     uint32_t w[3];       // word offsets in the tile (mod TW)
+    uint32_t bp[3];      // ds_bpermute byte lane indices (4 * w[i]) for RawPerm (TW <= 32)
     int sh;              // the window's alignbit shift
     int row2, colA;      // B slot halves 2 (l % 4), column l / 4
     __device__ __forceinline__ explicit LaneRaw(int lane)
@@ -536,7 +543,11 @@ struct LaneRaw
         const int j = (b - 1) >> 5;
         sh = 32 - (b - 32 * j);
         #pragma unroll
-        for (int i = 0; i < 3; ++i) w[i] = (uint32_t) ((j + i) % TW);
+        for (int i = 0; i < 3; ++i)
+        {
+            w[i] = (uint32_t) ((j + i) % TW);
+            bp[i] = w[i] << 2;
+        }
         row2 = 2 * (lane & 3);
         colA = lane >> 2;
     }
@@ -547,8 +558,9 @@ template <int K>
 struct RawReg
 {
     uint32_t v[2][3];
-    __device__ __forceinline__ void load(const AS1 uint32_t* p, const LaneRaw<K>& lr)
+    __device__ __forceinline__ void load(const AS1 uint32_t* p, const LaneRaw<K>& lr, int lane)
     {
+        (void) lane;
         constexpr int TW = 8 * K;
         #pragma unroll
         for (int t = 0; t < 2; ++t)
@@ -575,7 +587,59 @@ struct RawReg
     }
 };
 
-template <int K, int NP, int RB, int NM>
+// Wave-coalesced raw word load + cross-lane ds_bpermute (K <= 4, TW = 8 K <= 32): loads each word once across the wave
+// (1 global_load_b32 for K=2, 2 for K=3,4 instead of 6 overlapping per-lane loads) and avoids sts LDS staging.
+template <int K>
+struct RawPerm
+{
+    static constexpr int TW = 8 * K;
+    static constexpr int NW = (TW <= 16) ? 1 : 2;
+    uint32_t w[NW];
+    __device__ __forceinline__ void load(const AS1 uint32_t* p, const LaneRaw<K>& lr, int lane)
+    {
+        (void) lr;
+        static_assert(K <= 4, "RawPerm requires TW = 8 * K <= 32");
+        if constexpr (K == 2)
+        {
+            w[0] = __builtin_nontemporal_load(p + lane);
+        }
+        else if constexpr (K == 3)
+        {
+            const int idx = lane < 24 ? lane : 23;
+            w[0] = __builtin_nontemporal_load(p + idx);
+            w[1] = __builtin_nontemporal_load(p + 24 + idx);
+        }
+        else
+        {
+            w[0] = __builtin_nontemporal_load(p + lane);
+            w[1] = __builtin_nontemporal_load(p + 32 + lane);
+        }
+    }
+    __device__ __forceinline__ void decode_store(const LaneRaw<K>& lr, BSlot& bd) const
+    {
+        static_assert(6 * K + 32 <= 64, "PF_RAWPERM: four pairs' windows within 64 bits");
+        #pragma unroll
+        for (int t = 0; t < 2; ++t)
+        {
+            const uint32_t src = (NW == 1) ? w[0] : w[t];
+            const uint32_t bias = (NW == 1 && t == 1) ? (16u << 2) : 0u;
+            const uint32_t v0 = __builtin_amdgcn_ds_bpermute((int) (lr.bp[0] + bias), (int) src);
+            const uint32_t v1 = __builtin_amdgcn_ds_bpermute((int) (lr.bp[1] + bias), (int) src);
+            const uint32_t v2 = __builtin_amdgcn_ds_bpermute((int) (lr.bp[2] + bias), (int) src);
+            const uint32_t lo = __builtin_amdgcn_alignbit(v0, v1, lr.sh);
+            const uint32_t hi = __builtin_amdgcn_alignbit(v1, v2, lr.sh);
+            uint32_t r[4];
+            r[0] = lo;
+            #pragma unroll
+            for (int k = 1; k < 4; ++k) r[k] = __builtin_amdgcn_alignbit(lo, hi, 32 - 2 * k * K);
+            #pragma unroll
+            for (int k = 0; k < 4; ++k)
+                *reinterpret_cast<uint32_t*>(&bd[t][k & 1][lr.colA + 8 * (k >> 1)][lr.row2]) = dec_pair<K>(r[k]);
+        }
+    }
+};
+
+template <int K, int NP, int RB, int NM, typename RawT = RawReg<K>>
 __device__ __forceinline__ void kloop3(const AS1 uint32_t* wbase, size_t kstride, int KT, const AS1 _Float16* abase, const AS1 _Float16* abase1, int ald, int n,
                                        _Float16* as, int aproj, BSlot& bd, f32x8 (&acc)[2][NM / 16], int tid)
 {
@@ -587,13 +651,13 @@ __device__ __forceinline__ void kloop3(const AS1 uint32_t* wbase, size_t kstride
     const LaneRaw<K> lr(lane);
     const int NCH = KT / KC;
     constexpr size_t BUF = (size_t) NP * NMAX * AW;
-    RawReg<K> R[4];
+    RawT R[4];
     AChunk<NP, NM, (RB * 16 < NM ? RB * 16 : NM)> A;
     #pragma unroll
-    for (int v = 0; v < 4; ++v) R[v].load(wbase + (size_t) v * kstride, lr);
+    for (int v = 0; v < 4; ++v) R[v].load(wbase + (size_t) v * kstride, lr, lane);
     A.load(abase, abase1, ald, n, 0, tid);
     R[0].decode_store(lr, bd);
-    R[0].load(wbase + (size_t) min(4, KT - 1) * kstride, lr);
+    R[0].load(wbase + (size_t) min(4, KT - 1) * kstride, lr, lane);
     A.store(as, n, tid);
     lds_barrier();
     for (int k0 = 0; k0 < KT; k0 += 4)
@@ -620,7 +684,7 @@ __device__ __forceinline__ void kloop3(const AS1 uint32_t* wbase, size_t kstride
                 __builtin_amdgcn_sched_barrier(0);
             }
             R[(v + 1) & 3].decode_store(lr, bd);   // k tile kt + 1 (LDS is in order per wave: kt's B reads first)
-            R[(v + 1) & 3].load(wbase + (size_t) min(kt + 5, KT - 1) * kstride, lr);
+            R[(v + 1) & 3].load(wbase + (size_t) min(kt + 5, KT - 1) * kstride, lr, lane);
             if (v % KC == KC - 1)
             {
                 A.store(as + ((c & 1) ^ 1) * BUF, n, tid);
@@ -631,7 +695,7 @@ __device__ __forceinline__ void kloop3(const AS1 uint32_t* wbase, size_t kstride
     }
 }
 
-template <int K, int RB, int NM>
+template <int K, int RB, int NM, typename RawT = RawReg<K>>
 __device__ __forceinline__ void kloop_g3(const AS1 uint32_t* wbase, size_t kstride, int KT, const AS1 _Float16* arows, int ald, int n,
                                          BSlot& bd, f32x8 (&acc)[2][NM / 16], int lane)
 {
@@ -641,16 +705,16 @@ __device__ __forceinline__ void kloop_g3(const AS1 uint32_t* wbase, size_t kstri
     uint32_t ao[RB];
     #pragma unroll
     for (int rb = 0; rb < RB; ++rb) { const int r = rb * 16 + col; ao[rb] = (uint32_t) ((r < n ? r : n - 1) * ald); }
-    RawReg<K> R[4];
+    RawT R[4];
     #pragma unroll
-    for (int v = 0; v < 4; ++v) R[v].load(wbase + (size_t) v * kstride, lr);
+    for (int v = 0; v < 4; ++v) R[v].load(wbase + (size_t) v * kstride, lr, lane);
     f16x16 af[D + 1][RB];
     #pragma unroll
     for (int d = 0; d < D; ++d)
         #pragma unroll
         for (int rb = 0; rb < RB; ++rb) af[d][rb] = load_afrag_g(arows + ao[rb] + min(d, KT - 1) * 16);
     R[0].decode_store(lr, bd);
-    R[0].load(wbase + (size_t) min(4, KT - 1) * kstride, lr);
+    R[0].load(wbase + (size_t) min(4, KT - 1) * kstride, lr, lane);
     for (int k0 = 0; k0 < KT; k0 += 4)
     {
         #pragma unroll
@@ -667,7 +731,7 @@ __device__ __forceinline__ void kloop_g3(const AS1 uint32_t* wbase, size_t kstri
                 acc[1][rb] = wmma(af[v % (D + 1)][rb], b1, acc[1][rb]);
             }
             R[(v + 1) & 3].decode_store(lr, bd);
-            R[(v + 1) & 3].load(wbase + (size_t) min(kt + 5, KT - 1) * kstride, lr);
+            R[(v + 1) & 3].load(wbase + (size_t) min(kt + 5, KT - 1) * kstride, lr, lane);
             __builtin_amdgcn_sched_barrier(0);
         }
     }
@@ -681,11 +745,13 @@ template <int K, int NM>
 __device__ void gu_body(const MoeView& a)
 {
     constexpr int TW = 8 * K, NMAX = NM, RBM = NM / 16;
-    constexpr bool USE_RAWREG = PF_RAWREG && K <= 5 && NM == 64 && !PF_GA_GU;
+    constexpr bool USE_RAWPERM = PF_RAWPERM && K <= 4 && NM == 64 && !PF_GA_GU;
+    constexpr bool USE_RAWREG = !USE_RAWPERM && PF_RAWREG && K <= 5 && NM == 64 && !PF_GA_GU;
+    constexpr bool NO_STS = USE_RAWPERM || USE_RAWREG;
     constexpr int AS_B = PF_GA_GU ? 0 : 2 * 2 * NMAX * aw_of<NM>() * 2, CZ_B = 2 * 16 * CZW * 4;
     __shared__ __attribute__((aligned(16))) unsigned char smem[AS_B > CZ_B ? AS_B : CZ_B];
     __shared__ __attribute__((aligned(16))) BSlot bds[8];
-    __shared__ __attribute__((aligned(16))) uint32_t sts[USE_RAWREG ? 1 : 8][USE_RAWREG ? 1 : Raw2<K>::ST_W];
+    __shared__ __attribute__((aligned(16))) uint32_t sts[NO_STS ? 1 : 8][NO_STS ? 1 : Raw2<K>::ST_W];
     __shared__ int s_asg[NMAX];
     float (*cz)[16][CZW] = reinterpret_cast<float (*)[16][CZW]>(smem);   // [proj][row][col]
 
@@ -723,7 +789,17 @@ __device__ void gu_body(const MoeView& a)
     for (int t = 0; t < 2; ++t)
         #pragma unroll
         for (int rb = 0; rb < RBM; ++rb) acc[t][rb] = (f32x8) {0, 0, 0, 0, 0, 0, 0, 0};
-    if constexpr (USE_RAWREG)
+    if constexpr (USE_RAWPERM)
+    {
+        switch (RB)
+        {
+            case 1: kloop3<K, 2, 1, NM, RawPerm<K>>(wbase, kstride, KT, xg, xu, (int) a.xld, n, reinterpret_cast<_Float16*>(smem), m, bds[wave], acc, tid); break;
+            case 2: kloop3<K, 2, 2, NM, RawPerm<K>>(wbase, kstride, KT, xg, xu, (int) a.xld, n, reinterpret_cast<_Float16*>(smem), m, bds[wave], acc, tid); break;
+            case 3: kloop3<K, 2, 3, NM, RawPerm<K>>(wbase, kstride, KT, xg, xu, (int) a.xld, n, reinterpret_cast<_Float16*>(smem), m, bds[wave], acc, tid); break;
+            default: kloop3<K, 2, 4, NM, RawPerm<K>>(wbase, kstride, KT, xg, xu, (int) a.xld, n, reinterpret_cast<_Float16*>(smem), m, bds[wave], acc, tid);
+        }
+    }
+    else if constexpr (USE_RAWREG)
     {
         switch (RB)
         {
@@ -794,10 +870,13 @@ __device__ void down_body(const MoeView& a)
 {
     constexpr int TW = 8 * K, NMAX = NM, RBM = NM / 16;
     constexpr bool GA = PF_GA_DOWN && NM == 64;   // 128-row jobs keep the LDS staging (global A spills there)
+    constexpr bool USE_RAWPERM_DOWN = GA && PF_RAWPERM_DOWN && K <= 4;
+    constexpr bool USE_RAWREG_DOWN = !USE_RAWPERM_DOWN && GA && PF_RAWREG_DOWN && K <= 5;
+    constexpr bool NO_STS_DOWN = USE_RAWPERM_DOWN || USE_RAWREG_DOWN;
     constexpr int AS_B = GA ? 0 : 2 * NMAX * aw_of<NM>() * 2, CZ_B = 16 * 2 * CZW * 4;
     __shared__ __attribute__((aligned(16))) unsigned char smem[AS_B > CZ_B ? AS_B : CZ_B];
     __shared__ __attribute__((aligned(16))) BSlot bds[8];
-    __shared__ __attribute__((aligned(16))) uint32_t sts[8][Raw2<K>::ST_W];
+    __shared__ __attribute__((aligned(16))) uint32_t sts[NO_STS_DOWN ? 1 : 8][NO_STS_DOWN ? 1 : Raw2<K>::ST_W];
     __shared__ int s_asg[NMAX];
     float (*cz)[2][CZW] = reinterpret_cast<float (*)[2][CZW]>(smem);   // [row][strip][col]
 
@@ -835,7 +914,17 @@ __device__ void down_body(const MoeView& a)
     for (int t = 0; t < 2; ++t)
         #pragma unroll
         for (int rb = 0; rb < RBM; ++rb) acc[t][rb] = (f32x8) {0, 0, 0, 0, 0, 0, 0, 0};
-    if constexpr (GA && PF_RAWREG_DOWN && K <= 5)
+    if constexpr (USE_RAWPERM_DOWN)
+    {
+        switch (RB)
+        {
+            case 1: kloop_g3<K, 1, NM, RawPerm<K>>(wbase, kstride, KT, act, (int) a.I, n, bds[wave], acc, lane); break;
+            case 2: kloop_g3<K, 2, NM, RawPerm<K>>(wbase, kstride, KT, act, (int) a.I, n, bds[wave], acc, lane); break;
+            case 3: kloop_g3<K, 3, NM, RawPerm<K>>(wbase, kstride, KT, act, (int) a.I, n, bds[wave], acc, lane); break;
+            default: kloop_g3<K, 4, NM, RawPerm<K>>(wbase, kstride, KT, act, (int) a.I, n, bds[wave], acc, lane);
+        }
+    }
+    else if constexpr (USE_RAWREG_DOWN)
     {
         switch (RB)
         {
@@ -1083,6 +1172,62 @@ __device__ void rot_body(const MoeView& a)
     }
 }
 
+// Job-tiled input rotation (grid = maxjobs * ((H/128 + 7) / 8), gtile outer so each sweep touches 1/5th of x in L2):
+// each WG holds suh_g/suh_u in registers across all rows of a job and streams xg/xu non-temporally to avoid MALL eviction.
+__device__ void rot_jobs_body(const MoeView& a)
+{
+    const int tid = threadIdx.x, lane = tid & 31, wave = tid >> 5;
+    const int mj = (int) a.maxjobs;
+    const int gtile = (int) blockIdx.x / mj, job = (int) blockIdx.x % mj;
+    const Job jb = load_job(a, job);
+    if (jb.n == 0) return;
+    __shared__ int s_row[128];
+    if (tid < jb.n) s_row[tid] = gp<const int>(a.order)[jb.first + tid] / (int) a.topk;
+    lds_barrier();
+    const int G = (int) (a.H / 128);
+    const int g = gtile * 8 + wave;
+    if (g >= G) return;
+    const Ex ep = expert(a, jb.e);
+    const int k = g * 128 + lane * 4;
+    const h4 gs4 = *reinterpret_cast<const AS1 h4*>(gp<const _Float16>(ep.gs) + k);
+    const h4 us4 = *reinterpret_cast<const AS1 h4*>(gp<const _Float16>(ep.us) + k);
+    const float gsf[4] = {(float) gs4[0], (float) gs4[1], (float) gs4[2], (float) gs4[3]};
+    const float usf[4] = {(float) us4[0], (float) us4[1], (float) us4[2], (float) us4[3]};
+    typedef uint32_t u32x2 __attribute__((ext_vector_type(2)));
+    for (int i = 0; i < jb.n; ++i)
+    {
+        const size_t xrow = (size_t) s_row[i] * a.ldx;
+        const size_t p = (size_t) (jb.first + i);
+        float vg[4], vu[4], xv4[4];
+        if (a.xbf16)
+        {
+            const u32x2 raw = *reinterpret_cast<const AS1 u32x2*>(gp<const uint16_t>(a.x) + xrow + k);
+            xv4[0] = __builtin_bit_cast(float, raw.x << 16); xv4[1] = __builtin_bit_cast(float, raw.x & 0xffff0000u);   // bitcast-ok: bf16 bits widened to fp32, u32 to float
+            xv4[2] = __builtin_bit_cast(float, raw.y << 16); xv4[3] = __builtin_bit_cast(float, raw.y & 0xffff0000u);   // bitcast-ok: bf16 bits widened to fp32, u32 to float
+        }
+        else
+        {
+            const h4 xh4 = *reinterpret_cast<const AS1 h4*>(gp<const _Float16>(a.x) + xrow + k);
+            #pragma unroll
+            for (int q = 0; q < 4; ++q) xv4[q] = (float) xh4[q];
+        }
+        #pragma unroll
+        for (int q = 0; q < 4; ++q)
+        {
+            vg[q] = xv4[q] * gsf[q];
+            vu[q] = xv4[q] * usf[q];
+        }
+        fwht128(vg, lane);
+        fwht128(vu, lane);
+        const h4 out_g = (h4) {sat_f16(vg[0] * HAD_SCALE), sat_f16(vg[1] * HAD_SCALE), sat_f16(vg[2] * HAD_SCALE), sat_f16(vg[3] * HAD_SCALE)};
+        const h4 out_u = (h4) {sat_f16(vu[0] * HAD_SCALE), sat_f16(vu[1] * HAD_SCALE), sat_f16(vu[2] * HAD_SCALE), sat_f16(vu[3] * HAD_SCALE)};
+        AS1 _Float16* og = gp<_Float16>(a.xg) + p * a.xld + k;
+        AS1 _Float16* ou = gp<_Float16>(a.xu) + p * a.xld + k;
+        __builtin_nontemporal_store(out_g, reinterpret_cast<AS1 h4*>(og));
+        __builtin_nontemporal_store(out_u, reinterpret_cast<AS1 h4*>(ou));
+    }
+}
+
 // Combine: y[r] = (y[r] if accumulate else 0) then, over the row's slots in slot order (slots with
 // an expert outside [0, E) skipped): table form y += ypart (weight already applied before w2, as
 // w_moe.hip), engine form y = fma(w, ypart, y). One thread per 4 columns (16-byte accesses).
@@ -1123,6 +1268,7 @@ __device__ void combine_body(const MoeView& a) { combine_range_body(a, 0, (int) 
 extern "C" __global__ __launch_bounds__(1024) void tf_ds_exl3_pf_experts_count(tf_ds_exl3_pf_args a) { pfmoe::count_body(view_of(a), (int) a.nmax); }
 extern "C" __global__ __launch_bounds__(256) void tf_ds_exl3_pf_experts_place(tf_ds_exl3_pf_args a) { pfmoe::place_body(view_of(a), (int) a.nmax); }
 extern "C" __global__ __launch_bounds__(256) void tf_ds_exl3_pf_experts_rot(tf_ds_exl3_pf_args a) { pfmoe::rot_body(view_of(a)); }
+extern "C" __global__ __launch_bounds__(256) void tf_ds_exl3_pf_experts_rot_jobs(tf_ds_exl3_pf_args a) { pfmoe::rot_jobs_body(view_of(a)); }
 extern "C" __global__ __launch_bounds__(256) void tf_ds_exl3_pf_experts_combine(tf_ds_exl3_pf_args a) { pfmoe::combine_body(view_of(a)); }
 extern "C" __global__ __launch_bounds__(256) void tf_ds_exl3_pf_experts_combine_range(tf_ds_exl3_pf_args a, unsigned first, unsigned rows) { pfmoe::combine_range_body(view_of(a), (int) first, (int) rows); }
 #define PF_EXPERTS_ENTRY_OCC2(KB, K2B) \

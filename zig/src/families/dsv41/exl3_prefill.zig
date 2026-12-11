@@ -208,7 +208,7 @@ pub fn matmulBatch(k: *const Kernels, t: tri.Tri, ws: Workspace, ls: []const wei
             if (l.dense != 0 or l.k2 != k2) same_k2 = false;
             total_n += l.n;
         }
-        const tile = k.bm_override orelse if (ls.len >= 3 and ls[0].n <= 2048) @as(usize, 0) else gemmTile(total_n, m);
+        const tile = k.bm_override orelse gemmTile(total_n, m);
         if (same_k2 and k.gemm_batch[k2][tile] != null) {
             var suhs: [pbatch_max]u64 = undefined;
             var xhs: [pbatch_max]u64 = undefined;
