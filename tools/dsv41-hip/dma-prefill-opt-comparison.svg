@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 980" width="1320" height="980">
+  <defs>
+    <pattern id="nvmeHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#f59e0b" fill-opacity="0.82"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#78350f" stroke-width="2.5"/>
+    </pattern>
+    <style>
+      .title { font: 700 22px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #f8fafc; }
+      .sub { font: 400 13px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #94a3b8; }
+      .ptitle { font: 700 15px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #e2e8f0; }
+      .psub { font: 400 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #94a3b8; }
+      .axis { font: 500 11.5px ui-monospace, SFMono-Regular, monospace; fill: #cbd5e1; }
+      .val { font: 600 10.5px ui-monospace, SFMono-Regular, monospace; fill: #f8fafc; }
+      .gain { font: 700 11.5px ui-monospace, SFMono-Regular, monospace; fill: #34d399; }
+      .legend { font: 500 12px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #e2e8f0; }
+      .note { font: 500 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #cbd5e1; }
+    </style>
+  </defs>
+  <rect width="1320" height="980" fill="#0b1120"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">Branch jmejiaperez: Complete Prior (01cbd3e6 / 7e181f01) vs New (b39a6052) Comparison</text>
+  <text x="36" y="64" class="sub">Direct Head-to-Head Across 4K → 1,000,000 Tokens (Both DMA-BUF On)  •  100% Bit-Exact FP32 Vocab SHA-256  •  copied_bytes=0</text>
+
+
+  <rect x="36" y="86" width="1248" height="390" rx="12" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="56" y="114" class="ptitle">1. Uncached Prefill Throughput (tok/s) — Direct Same-Window BA Trial (4K–131K, 8/8 Sweep)</text>
+  <text x="56" y="132" class="psub">Y-axis starts at 1,450 tok/s to show exact deltas clearly • Prior jmejiaperez tested at its best setting (TF_DS_PREFILL_INDEX_ROWS=1)</text>
+
+  <rect x="781" y="102" width="14" height="14" rx="3" fill="#64748b"/>
+  <text x="801" y="113" class="legend">Prior jmejiaperez (01cb)</text>
+  <rect x="976" y="102" width="14" height="14" rx="3" fill="#10b981"/>
+  <text x="996" y="113" class="legend">New jmejiaperez (b39a)</text>
+  <line x1="1156" y1="109" x2="1182" y2="109" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,4"/>
+  <text x="1188" y="113" class="legend">19e0e7d ref</text>
+
+  <line x1="110" y1="399.5" x2="1254" y2="399.5" stroke="#1e293b" stroke-width="1"/>
+  <text x="100" y="403.5" text-anchor="end" class="axis">1,500</text>
+  <line x1="110" y1="342.5" x2="1254" y2="342.5" stroke="#1e293b" stroke-width="1"/>
+  <text x="100" y="346.5" text-anchor="end" class="axis">1,600</text>
+  <line x1="110" y1="285.4" x2="1254" y2="285.4" stroke="#1e293b" stroke-width="1"/>
+  <text x="100" y="289.4" text-anchor="end" class="axis">1,700</text>
+  <line x1="110" y1="228.4" x2="1254" y2="228.4" stroke="#1e293b" stroke-width="1"/>
+  <text x="100" y="232.4" text-anchor="end" class="axis">1,800</text>
+  <line x1="110" y1="171.4" x2="1254" y2="171.4" stroke="#1e293b" stroke-width="1"/>
+  <text x="100" y="175.4" text-anchor="end" class="axis">1,900</text>
+  <line x1="110" y1="359.6" x2="1254" y2="359.6" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <text x="1248" y="353.6" text-anchor="end" class="axis" style="fill:#fbbf24;">Original 19e0e7d (~1,570 tok/s)</text>
+  <rect x="135.5" y="301.4" width="42" height="126.6" rx="4" fill="#64748b"/>
+  <rect x="185.5" y="273.8" width="42" height="154.2" rx="4" fill="#10b981"/>
+  <text x="156.5" y="295.4" text-anchor="middle" class="val" style="fill:#cbd5e1;">1672</text>
+  <text x="206.5" y="267.8" text-anchor="middle" class="val">1720</text>
+  <text x="181.5" y="251.8" text-anchor="middle" class="gain">+2.90%</text>
+  <text x="181.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">code-4K</text>
+  <rect x="278.5" y="263.7" width="42" height="164.3" rx="4" fill="#64748b"/>
+  <rect x="328.5" y="227.1" width="42" height="200.9" rx="4" fill="#10b981"/>
+  <text x="299.5" y="257.7" text-anchor="middle" class="val" style="fill:#cbd5e1;">1738</text>
+  <text x="349.5" y="221.1" text-anchor="middle" class="val">1802</text>
+  <text x="324.5" y="205.1" text-anchor="middle" class="gain">+3.70%</text>
+  <text x="324.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">code-8K</text>
+  <rect x="421.5" y="254.3" width="42" height="173.7" rx="4" fill="#64748b"/>
+  <rect x="471.5" y="206.8" width="42" height="221.2" rx="4" fill="#10b981"/>
+  <text x="442.5" y="248.3" text-anchor="middle" class="val" style="fill:#cbd5e1;">1755</text>
+  <text x="492.5" y="200.8" text-anchor="middle" class="val">1838</text>
+  <text x="467.5" y="184.8" text-anchor="middle" class="gain">+4.75%</text>
+  <text x="467.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">code-16K</text>
+  <rect x="564.5" y="255.0" width="42" height="173.0" rx="4" fill="#64748b"/>
+  <rect x="614.5" y="207.8" width="42" height="220.2" rx="4" fill="#10b981"/>
+  <text x="585.5" y="249.0" text-anchor="middle" class="val" style="fill:#cbd5e1;">1753</text>
+  <text x="635.5" y="201.8" text-anchor="middle" class="val">1836</text>
+  <text x="610.5" y="185.8" text-anchor="middle" class="gain">+4.72%</text>
+  <text x="610.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">code-32K</text>
+  <rect x="707.5" y="263.6" width="42" height="164.4" rx="4" fill="#64748b"/>
+  <rect x="757.5" y="206.3" width="42" height="221.7" rx="4" fill="#10b981"/>
+  <text x="728.5" y="257.6" text-anchor="middle" class="val" style="fill:#cbd5e1;">1738</text>
+  <text x="778.5" y="200.3" text-anchor="middle" class="val">1839</text>
+  <text x="753.5" y="184.3" text-anchor="middle" class="gain">+5.77%</text>
+  <text x="753.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">code-65K</text>
+  <rect x="850.5" y="283.8" width="42" height="144.2" rx="4" fill="#64748b"/>
+  <rect x="900.5" y="220.8" width="42" height="207.2" rx="4" fill="#10b981"/>
+  <text x="871.5" y="277.8" text-anchor="middle" class="val" style="fill:#cbd5e1;">1703</text>
+  <text x="921.5" y="214.8" text-anchor="middle" class="val">1813</text>
+  <text x="896.5" y="198.8" text-anchor="middle" class="gain">+6.49%</text>
+  <text x="896.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">code-131K</text>
+  <rect x="993.5" y="277.4" width="42" height="150.6" rx="4" fill="#64748b"/>
+  <rect x="1043.5" y="236.7" width="42" height="191.3" rx="4" fill="#10b981"/>
+  <text x="1014.5" y="271.4" text-anchor="middle" class="val" style="fill:#cbd5e1;">1714</text>
+  <text x="1064.5" y="230.7" text-anchor="middle" class="val">1786</text>
+  <text x="1039.5" y="214.7" text-anchor="middle" class="gain">+4.17%</text>
+  <text x="1039.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">docs-32K</text>
+  <rect x="1136.5" y="328.9" width="42" height="99.1" rx="4" fill="#64748b"/>
+  <rect x="1186.5" y="213.1" width="42" height="214.9" rx="4" fill="#10b981"/>
+  <text x="1157.5" y="322.9" text-anchor="middle" class="val" style="fill:#cbd5e1;">1624</text>
+  <text x="1207.5" y="207.1" text-anchor="middle" class="val">1827</text>
+  <text x="1182.5" y="191.1" text-anchor="middle" class="gain">+12.51%</text>
+  <text x="1182.5" y="448.0" text-anchor="middle" class="axis" style="font-weight:700;fill:#e2e8f0;">docs-65K</text>
+  <line x1="110" y1="428" x2="1254" y2="428" stroke="#475569" stroke-width="1.5"/>
+
+  <rect x="36" y="498" width="612" height="446" rx="12" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="56" y="526" class="ptitle">2. Long-Context TTFT Breakdown (250K, 500K &amp; 1M, Lower = Better)</text>
+  <text x="56" y="544" class="psub">Direct First-After-Start • Separates GPU Compute+RDMA from andromeda AirDisk NVMe stall</text>
+
+  <rect x="56" y="556" width="12" height="12" rx="2" fill="#64748b"/>
+  <text x="74" y="566" class="legend" style="font-size:11px;">Prior Compute+RDMA</text>
+  <rect x="211" y="556" width="12" height="12" rx="2" fill="#10b981"/>
+  <text x="229" y="566" class="legend" style="font-size:11px;">New Compute+RDMA</text>
+  <rect x="364" y="556" width="12" height="12" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="382" y="566" class="legend" style="font-size:11px;">NVMe Stall (join / ring_wait)</text>
+
+  <text x="60" y="592" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">250K: Prior (01cb, AirDisk)</text>
+  <text x="624" y="592" text-anchor="end" class="val" style="fill:#cbd5e1;font-size:9.8px;">149.0 s  (1,678 tok/s, warm cache)</text>
+  <rect x="60" y="596" width="91.1" height="13" rx="3" fill="#64748b"/>
+  <text x="60" y="626" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">250K: New (b39a, AirDisk)</text>
+  <text x="624" y="626" text-anchor="end" class="val" style="fill:#6ee7b7;font-size:9.8px;">158.3 s  (1,579 tok/s | 17.1s AirDisk)</text>
+  <rect x="60" y="630" width="86.6" height="13" rx="3" fill="#059669"/>
+  <rect x="146.6" y="630" width="10.5" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="60" y="660" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">250K: New (b39a + USB NVMe)</text>
+  <text x="624" y="660" text-anchor="end" class="val" style="fill:#34d399;font-size:9.8px;">142.5 s  (1,754 tok/s | 2.3s wait)</text>
+  <rect x="60" y="664" width="86.0" height="13" rx="3" fill="#34d399"/>
+  <rect x="146.0" y="664" width="1.4" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <line x1="60" y1="687" x2="624" y2="687" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="60" y="702" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">500K: Prior (01cb, AirDisk)</text>
+  <text x="624" y="702" text-anchor="end" class="val" style="fill:#cbd5e1;font-size:9.8px;">454.2 s  (1,101 tok/s | 150.4s AirDisk)</text>
+  <rect x="60" y="706" width="186.3" height="13" rx="3" fill="#64748b"/>
+  <rect x="246.3" y="706" width="92.2" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="60" y="736" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">500K: New (b39a, AirDisk)</text>
+  <text x="624" y="736" text-anchor="end" class="val" style="fill:#6ee7b7;font-size:9.8px;">330.4 s  (1,513 tok/s | 38.1s AirDisk)</text>
+  <rect x="60" y="740" width="179.2" height="13" rx="3" fill="#059669"/>
+  <rect x="239.2" y="740" width="23.3" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="60" y="770" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">500K: New (b39a + USB NVMe)</text>
+  <text x="624" y="770" text-anchor="end" class="val" style="fill:#34d399;font-size:9.8px;">297.7 s  (1,680 tok/s | 1.1s wait) [-156.5s]</text>
+  <rect x="60" y="774" width="181.8" height="13" rx="3" fill="#34d399"/>
+  <rect x="241.8" y="774" width="0.7" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <line x1="60" y1="797" x2="624" y2="797" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="60" y="812" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">1M:   Prior (01cb, AirDisk)</text>
+  <text x="624" y="812" text-anchor="end" class="val" style="fill:#cbd5e1;font-size:9.8px;">891.0 s  (1,122 tok/s | 236.6s AirDisk)</text>
+  <rect x="60" y="816" width="401.2" height="13" rx="3" fill="#64748b"/>
+  <rect x="461.2" y="816" width="145.0" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="60" y="846" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">1M:   New (b39a, AirDisk)</text>
+  <text x="624" y="846" text-anchor="end" class="val" style="fill:#6ee7b7;font-size:9.8px;">753.0 s  (1,328 tok/s | 125.9s AirDisk)</text>
+  <rect x="60" y="850" width="384.4" height="13" rx="3" fill="#059669"/>
+  <rect x="444.4" y="850" width="77.2" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="60" y="880" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">1M:   New (b39a + USB NVMe)</text>
+  <text x="624" y="880" text-anchor="end" class="val" style="fill:#34d399;font-size:9.8px;">631.5 s  (1,583 tok/s | 1.0s wait) [-259.5s]</text>
+  <rect x="60" y="884" width="386.5" height="13" rx="3" fill="#34d399"/>
+  <rect x="446.5" y="884" width="0.6" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="56" y="930" class="note" style="fill:#34d399;">With /mnt/engram USB NVMe: 500K 297.7 s (-156.5 s / +52.6%) • 1M 631.5 s (-259.5 s / +41.1%, 1.0 s wait)</text>
+
+  <rect x="672" y="498" width="612" height="446" rx="12" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="692" y="526" class="ptitle">3. GPU Kernel Time Reduction (code-65536, 16 Chunks, rocprofv3)</text>
+  <text x="692" y="544" class="psub">Rank 0 (vivian) apples-to-apples WS1 (prior jmejiaperez 01cb) vs WS8 (new jmejiaperez) • Normalized per row</text>
+
+  <rect x="692" y="556" width="12" height="12" rx="2" fill="#64748b"/>
+  <text x="710" y="566" class="legend" style="font-size:11px;">WS1 (prior jmejiaperez)</text>
+  <rect x="867" y="556" width="12" height="12" rx="2" fill="#06b6d4"/>
+  <text x="885" y="566" class="legend" style="font-size:11px;">WS8 (new jmejiaperez)</text>
+
+  <text x="696" y="601" class="axis" style="fill:#e2e8f0;font-weight:600;">MoE pf_experts_gu64</text>
+  <text x="1260" y="601" text-anchor="end" class="gain">-1,017 ms (1.09×)</text>
+  <rect x="696" y="607" width="422.0" height="14" rx="3" fill="#64748b"/>
+  <text x="1126.0" y="618" class="val" style="fill:#cbd5e1;">12,203 ms</text>
+  <rect x="696" y="624" width="386.8" height="14" rx="3" fill="#06b6d4"/>
+  <text x="1090.8" y="635" class="val" style="fill:#67e8f9;">11,186 ms</text>
+  <text x="696" y="661" class="axis" style="fill:#e2e8f0;font-weight:600;">MoE rot → rot_jobs</text>
+  <text x="1260" y="661" text-anchor="end" class="gain">-253 ms (1.22×)</text>
+  <rect x="696" y="667" width="422.0" height="14" rx="3" fill="#64748b"/>
+  <text x="1126.0" y="678" class="val" style="fill:#cbd5e1;">1,401 ms</text>
+  <rect x="696" y="684" width="345.8" height="14" rx="3" fill="#06b6d4"/>
+  <text x="1049.8" y="695" class="val" style="fill:#67e8f9;">1,148 ms</text>
+  <text x="696" y="721" class="axis" style="fill:#e2e8f0;font-weight:600;">MoE combine_range</text>
+  <text x="1260" y="721" text-anchor="end" class="gain">-259 ms (1.29×)</text>
+  <rect x="696" y="727" width="422.0" height="14" rx="3" fill="#64748b"/>
+  <text x="1126.0" y="738" class="val" style="fill:#cbd5e1;">1,163 ms</text>
+  <rect x="696" y="744" width="328.1" height="14" rx="3" fill="#06b6d4"/>
+  <text x="1032.1" y="755" class="val" style="fill:#67e8f9;">904 ms</text>
+  <text x="696" y="781" class="axis" style="fill:#e2e8f0;font-weight:600;">Indexer index_rows</text>
+  <text x="1260" y="781" text-anchor="end" class="gain">-363 ms (1.87×)</text>
+  <rect x="696" y="787" width="422.0" height="14" rx="3" fill="#64748b"/>
+  <text x="1126.0" y="798" class="val" style="fill:#cbd5e1;">779 ms</text>
+  <rect x="696" y="804" width="225.5" height="14" rx="3" fill="#06b6d4"/>
+  <text x="929.5" y="815" class="val" style="fill:#67e8f9;">416 ms</text>
+  <text x="696" y="841" class="axis" style="fill:#e2e8f0;font-weight:600;">Router gate_logits</text>
+  <text x="1260" y="841" text-anchor="end" class="gain">-351 ms (2.15×)</text>
+  <rect x="696" y="847" width="422.0" height="14" rx="3" fill="#64748b"/>
+  <text x="1126.0" y="858" class="val" style="fill:#cbd5e1;">657 ms</text>
+  <rect x="696" y="864" width="196.7" height="14" rx="3" fill="#06b6d4"/>
+  <text x="900.7" y="875" class="val" style="fill:#67e8f9;">306 ms</text>
+
+  <rect x="692" y="896" width="572" height="32" rx="6" fill="#0f172a" stroke="#1e293b"/>
+  <text x="978.0" y="916" text-anchor="middle" class="note" style="fill:#34d399;font-weight:700;">5 Optimized Families: -2,243 ms GPU time  •  code-65K Profiled Prefill: 37.94 s → 35.83 s (-2.11 s, +5.89%)</text>
+</svg>
