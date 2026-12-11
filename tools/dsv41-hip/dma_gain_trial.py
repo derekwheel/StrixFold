@@ -91,8 +91,10 @@ def index_view_gate(window, bundle, rid):
             window.run(['scp', '-q', 'node0:'+str(remote_output), str(output)], 'index-gate-result', 15)
         records = [json.loads(line) for line in output.read_text().splitlines()]
         checks = [r for r in records if r.get('kind') == 'correctness']
-        if (not checks or any(not r.get('exact') or not r.get('tp2_partition_exact') for r in checks)
-                or records[-1] != dict(kind='complete', passed=True)
+        if (len(checks) != 9 or sum(r.get('query_format') == 'fp4_qd_bf16' for r in checks) != 3
+                or any(not r.get('exact') or not r.get('tp2_partition_exact') for r in checks)
+                or records[-1].get('kind') != 'complete' or records[-1].get('passed') is not True
+                or records[-1].get('correctness_only') is not True
                 or any(r.get('kind') == 'timing' for r in records)):
             raise RuntimeError('Incomplete tiny GPU row-view proof')
         proofs.append(dict(host=host, rank=rank, checks=len(checks), output=str(output),
