@@ -571,10 +571,16 @@ pub const Chunk = struct {
                 max_xk = @max(max_xk, l.k);
                 max_kn = @max(max_kn, exl3_prefill.unpackElements(e.pf, l));
             }
-            // Batched prompt matmul (wq_a+wkv, comp_wkv+comp_wgate, wo_a[0..groups]) needs contiguous ws.xh.
+            // Batched prompt matmul (wq_a+wkv+comp_wkv+comp_wgate, wq_b+idx_wq_b, wo_a[0..groups]) needs ws.xh.
             if (lay.wq_a.dense == 0 and lay.wkv.dense == 0) max_xk = @max(max_xk, @as(usize, lay.wq_a.k) + lay.wkv.k);
             if (lay.comp_wkv) |cw| if (lay.comp_wgate) |cg| if (cw.dense == 0 and cg.dense == 0) {
-                max_xk = @max(max_xk, @as(usize, cw.k) + cg.k);
+                const comp_k = @as(usize, cw.k) + cg.k;
+                max_xk = @max(max_xk, comp_k);
+                if (lay.wq_a.dense == 0) max_xk = @max(max_xk, @as(usize, lay.wq_a.k) + comp_k);
+                if (lay.wq_a.dense == 0 and lay.wkv.dense == 0) max_xk = @max(max_xk, @as(usize, lay.wq_a.k) + lay.wkv.k + comp_k);
+            };
+            if (lay.idx_wq_b) |iqb| if (lay.wq_b.dense == 0 and iqb.dense == 0) {
+                max_xk = @max(max_xk, @as(usize, lay.wq_b.k) + iqb.k);
             };
             var wo_k: usize = 0;
             for (lay.wo_a[0..lay.groups]) |wo| if (wo.dense == 0) {
@@ -970,12 +976,18 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
     var comp: tri_attn.Comp = .none;
     var n_idx: usize = 0;
     var padded = false;
+    const batch_comp = lay.comp_wkv != null and lay.comp_wgate != null and !kv_done and lay.ratio == 2 and start % 2 == 0 and n > 128;
+    var iq_done = false;
     if (split_plan) |plan| {
         // Split-index v2: run half-row indexer + async prompt_index BEFORE wkv+wq_b+rope so wire hides behind GPU.
-        try mm(e, ch, lay.wq_a, ch.x, c.hidden, ch.qa, .bf16, lay.wq_a.n);
+        if (batch_comp) {
+            try mmBatch(e, ch, &.{ lay.wq_a, lay.comp_wkv.?, lay.comp_wgate.? }, &.{ ch.x, ch.x, ch.x }, &.{ c.hidden, c.hidden, c.hidden }, &.{ ch.qa, ch.kvc, ch.scc }, &.{ .bf16, .fp32, .fp32 }, &.{ lay.wq_a.n, hd, hd });
+        } else {
+            try mm(e, ch, lay.wq_a, ch.x, c.hidden, ch.qa, .bf16, lay.wq_a.n);
+        }
         try tri_basic.rmsnorm(e.t, ch.qa, lay.wq_a.n, lay.q_norm, ch.qr, lay.wq_a.n, c.eps, n, lay.wq_a.n);
         const r: usize = lay.ratio;
-        if (lay.comp_wkv != null and !kv_done) try kvSourceUpdate(e, ch, cs, sh, li);
+        if (lay.comp_wkv != null and !kv_done) try kvSourceUpdate(e, ch, cs, sh, li, batch_comp);
         const src = sh.kv_layer orelse return error.NoKvSource;
         const n_comp_end = (start + n) / r;
         var vis_host: [4096]i64 = undefined;
@@ -993,14 +1005,22 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
         try mm(e, ch, lay.wq_b, ch.qr, lay.wq_a.n, ch.q, .bf16, hl * hd);
         try tri_norm.ropeHeads(e.t, ch.q, rope.cos, rope.sin, ch.pos, rd, false, n, hl, hd);
     } else {
-        // attn_in: wq_a and wkv of x, batched prompt GEMM beyond 128 rows, or one group up to 128 rows
-        if (n > 128) {
+        // attn_in: wq_a and wkv (plus comp_wkv+comp_wgate on ratio-2 kv sources) batched past 128 rows
+        if (batch_comp) {
+            try mmBatch(e, ch, &.{ lay.wq_a, lay.wkv, lay.comp_wkv.?, lay.comp_wgate.? }, &.{ ch.x, ch.x, ch.x, ch.x }, &.{ c.hidden, c.hidden, c.hidden, c.hidden }, &.{ ch.qa, ch.y, ch.kvc, ch.scc }, &.{ .bf16, .bf16, .fp32, .fp32 }, &.{ lay.wq_a.n, hd, hd, hd });
+        } else if (n > 128) {
             try mmBatch(e, ch, &.{ lay.wq_a, lay.wkv }, &.{ ch.x, ch.x }, &.{ c.hidden, c.hidden }, &.{ ch.qa, ch.y }, &.{ .bf16, .bf16 }, &.{ lay.wq_a.n, hd });
         } else {
             try grouped(e, ch, n, &.{ lay.wq_a, lay.wkv }, &.{ ch.x, ch.x }, &.{ c.hidden, c.hidden }, &.{ ch.qa, ch.y }, &.{ lay.wq_a.n, hd }, &.{ .bf16, .bf16 });
         }
         try tri_basic.rmsnorm(e.t, ch.qa, lay.wq_a.n, lay.q_norm, ch.qr, lay.wq_a.n, c.eps, n, lay.wq_a.n);
-        try mm(e, ch, lay.wq_b, ch.qr, lay.wq_a.n, ch.q, .bf16, hl * hd);
+        if (n > 128 and lay.ratio != 0 and lay.idx_wq_b != null and (start + n) / lay.ratio > 0 and (start + n) / lay.ratio <= ch.max_comp) {
+            const wqb = lay.idx_wq_b.?;
+            try mmBatch(e, ch, &.{ lay.wq_b, wqb }, &.{ ch.qr, ch.qr }, &.{ lay.wq_a.n, lay.wq_a.n }, &.{ ch.q, ch.iq }, &.{ .bf16, .bf16 }, &.{ hl * hd, c.index_heads * c.index_head_dim });
+            iq_done = true;
+        } else {
+            try mm(e, ch, lay.wq_b, ch.qr, lay.wq_a.n, ch.q, .bf16, hl * hd);
+        }
         try tri_norm.ropeHeads(e.t, ch.q, rope.cos, rope.sin, ch.pos, rd, false, n, hl, hd);
     }
     // the window keys: the ring's last window - 1 positions before start, then this chunk's rows
@@ -1037,7 +1057,7 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
         }
     } else if (lay.ratio != 0) {
         const r: usize = lay.ratio;
-        if (lay.comp_wkv != null and !kv_done) try kvSourceUpdate(e, ch, cs, sh, li);
+        if (lay.comp_wkv != null and !kv_done) try kvSourceUpdate(e, ch, cs, sh, li, batch_comp);
         const src = sh.kv_layer orelse return error.NoKvSource;
         const n_comp_end = (start + n) / r;
         // vis = (pos + 1) // ratio: the compressed entries row i may see (host-made: the same integers)
@@ -1045,7 +1065,7 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
         if (n > vis_host.len) return error.ChunkTooLong;
         for (0..n) |i| vis_host[i] = @intCast((start + i + 1) / r);
         try upload(e, ch.vis, &vis_host, n * 8);
-        if (lay.idx_wq_b) |wqb| try indexer(e, ch, cs, sh, li, wqb, src, n_comp_end, rope, previous);
+        if (lay.idx_wq_b) |wqb| try indexer(e, ch, cs, sh, li, wqb, src, n_comp_end, rope, previous, iq_done);
         const kk = sh.kk orelse return error.NoIndexerSelection;
         comp = .{ .fp4 = .{ .codes = cs.comp_codes[src], .scales = cs.comp_scales[src] } };
         n_idx = kk;
@@ -1123,7 +1143,7 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
 /// _compress's new latents (ratio 1: RMSNorm of the bf16 projection; ratio 2: of the pairs' softmax-weighted kv), its
 /// positional store's last RAW rows, then the index keys (RMSNorm of idx_wk's projection, RoPE) and the RoPE'd latents
 /// into the caches as FP4 (fp4_store).
-fn kvSourceUpdate(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize) !void {
+fn kvSourceUpdate(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, comp_done: bool) !void {
     const lay = e.w.layers[li];
     const c = e.c;
     const n = ch.n;
@@ -1139,11 +1159,13 @@ fn kvSourceUpdate(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, 
         try e.exact.rmsNorm(e.s, ch.lat2, hd, lay.comp_norm, ch.lat, hd, n, hd, c.eps);
     } else {
         if (r != 2) return notPorted(@src());
-        if (n > 128) {
-            try mmBatch(e, ch, &.{ cwkv, lay.comp_wgate.? }, &.{ ch.x, ch.x }, &.{ c.hidden, c.hidden }, &.{ ch.kvc, ch.scc }, &.{ .fp32, .fp32 }, &.{ hd, hd });
-        } else {
-            try mm(e, ch, cwkv, ch.x, c.hidden, ch.kvc, .fp32, hd);
-            try mm(e, ch, lay.comp_wgate.?, ch.x, c.hidden, ch.scc, .fp32, hd);
+        if (!comp_done) {
+            if (n > 128) {
+                try mmBatch(e, ch, &.{ cwkv, lay.comp_wgate.? }, &.{ ch.x, ch.x }, &.{ c.hidden, c.hidden }, &.{ ch.kvc, ch.scc }, &.{ .fp32, .fp32 }, &.{ hd, hd });
+            } else {
+                try mm(e, ch, cwkv, ch.x, c.hidden, ch.kvc, .fp32, hd);
+                try mm(e, ch, lay.comp_wgate.?, ch.x, c.hidden, ch.scc, .fp32, hd);
+            }
         }
         // rk[pw] = kv[-keep:], rs[pw] = score[-keep:]: pw = positions start + n - keep .. % RAW
         const keep: usize = @min(n, raw_rows);
@@ -1196,7 +1218,7 @@ fn visBlock(e: *const Engine, ch: *const Chunk, r0: usize, m: usize) !u64 {
 /// queries (idx_wq_b of q's latent, RoPE, fp4_qd's bytes), the heads' weights (x.float() @ idx_proj.t() through cuBLAS,
 /// or aux.gate_logits from the fp16 weight; to bf16, times idx_dim ** -0.5 * idx_heads ** -0.5), each row's int64 keys
 /// of the kv source's index keys and the top-k selection into cidx.
-fn indexer(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, wqb: weights.Linear, src: usize, n_comp_end: usize, rope: Rope, previous: ?*?coll.Coll.Pending) !void {
+fn indexer(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, wqb: weights.Linear, src: usize, n_comp_end: usize, rope: Rope, previous: ?*?coll.Coll.Pending, iq_done: bool) !void {
     const lay = e.w.layers[li];
     const c = e.c;
     const n = ch.n;
@@ -1207,7 +1229,7 @@ fn indexer(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usi
         return;
     }
     if (n_comp_end > ch.max_comp) return error.ChunkTooLong;
-    try mm(e, ch, wqb, ch.qr, lay.wq_a.n, ch.iq, .bf16, ih * id);
+    if (!iq_done) try mm(e, ch, wqb, ch.qr, lay.wq_a.n, ch.iq, .bf16, ih * id);
     try tri_norm.ropeHeads(e.t, ch.iq, rope.cos, rope.sin, ch.pos, c.rope_dim, false, n, ih, id);
     // switch "idx": fp4_qd's bytes in one launch
     try tri_attn.fp4QdP2(e.t, ch.iq, ch.iq4, n * ih * id);
@@ -1220,8 +1242,9 @@ fn indexer(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usi
     }
     try e.exact.bf16Scale(e.s, ch.wl, ch.iw, n * ih, exact.indexScale(id, ih));
     const kk = @min(c.index_topk, n_comp_end);
-    // rows in blocks so the [rows, n_comp] keys stay bounded at long contexts
-    const rb = @max(16, @min(n, (@as(usize, 1) << 26) / (4 * @max(n_comp_end, 1))));
+    // Align row blocks to RT=8 waves so aux_index_rows_h32_d128 never wastes dead waves at long contexts.
+    const raw_rb = @min(n, (@as(usize, 1) << 26) / (4 * @max(n_comp_end, 1)));
+    const rb = @max(16, raw_rb & ~@as(usize, 7));
     if (rb * n_comp_end > key_elems) return error.ChunkTooLong;
     const keyed = li != c.candidate_source and !(c.candidate_source < li) and kk & (kk - 1) == 0;
     if (keyed and tri_index.prunes(n_comp_end, kk) and (rb > pruned_rows or ch.pbufs.cand == 0)) return error.ChunkTooLong;
@@ -1271,7 +1294,8 @@ fn indexerSplitBegin(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Share
     const n = ch.n;
     if (n_comp_end > ch.max_comp) return error.ChunkTooLong;
     const kk = @min(c.index_topk, n_comp_end);
-    const rb = @max(16, @min(n, (@as(usize, 1) << 26) / (4 * @max(n_comp_end, 1))));
+    const raw_rb = @min(n, (@as(usize, 1) << 26) / (4 * @max(n_comp_end, 1)));
+    const rb = @max(16, raw_rb & ~@as(usize, 7));
     if (rb * n_comp_end > key_elems) return error.ChunkTooLong;
     const keyed = li != c.candidate_source and !(c.candidate_source < li) and kk & (kk - 1) == 0;
     if (keyed and tri_index.prunes(n_comp_end, kk) and (rb > pruned_rows or ch.pbufs.cand == 0)) return error.ChunkTooLong;
@@ -2051,7 +2075,7 @@ fn aioGather(aio: *engram_aio.Aio, t: engram_io.Table, ids: []const i64, out_w: 
 pub fn replayCut(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, replay: usize, host_pos: []i64) !bool {
     try attnMixes(e, ch, li);
     if (e.w.layers[li].comp_wkv == null) return error.NoKvSource;
-    try kvSourceUpdate(e, ch, cs, sh, li);
+    try kvSourceUpdate(e, ch, cs, sh, li, false);
     const first = @max(ch.start, replay) - ch.start;
     if (first >= ch.n) return false;
     if (first == 0) return true;

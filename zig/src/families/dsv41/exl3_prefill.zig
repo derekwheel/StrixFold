@@ -187,11 +187,7 @@ pub fn rotInBatch(k: *const Kernels, stream: gpu.Stream, xs: []const u64, x_dtyp
 /// x [M, K] (row stride ldx) @ W, the prompt path's arithmetic. With the kit's exl3.gemm for the layer's K2 (HIP), the
 /// rotated rows go straight into it; else unpack writes W_q and the Triton GEMM reads it.
 pub fn matmul(k: *const Kernels, t: tri.Tri, ws: Workspace, l: weights.Linear, x: u64, x_dtype: DType, ldx: usize, out: u64, out_type: tri_markov.OutType, os: usize, m: usize) !void {
-    if (k.rot_in_batch != null) {
-        try rotInBatch(k, t.stream, &.{x}, x_dtype, &.{ldx}, &.{l.suh}, &.{ws.xh}, &.{l.k}, m);
-    } else {
-        try rotIn(k, t.stream, x, x_dtype, ldx, l.suh, ws.xh, m, l.k);
-    }
+    try rotIn(k, t.stream, x, x_dtype, ldx, l.suh, ws.xh, m, l.k);
     const tile = k.bm_override orelse gemmTile(l.n, m);
     if (k.gemm[l.k2][tile] != null) return gemmWithTile(k, t.stream, l, ws.xh, out, out_type, os, m, tile);
     try unpack(k, t.stream, l, ws.w);
