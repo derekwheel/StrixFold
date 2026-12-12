@@ -107,8 +107,8 @@
   <line x1="110" y1="434" x2="1294" y2="434" stroke="#475569" stroke-width="1.5"/>
 
   <rect x="36" y="504" width="632" height="460" rx="12" fill="#111827" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="56" y="532" class="ptitle">2. First-After-Start Long-Context TTFT (250K, 500K &amp; 1M, Lower = Better)</text>
-  <text x="56" y="550" class="psub">Separates GPU Compute+RDMA from NVMe Stall • Round 2 achieves 0.000 s prefill NVMe wait at 250K, 500K &amp; 1M</text>
+  <text x="56" y="532" class="ptitle">2. First-After-Start Long-Context TTFT (200K, 500K &amp; 1M, Lower = Better)</text>
+  <text x="56" y="550" class="psub">Separates GPU Compute+RDMA from NVMe Stall • Round 2 achieves 0.000 s prefill NVMe wait at 200K, 500K &amp; 1M</text>
 
   <rect x="56" y="562" width="12" height="12" rx="2" fill="#64748b"/>
   <text x="74" y="572" class="legend" style="font-size:11px;">Prior (01cb)</text>
@@ -119,17 +119,16 @@
   <rect x="428" y="562" width="12" height="12" rx="2" fill="url(#nvmeHatch)"/>
   <text x="446" y="572" class="legend" style="font-size:11px;">NVMe Stall</text>
 
-  <text x="60" y="598" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">250K: Prior (01cb, AirDisk)</text>
-  <text x="644" y="598" text-anchor="end" class="val" style="fill:#cbd5e1;font-size:9.8px;">149.0 s  (1,678 tok/s)</text>
-  <rect x="60" y="602" width="94.3" height="13" rx="3" fill="#64748b"/>
-  <rect x="154.3" y="602" width="0.3" height="13" rx="2" fill="url(#nvmeHatch)"/>
-  <text x="60" y="633" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">250K: R1 (b39a + USB NVMe)</text>
-  <text x="644" y="633" text-anchor="end" class="val" style="fill:#7dd3fc;font-size:9.8px;">142.5 s  (1,754 tok/s | 2.3s wait)</text>
-  <rect x="60" y="637" width="89.1" height="13" rx="3" fill="#0ea5e9"/>
-  <rect x="149.1" y="637" width="1.4" height="13" rx="2" fill="url(#nvmeHatch)"/>
-  <text x="60" y="668" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">250K: R2 (b3f3 + USB NVMe)</text>
-  <text x="644" y="668" text-anchor="end" class="val" style="fill:#34d399;font-size:9.8px;">136.6 s  (1,830 tok/s | 0.0s wait) [-12.4s]</text>
-  <rect x="60" y="672" width="86.7" height="13" rx="3" fill="#10b981"/>
+  <text x="60" y="598" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">200K: Prior (01cb, AirDisk)</text>
+  <text x="644" y="598" text-anchor="end" class="val" style="fill:#cbd5e1;font-size:9.8px;">173.5 s  (1,153 tok/s | 58.3s join)</text>
+  <rect x="60" y="602" width="73.2" height="13" rx="3" fill="#64748b"/>
+  <rect x="133.2" y="602" width="37.0" height="13" rx="2" fill="url(#nvmeHatch)"/>
+  <text x="60" y="633" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">200K: R1 (b39a + USB NVMe)</text>
+  <text x="644" y="633" text-anchor="end" class="val" style="fill:#7dd3fc;font-size:9.8px;">111.3 s  (1,797 tok/s | 0.0s wait)</text>
+  <rect x="60" y="637" width="70.6" height="13" rx="3" fill="#0ea5e9"/>
+  <text x="60" y="668" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">200K: R2 (b3f3 + USB NVMe)</text>
+  <text x="644" y="668" text-anchor="end" class="val" style="fill:#34d399;font-size:9.8px;">108.6 s  (1,841 tok/s | 0.0s wait) [-64.9s]</text>
+  <rect x="60" y="672" width="68.9" height="13" rx="3" fill="#10b981"/>
   <line x1="60" y1="697" x2="644" y2="697" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4"/>
   <text x="60" y="713" class="axis" style="fill:#e2e8f0;font-weight:600;font-size:10.5px;">500K: Prior (01cb, AirDisk)</text>
   <text x="644" y="713" text-anchor="end" class="val" style="fill:#cbd5e1;font-size:9.8px;">454.2 s  (1,101 tok/s | 150.4s AirDisk)</text>

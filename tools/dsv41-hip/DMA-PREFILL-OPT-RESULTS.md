@@ -53,12 +53,16 @@ Measured in two back-to-back balanced windows (`dma-20261212T040754Z-r2-cmp-ab` 
 
 *(*In Window 3 cool standalone screening `dma-20261211T225659Z-r2-w3-screen`, Round 2 reached **`1,886.0 tok/s`** (`17.374 s`, steady chunks hitting **`1,947.4 tok/s`**) at `code-32768`, **`1,885.1 tok/s`** (`34.766 s`) at `code-65536`, and **`1,861.7 tok/s`** (`70.404 s`) at `code-131072` — **`+20.1%`** above original `19e0e7d`'s `~1,570 tok/s` baseline! `ROUTER_SPLIT=1` vs `0` ablation on `/mnt/engram` confirmed `RS=1` wins by `-51 ms` at `65K` (`34.766 s` vs `34.817 s`).)*
 
-### 2B. First-After-Start Long-Context (`250K`, `500K` & `1,000,000` Tokens — Strictly Separate Series)
+### 2B. First-After-Start Long-Context (`200K`, `250K`, `500K` & `1,000,000` Tokens — Strictly Separate Series)
 
-Measured on `realtext-long-v1/code/20261205` with fresh process starts (`cached_tokens=0`, `TF_DS_PREFILL_IO_STATS=1`): Round 2 runs `dma-20261212T042949Z-r2-usb-250-500` and `dma-20261212T044030Z-r2-usb-1m`:
+Measured on `realtext-long-v1/code/20261205` with fresh process starts (`cached_tokens=0`, `TF_DS_PREFILL_IO_STATS=1`): exact `200K` (`full[:199872] + full[-128:]`, `dma-20261212T155623Z-200k-h2h`, all 4 legs `all_bit_exact: true`), `250K`/`500K` (`dma-20261212T042949Z-r2-usb-250-500`), and `1M` (`dma-20261212T044030Z-r2-usb-1m`):
 
 | Size | Revision & Storage (`andromeda` rank 1) | Wall Prefill / TTFT | Wall tok/s | Prefill NVMe Wait | Gain vs R1+USB | Gain vs Prior `01cb` | 64-Hex FP32 Vocab SHA-256 |
 |---|---|---:|---:|---:|---:|---:|:---:|
+| **`200K`** | Prior `jmejiaperez` (`01cb`, USB NVMe — no `FADV_RANDOM`) | `194.81 s` (`194.83 s`) | `1,026.6` | `81.34 s` (`join`) | — | — | `1bab1b16...` Exact |
+| **`200K`** | Prior `jmejiaperez` (`01cb`, AirDisk) | `173.52 s` (`173.54 s`) | `1,152.6` | `58.25 s` (`join`) | — | baseline | `1bab1b16...` Exact |
+| **`200K`** | Round 1 (`b39a` + `/mnt/engram` USB) | `111.29 s` (`111.31 s`) | `1,797.1` | **`0.000 s`** | baseline | `+55.9%` (`-62.2 s`) | `1bab1b16...` Exact |
+| **`200K`** | **Round 2 (`b3f34410` + `/mnt/engram` USB)** | **`108.61 s`** (`108.63 s`) | **`1,841.4`** | **`0.000 s`** | **`+2.47%` (`-2.68 s`)** | **`+59.8%` (`-64.91 s`)** | **`1bab1b16...` Exact** |
 | **`250K`** | Prior `jmejiaperez` (`01cb`, AirDisk) | `149.00 s` (`149.03 s`) | `1,677.9` | `0.47 s` | — | baseline | `95051efe...` Exact |
 | **`250K`** | Round 1 (`b39a` + `/mnt/engram` USB) | `142.54 s` (`142.56 s`) | `1,753.9` | `2.25 s` | baseline | `+4.5%` (`-6.5 s`) | `95051efe...` Exact |
 | **`250K`** | **Round 2 (`b3f34410` + `/mnt/engram` USB)** | **`136.61 s`** (`136.64 s`) | **`1,830.0`** | **`0.000 s`** | **`+4.34%` (`-5.93 s`)** | **`+9.06%` (`-12.39 s`)** | **`95051efe...` Exact** |
@@ -72,6 +76,8 @@ Measured on `realtext-long-v1/code/20261205` with fresh process starts (`cached_
 | **`1M`** | Round 1 (`b39a`, AirDisk) | `752.95 s` (`12m 33s`) | `1,328.1` | `125.94 s` | — | `+18.3%` (`-138.0 s`) | `bc03c9b1...` Exact |
 | **`1M`** | Round 1 (`b39a` + `/mnt/engram` USB) | `631.51 s` (`10m 32s`) | `1,583.5` | `1.01 s` | baseline | `+41.1%` (`-259.5 s`) | `bc03c9b1...` Exact |
 | **`1M`** | **Round 2 (`b3f34410` + `/mnt/engram` USB)** | **`608.66 s`** (`10m 09s`) | **`1,643.0`** | **`0.000 s`** | **`+3.75%` (`-22.85 s`)** | **`+46.4%` (`-282.33 s`)** | **`bc03c9b1...` Exact** |
+
+*Note on `200K` USB ablation: even on the fast USB NVMe, Prior `01cb` (which lacked our `POSIX_FADV_RANDOM` + 3-slot `TF_DS_ENGRAM_PREFETCH=1` pipeline) stalled `81.34 s` (`194.81 s` / `1,026.6 tok/s`) from Linux 128 KiB readahead amplification. Our software + USB stack cuts `200K` prefill NVMe wait to **`0.000 s`** and pure GPU+RDMA compute from `115.27 s` (`1,735 tok/s`) → `111.29 s` (`1,797 tok/s`) → **`108.61 s` (`1,841.4 tok/s`, `+6.13%` pure compute gain)**!*
 
 *At `1,000,000` tokens, Round 2 transfers **`888.78 GB`** over **`23,007`** zero-copy RDMA DMA-BUF gathers (`copied_bytes=0`, `previous_upload_wait_ns=0`), achieves **`0.000 s`** prefill NVMe wait (100% of Engram storage I/O hidden behind GPU compute), and cuts TTFT by **`-22.85 s`** vs Round 1 + USB, **`-185.87 s` (`-3m 06s`, `+30.5%`)** vs cold `7c845b7`, **`-282.33 s` (`-4m 42s`, `+46.4%`)** vs prior `jmejiaperez`, and **`-389.00 s` (`-6m 29s`, `+63.9%`)** vs original `19e0e7d`!*
 
@@ -99,7 +105,7 @@ Reaching **`1,886 tok/s` cool / `1,947 tok/s` steady chunks** at `32K–65K` and
 |---|---|---|
 | **Offline Build & Host Suite** | **PASS** | `kit dsv41: 172 objects, 348 kernels` (`0` spills, ROCm `10.1.0`), `abi.h` `557 <= 600` lines, `test-dsv41-hip-host` 100% pass, `zig fmt --check` clean, `0` unreviewed `bit_cast`, `0` unreviewed mixed FMAs |
 | **Official GPU Tests (`andromeda` + `vivian`)** | **8/8 PASS** | `4/4` on `andromeda` (W3: `smoke`, `abi`, `glue`, `route`) + **`4/4` on `vivian`** (`dma-20261212T045606Z-r2-gates`) |
-| **Bit-Exact FP32 Vocab SHA-256 (`4K–1M`)** | **100% PASS** | Identical `token_sha` AND 64-hex prompt-end FP32 `LOGITS_SHA` across all 16 `AB`/`BA` cases (`4K–131K`), `250K` (`95051efe...`), `500K` (`5be1dd26...`), and **`1,000,000` (`bc03c9b1...`)** |
+| **Bit-Exact FP32 Vocab SHA-256 (`4K–1M`)** | **100% PASS** | Identical `token_sha` AND 64-hex prompt-end FP32 `LOGITS_SHA` across all 16 `AB`/`BA` cases (`4K–131K`), `200K` (`1bab1b16...`), `250K` (`95051efe...`), `500K` (`5be1dd26...`), and **`1,000,000` (`bc03c9b1...`)** |
 | **Zero-Copy RDMA DMA-BUF** | **100% PASS** | `copied_bytes=0`, `previous_upload_wait_ns=0`, `0` TCP fallback across all runs including `888.78 GB` / `23,007` gathers at `1M` |
 | **19/19 API Qual (`serve_qual.py`)** | **19/19 PASS** | `{'pass': 19, 'fail': 0, 'skipped': 0}` (`dma-20261212T045606Z-r2-gates/api-19.json`) |
 | **C8 Concurrency & Decode Parity** | **PASS** | `passed: true` (`63.84 agg tok/s` wall, all 8 streams solo == plain == concurrent bit-identical); `AB+BA` 64-tok decode parity (`54.18` vs `53.98 tok/s`, `-0.37%`) |
