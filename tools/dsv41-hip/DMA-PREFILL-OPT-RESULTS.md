@@ -34,6 +34,27 @@
 
 ## 2. Full 3-Way Comparison: Prior `jmejiaperez` (`01cb`) -> Round 1 (`b39a`) -> Round 2 (`b3f34410`)
 
+### 2.0 Unified Full-Range Sweep (`1,024 → 1,000,000` Tokens, Before vs Now — TTFT & Prefill Speed)
+
+![Before vs Now TTFT and Prefill Speed (1,024 to 1,000,000)](dma-prefill-before-now-1k-1m.svg)
+
+Measured across all 10 exact context lengths on the unified `realtext-long-v1/code/20261205/full-tokens.json` corpus (`full[:N - 128] + full[-128:]`, `cached_tokens=0`, `copied_bytes=0`, **10/10 bit-exact FP32** `token_sha` and 64-hex `prompt_logits_sha256`), comparing **Before** (`Prior jmejiaperez 01cb`, `INDEX_ROWS=1`, AirDisk) vs **Now** (`Round 2 b3f34410`, 4 flags + `/mnt/engram` USB NVMe):
+
+| Context | Before TTFT (`01cb`) | Now TTFT (`b3f34410`+USB) | TTFT Saved (`%`) | Before Speed | **Now Speed** | Speedup | Before NVMe Wait | Now NVMe Wait | FP32 Vocab SHA-256 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| **`1,024`** | `1.01 s` | **`0.97 s`** | `-0.03 s` (`-3.3%`) | `1,018.8 tok/s` | **`1,053.4 tok/s`** | **`+3.4%`** | `0.00 s` | `0.00 s` | `005d6ce1...` Exact |
+| **`4,096`** | `2.42 s` | **`2.32 s`** | `-0.09 s` (`-3.8%`) | `1,695.9 tok/s` | **`1,763.6 tok/s`** | **`+4.0%`** | `0.00 s` | `0.00 s` | `ae9cc20b...` Exact |
+| **`10,000`** | `14.53 s` | **`5.57 s`** | **`-8.96 s` (`-61.7%`)** | `688.5 tok/s` | **`1,796.9 tok/s`** | **`+161.0%`** | `8.77 s` | `0.00 s` | `2afc225e...` Exact |
+| **`30,000`** | `46.44 s` | **`16.15 s`** | **`-30.29 s` (`-65.2%`)** | `646.0 tok/s` | **`1,858.0 tok/s`** | **`+187.6%`** | `29.71 s` | `0.00 s` | `5e8173a2...` Exact |
+| **`60,000`** | `34.92 s` | **`31.93 s`** | **`-2.99 s` (`-8.6%`)** | `1,718.5 tok/s` | **`1,879.5 tok/s`** | **`+9.4%`** | `0.97 s` | `0.00 s` | `e0f84dbc...` Exact |
+| **`100,000`** | `99.31 s` | **`53.85 s`** | **`-45.47 s` (`-45.8%`)** | `1,007.0 tok/s` | **`1,857.5 tok/s`** | **`+84.5%`** | `42.56 s` | `0.00 s` | `325283e8...` Exact |
+| **`200,000`** | `173.54 s` | **`108.63 s`** | **`-64.91 s` (`-37.4%`)** | `1,152.6 tok/s` | **`1,841.4 tok/s`** | **`+59.8%`** | `58.25 s` | `0.00 s` | `1bab1b16...` Exact |
+| **`400,000`** | `387.50 s` | **`226.96 s`** | **`-160.54 s` (`-41.4%`)** | `1,032.4 tok/s` | **`1,762.8 tok/s`** | **`+70.7%`** | `151.44 s` | `1.79 s` | `e22b003f...` Exact |
+| **`600,000`** | `505.46 s` | **`349.94 s`** | **`-155.52 s` (`-30.8%`)** | `1,187.2 tok/s` | **`1,714.9 tok/s`** | **`+44.4%`** | `131.93 s` | `1.90 s` | `c53b34a2...` Exact |
+| **`1,000,000`** | `891.09 s` | **`608.76 s`** | **`-282.34 s` (`-31.7%`)** | `1,122.3 tok/s` | **`1,643.0 tok/s`** | **`+46.4%`** | `236.57 s` | `0.00 s` | `bc03c9b1...` Exact |
+
+*Even excluding Before's AirDisk NVMe stall, **Now** beats Before's pure GPU+RDMA compute time at **10 out of 10** sizes (saving `-45.8 s` of pure compute at `1,000,000` tokens).*
+
 ![DMA-On Prefill 3-Way Comparison Chart](dma-prefill-opt-comparison.svg)
 
 ### 2A. Direct Head-to-Head Round 1 (`b39a6052`) vs Round 2 (`b3f34410`) — Balanced `AB` + `BA` (`4K–131K`, Both on `/mnt/engram` USB NVMe)
