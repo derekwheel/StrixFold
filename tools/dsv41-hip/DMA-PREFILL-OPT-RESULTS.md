@@ -1,7 +1,7 @@
 # DMA-On Bit-Exact Prefill Optimization Results (`jmejiaperez`, Rounds 1 & 2)
 
 > [!IMPORTANT]
-> **Status: Round 2 Complete & Fully Qualified through 1,000,000 Tokens (Not Promoted).** Active production `7c845b7` (`dma-adaptive-cadence-v1`) is restored and healthy on `:8081` (zero `:8181` listeners), `strixfold-control.sh`'s `7c845b7` pin and protected `~/tfp/src/TensorFold` checkouts are untouched, and the final qualified immutable Round 2 bundle **`dma-prefill-opt-r2-b3f3441015d5`** is staged and SHA-256 verified on both `andromeda` (rank 1) and `vivian` (rank 0).
+> **Status: Complete, Qualified through 1,000,000 Tokens, and PROMOTED to Live Production (`:8081`).** On `2026-12-12` (run `20261212T173557Z`), `~/strixfold.sh restart dma-on` promoted **`dma-prefill-opt-r2-b3f3441015d5`** (native commit `b3f3441015d5`) onto `:8081` on both `vivian` (rank 0) and `andromeda` (rank 1, using `/mnt/engram/ds1017-1bae0e10` USB NVMe with automatic fallback). Prior `19e0e7d6` (`base`), `7c845b73` (`dma-adaptive-cadence-v1`), `production-vision.conf`, and all previous prompt caches remain untouched for instant rollback.
 
 ## 1. Delivered Artifacts & Exact Identities
 
@@ -135,19 +135,22 @@ Reaching **`1,886 tok/s` cool / `1,947 tok/s` steady chunks** at `32K–65K` and
 
 ---
 
-## 5. How to Promote (When Ready)
+## 5. Active Production Configuration & Instant Rollback
 
-Active production remains pinned to `7c845b7` (`dma-adaptive-cadence-v1`). To promote the final qualified Round 2 candidate (**`dma-prefill-opt-r2-b3f3441015d5`**, verified bit-exact through `1,000,000` tokens), point your production service configuration on both hosts at:
+Live production on `:8081` is actively running **`dma-prefill-opt-r2-b3f3441015d5`** via `~/strixfold.sh` → `tools/dsv41-hip/strixfold-control.sh` (`strixfold-dma-on-b3f3441015d5.conf`, SHA-256 `c9ec736cd318...`):
 
 - **Bundle path**: `~/tfp/prefill-optimization/deploy/dma-prefill-opt-r2-b3f3441015d5`
-- **`ENGRAM_DIR` override** (automatically uses `/mnt/engram` on `andromeda` and internal NVMe on `vivian`, with safe fallback):
+- **`ENGRAM_DIR` override** (automatically uses `/mnt/engram` on `andromeda` and internal NVMe on `vivian`, with safe fallback if unplugged):
   ```bash
   ENGRAM_DIR='$([ -d /mnt/engram/ds1017-1bae0e10 ] && echo /mnt/engram/ds1017-1bae0e10 || echo "$HOME/models/tf-port/ds1017-1bae0e10")'
   ```
-- **Additional environment variables** (alongside existing `TF_COLL_BULK=rdma_dmabuf` and `TF_DS_COLL_DTYPE=f32`):
+- **Enabled prefill flags** (alongside `TF_COLL_BULK=rdma_dmabuf` and `TF_DS_COLL_DTYPE=f32`):
   ```bash
   TF_DS_PREFILL_INDEX_ROWS=1
   TF_DS_PREFILL_ROUTER_SPLIT=1
   TF_DS_ENGRAM_PIPE=1
   TF_DS_ENGRAM_PREFETCH=1
   ```
+- **Instant Rollback**:
+  - To original `19e0e7d6` (`base`): `~/strixfold.sh restart base`
+  - To prior `7c845b73` (`dma-adaptive-cadence-v1`): `~/strixfold.sh stop` then `TF_SERVE_CONF=$HOME/tfp/prefill-optimization/config/strixfold-dma-on-7c845b73210d.conf $HOME/tfp/deploy-1m-vision/19e0e7d66b38/tools/dsv41-hip/first_light.sh up`
