@@ -1,9 +1,11 @@
 # StrixFold
 
-> `jmejiaperez` integrates orenaksakal's December 2026 source changes while
-> retaining the Mellanox DMA-BUF path. See [integration status and validation
-> requirements](tools/dsv41-hip/UPSTREAM-INTEGRATION.md). The new source requires
-> rebuilding and qualification; the measured native 7c deployment is unchanged.
+> **`jmejiaperez` (promoted live, `0a80194b`):** integrates orenaksakal's December 2026 source changes with our
+> Mellanox 100 GbE RoCEv2 zero-copy DMA-BUF path, Round 1 & 2 bit-exact FP32 HIP prefill optimizations,
+> `/mnt/engram` USB NVMe Engram staging, and the overhauled `/dashboard` Telemetry Command Center — fully qualified
+> through **1,000,000 tokens** (`100%` bit-exact FP32, `copied_bytes=0`). See
+> [DMA prefill optimization results](tools/dsv41-hip/DMA-PREFILL-OPT-RESULTS.md) and
+> [upstream integration notes](tools/dsv41-hip/UPSTREAM-INTEGRATION.md).
 
 [![Discord](https://img.shields.io/badge/Discord-StrixFold-5865F2?logo=discord&logoColor=white)](https://discord.gg/D4FgAJnKd9)
 [![X](https://img.shields.io/badge/X-@Shoestring__Dev-000000?logo=x&logoColor=white)](https://x.com/Shoestring_Dev)
@@ -19,34 +21,48 @@ suite (the original StrixFold main benchmark was 72%), with the same output qual
 
 ![One chat: 68.8 tokens per second for this fork, 52.8 for StrixFold main, against 13.3 for the previous engine and about 73 for two DGX Sparks](docs/img/one-chat.svg)
 
-![Prompt reading: 1,687 tokens per second for this fork, 1,543 for StrixFold main, against about 270 for the previous engine and 2,180 for two DGX Sparks](docs/img/prompt-reading.svg)
+![Prompt reading: 1,880 tokens per second at 60K (1,797 at 10K; 86% of two DGX Sparks) for jmejiaperez Now vs 1,687 for the upstream USB4 fork, 1,543 for StrixFold main, about 270 for DwarfStar, and 2,180 for two DGX Sparks](docs/img/prompt-reading.svg)
 
 ![Several chats at once: StrixFold main from 52.8 to 108 tokens per second, this fork from 68.8 to 116.7](docs/img/several-chats.svg)
 
 ## Results
 
-The figures below reproduce [orenaksakal’s published USB4 results](https://github.com/orenaksakal/StrixFold/commit/1a221753e3d335500e265542a8c7b51222f464b8). Measurements for this branch’s Mellanox pair remain in [the original-to-current comparison](tools/dsv41-hip/ORIGINAL-TO-CURRENT.md); the December source integration has not been benchmarked here.
+The table below preserves [orenaksakal’s published USB4 results](https://github.com/orenaksakal/StrixFold/commit/1a221753e3d335500e265542a8c7b51222f464b8) alongside **`jmejiaperez` Now** (`0a80194b`, 12 Dec 2026 — Mellanox 100 GbE RoCEv2 DMA-BUF, Round 1 & 2 bit-exact HIP prefill kernels, `/mnt/engram` USB NVMe) for **prompt reading and long-context TTFT**. Historical `19e0e7d → 7c845b7` baselines remain in [ORIGINAL-TO-CURRENT.md](tools/dsv41-hip/ORIGINAL-TO-CURRENT.md) and [LONG-CONTEXT-COMPARISON.md](tools/dsv41-hip/LONG-CONTEXT-COMPARISON.md).
 
-| | One chat | Prompt reading | Eight chats at once |
-|---|---:|---:|---:|
-| DwarfStar, the previous two-box engine (18 Oct 2026) | 13.3 tok/s | ~270 tok/s | |
-| This port, first run (19 Oct) | 20.6 tok/s | 829 tok/s | |
-| StrixFold main, eight-category benchmark (20 Oct 2026) | **52.8 tok/s** | **1,543 tok/s** | **108 tok/s** |
-| **This fork, served 2026-12-10** | **68.8 tok/s** | **1,687 tok/s** | **116.7 tok/s** |
-| 2 × DGX Spark, same weights (reference) | ≈73 tok/s | 2,180 tok/s | |
+| | One chat | Prompt reading | Eight chats at once | 1M prompt read (TTFT) |
+|---|---:|---:|---:|---:|
+| DwarfStar, the previous two-box engine (18 Oct 2026) | 13.3 tok/s | ~270 tok/s | | |
+| This port, first run (19 Oct) | 20.6 tok/s | 829 tok/s | | |
+| StrixFold main, USB4 (Oct–Nov 2026) | **52.8 tok/s** | **1,543 tok/s** *(11.6K)* | **108 tok/s** | **962 s** *(16m 02s · 1,071 tok/s)* |
+| Upstream USB4 fork (orenaksakal, 10 Dec 2026) | **68.8 tok/s** | **1,687 tok/s** *(11.7K)* | **116.7 tok/s** | |
+| **`jmejiaperez` Now (Mellanox RDMA DMA-BUF, 12 Dec 2026)** | | **1,880 tok/s** *(60K; 10K: 1,797)* | | **609 s** *(10m 09s · 1,643 tok/s)* |
+| 2 × DGX Spark, same weights (reference) | ≈73 tok/s | 2,180 tok/s | | |
 
-- StrixFold main is 72.3% of two DGX Sparks on one chat and 70.8% on prompt reading; this fork is 94.2% and 77.4%.
-- The StrixFold main row is the original eight-category benchmark. This fork's columns use `hb.py`'s six fixed 400-token
-  prompts for one chat and prompt reading (an 11,667-token prompt), and the same six prompts' concurrency runner for 1–8
-  chats (STREAMS=8 for the eight-chat point; the shipped config is STREAMS=4). The one-chat aggregate is 68.8; the
-  six-prompt category mean is 82.0. The prompt sets differ, so compare rows within their own suite.
+- **Prompt reading vs two DGX Sparks:** `StrixFold main` reaches `70.8%` (`1,543 tok/s`), the upstream USB4 fork reaches `77.4%` (`1,687 tok/s`), and **`jmejiaperez` Now** reaches **`86.2–86.5%`** (`1,880 tok/s` at `60K` / `1,886 tok/s` cool at `32K`; `1,797` at `10K`; `1,748` on a `12.9K` cold Zig prompt) — **`+21.8%`** over `StrixFold main`'s headline and **`+53.4%`** (`-5m 53s` TTFT) at `1,000,000` tokens (`1,643` vs `1,071 tok/s`).
+- **One chat & several chats (upstream USB4 figures):** StrixFold main is `72.3%` of two DGX Sparks on one chat (`52.8 tok/s`, eight-category benchmark); the upstream USB4 fork is `94.2%` (`68.8` aggregate / `82.0` six-prompt category mean on `hb.py`'s six fixed 400-token prompts, `STREAMS=8` for 1–8 chats). Prompt sets differ across suites.
+
+### Long-context prefill & TTFT (`StrixFold main` vs `jmejiaperez` Now)
+
+![Prompt reading across context length from 4K to 1,000,000 tokens: jmejiaperez Now holds 1,764 to 1,880 tok/s through 200K and 1,643 tok/s at 1M, compared to 1,281 to 1,379 and 1,071 for StrixFold main and 1,489 to 1,571 and 995 for original Mellanox 19e0e7d](docs/img/prefill-scaling-main-vs-now.svg)
+
+| Context | `StrixFold main` (USB4) | Original Mellanox `19e0e7d` | **`jmejiaperez` Now (`0a80194b` + USB)** | Gain vs `StrixFold main` |
+|---:|---:|---:|---:|---:|
+| **`4K`** | `1,281 tok/s` | `1,489 tok/s` (`2.75 s`) | **`1,764 tok/s`** (`2.32 s`) | **`+37.7%`** |
+| **`30K–32K`** | `1,377 tok/s` | `1,571 tok/s` (`20.9 s`) | **`1,858 tok/s`** (`16.2 s`; cool `1,886`) | **`+34.9%`** |
+| **`48K–60K`** | `1,379 tok/s` *(48K)* | `1,560 tok/s` *(65K)* | **`1,880 tok/s`** (`31.9 s`) | **`+36.3%`** |
+| **`200K`** | — | — | **`1,841 tok/s`** (`108.6 s` / `1m 49s`) | `0.000 s` NVMe wait |
+| **`500K`** | — | `971 tok/s` (`524.5 s` / `8m 44s`) | **`1,741 tok/s`** (`287.2 s` / `4m 47s`) | **`+79.3%` (`-3m 57s` vs `19e`)** |
+| **`1,000,000`** | `1,071 tok/s` (`962 s` / `16m 02s`) | `995 tok/s` (`1,005 s` / `16m 45s`) | **`1,643 tok/s`** (**`609 s` / `10m 09s`**) | **`+53.4%` (`-5m 53s`)** |
+
+Full 10-point `1,024 → 1,000,000` Before vs Now TTFT & prefill data, bit-exact FP32 vocab SHA-256 receipts, and kernel ablation logs: [tools/dsv41-hip/DMA-PREFILL-OPT-RESULTS.md](tools/dsv41-hip/DMA-PREFILL-OPT-RESULTS.md) ([full 1K–1M chart](tools/dsv41-hip/dma-prefill-before-now-1k-1m.svg)).
+
 - Writing speeds are with drafting on, the shipped default (`DRAFTS=1` in `serve.conf`). With it off, one chat writes
   about 32 tok/s. Drafting gives exactly the same text either way.
 - Writing speed holds at long context: from an empty prompt to 48K tokens of context it drops about 4%
   ([Speed at long context](docs/RESULTS.md#speed-at-long-context)).
 - Quality matches the Spark build: MMLU-Pro 84.8%, HumanEval+ 92%.
 - Context windows from 16K up to 1M tokens.
-- How each number was measured, with the raw tables: [docs/RESULTS.md](docs/RESULTS.md).
+- How each upstream USB4 number was measured, with the raw tables: [docs/RESULTS.md](docs/RESULTS.md).
 - Numbers from other people's boxes: [docs/COMMUNITY-RESULTS.md](docs/COMMUNITY-RESULTS.md). Add yours.
 
 Setting up with an AI coding tool? Read [docs/AI-SETUP.md](docs/AI-SETUP.md) yourself first: it says what changes on your boxes and
