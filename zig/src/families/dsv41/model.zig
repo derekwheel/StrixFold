@@ -261,7 +261,7 @@ pub const Model = struct {
     index_min_keys: usize = index_rows.default_min_keys,
     router_split: router_split.Mode = .off,
     coll_bf16: bool = false, // TF_DS_COLL_DTYPE=bf16 (opt-in): hidden attn/MoE gathers in bf16 (head stays fp32)
-    moe_atomic: bool = false, // TF_DS_PREFILL_MOE_ATOMIC=1 (opt-in): fused fp32 atomicAdd in down_atomic
+    moe_atomic: bool = false, // TF_DS_PREFILL_MOE_ATOMIC (default on for TP2 HIP): fused fp32 atomicAdd in down_atomic
     head_argmax: HeadArgmax = .on, // TF_DS_HEAD_ARGMAX: greedy decode rounds' head exchange (HIP TP2; round.HeadMode)
     // TF_DS_WINDOW_LOGITS=DIR (every rank alike): the replay window's teacher-forced logits of each prompt, written by
     // rank 0 (dumpWindow); the head's columns and their gather for 16 rows, and the prompts dumped so far
@@ -435,7 +435,7 @@ pub const Model = struct {
             std.log.err("dsv41: TF_DS_COLL_DTYPE=bf16 is supported on TP2 HIP builds only", .{});
             return error.BadSetting;
         }
-        m.moe_atomic = if (std.c.getenv("TF_DS_PREFILL_MOE_ATOMIC")) |v| std.mem.eql(u8, std.mem.span(v), "1") else false;
+        m.moe_atomic = if (std.c.getenv("TF_DS_PREFILL_MOE_ATOMIC")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else (gpu.backend == .hip and o.world == 2);
         if (m.moe_atomic and (gpu.backend != .hip or o.world != 2)) {
             std.log.err("dsv41: TF_DS_PREFILL_MOE_ATOMIC=1 is supported on TP2 HIP builds only", .{});
             return error.BadSetting;
@@ -943,7 +943,7 @@ pub const Model = struct {
         router_split: router_split.Mode = .off,
         engram_pipe: bool = false,
         coll_bf16: bool = false, // TF_DS_COLL_DTYPE=bf16: " coll_dtype=bf16" last, only when on
-        moe_atomic: bool = false, // TF_DS_PREFILL_MOE_ATOMIC=1: " prefill_moe_atomic=1", only when on
+        moe_atomic: bool = false, // TF_DS_PREFILL_MOE_ATOMIC: " prefill_moe_atomic=1" when on (default on for TP2 HIP)
         head_argmax: HeadArgmax = .on, // TF_DS_HEAD_ARGMAX: " head_argmax=0|check" last, only when not the default
     };
 

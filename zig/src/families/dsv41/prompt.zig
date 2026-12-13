@@ -161,7 +161,7 @@ pub const Engine = struct {
     index_min_keys: usize = index_rows.default_min_keys,
     router_split: router_split.Mode = .off,
     coll_bf16: bool = false, // opt-in TF_DS_COLL_DTYPE=bf16: transfer hidden attn/MoE gathers in bf16 (head stays fp32)
-    moe_atomic: bool = false, // opt-in TF_DS_PREFILL_MOE_ATOMIC=1: fused fp32 atomicAdd in down_atomic (skips combine)
+    moe_atomic: bool = false, // default on for TP2 HIP (TF_DS_PREFILL_MOE_ATOMIC=0 to disable): fused fp32 atomicAdd in down_atomic (skips combine)
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
     // half (colHalf of its linear: its strips' words and svh, and its suh); null: the fp32 projections exchange
     engram_peer: [2]?weights.Linear = .{ null, null },

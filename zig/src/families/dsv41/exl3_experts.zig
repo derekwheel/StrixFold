@@ -291,7 +291,7 @@ pub fn promptPf(pf: *const Pf, s: gpu.Stream, plan: PfPlan) !void {
     try pfLaunch(pf.combine, s, plan.grids[3], 256, plan.args);
 }
 
-/// Opt-in fused atomic down path (TF_DS_PREFILL_MOE_ATOMIC=1): zeroes `out` once and runs down_atomic directly into
+/// Fused atomic down path (default on for TP2 HIP): zeroes `out` once and runs down_atomic directly into
 /// `out[tok, d]`, eliminating the z[pick, d] DRAM round-trip and combine launch.
 pub fn promptPfAtomic(d_drv: *const gpu.Driver, pf: *const Pf, s: gpu.Stream, plan: PfPlan) !void {
     const i: usize = plan.args.i;
