@@ -161,6 +161,7 @@ pub const Engine = struct {
     index_min_keys: usize = index_rows.default_min_keys,
     router_split: router_split.Mode = .off,
     coll_bf16: bool = false, // opt-in TF_DS_COLL_DTYPE=bf16: transfer hidden attn/MoE gathers in bf16 (head stays fp32)
+    moe_atomic: bool = false, // opt-in TF_DS_PREFILL_MOE_ATOMIC=1: fused fp32 atomicAdd in down_atomic (skips combine)
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
     // half (colHalf of its linear: its strips' words and svh, and its suh); null: the fp32 projections exchange
     engram_peer: [2]?weights.Linear = .{ null, null },
@@ -247,7 +248,8 @@ pub const Chunk = struct {
     pa: u64, // fp32 [cap, D]: the attention partial
     ga: u64, // fp32 [world, cap, D]: its gather
     neg: u64, // int64 [cap], -1: no ring slot (model.py _neg)
-    ring_idx: u64, // int64 [ring]
+    ring_idx: u64, // int64 [ring]: window gather indices
+    ring_scatter_idx: u64 = 0, // int64 [ring]: post-attention ring scatter indices
     rslot: u64 = 0, // int64 [RING_EXTRA]: ring mode's slots, pos % R
     pm_: u64 = 0, // fp32 [16, heads, 8]: the split attention's partials (ring mode's rows)
     pl_: u64 = 0,
@@ -333,6 +335,31 @@ pub const Chunk = struct {
     // decode-sized chunk), else fp32 logits [n, E] (route_kc 0: hipBLAS / cuBLAS, or rowmm2's fallback)
     route_in: u64 = 0,
     route_kc: usize = 0,
+    // Per-chunk cached device upload keys so layer-invariant index tables upload once per chunk half instead of every layer.
+    cache_vis: IdxCacheKey = .{},
+    cache_wlo: WloCacheKey = .{},
+    cache_rslot: IdxCacheKey = .{},
+    cache_ring_gather: RingCacheKey = .{},
+    cache_ring_scatter: RingCacheKey = .{},
+    cache_raw: IdxCacheKey = .{},
+    cache_groups: IdxCacheKey = .{},
+
+    const IdxCacheKey = struct {
+        valid: bool = false,
+        start: usize = 0,
+        n: usize = 0,
+        extra: usize = 0,
+    };
+    const WloCacheKey = struct {
+        valid: bool = false,
+        val: i64 = 0,
+    };
+    const RingCacheKey = struct {
+        valid: bool = false,
+        base: usize = 0,
+        len: usize = 0,
+        ring_rows: usize = 0,
+    };
 
     /// Every buffer for `cap` rows from `a`, the compressed layers' for chunks ending by position `tokens`; the scratch
     /// the served build zeros (or fills with -1) is set the same.
@@ -380,6 +407,13 @@ pub const Chunk = struct {
         ch.n = 0;
         ch.start = 0;
         ch.pending = false;
+        ch.cache_vis = .{};
+        ch.cache_wlo = .{};
+        ch.cache_rslot = .{};
+        ch.cache_ring_gather = .{};
+        ch.cache_ring_scatter = .{};
+        ch.cache_raw = .{};
+        ch.cache_groups = .{};
         // Cross-layer persistent state (distinct between split halves)
         ch.ids = try a.take(cap * 8);
         ch.pos0 = try a.take(cap * 8);
@@ -405,12 +439,13 @@ pub const Chunk = struct {
         ch.qr = if (scratch) |o| o.qr else try a.take(cap * l0.wq_a.n * 2);
         ch.q = if (scratch) |o| o.q else try a.take(cap * hl * hd * 2);
         ch.wsrc = if (scratch) |o| o.wsrc else try a.take((c.window - 1 + cap) * hd * 2);
-        ch.wlo = if (scratch) |o| o.wlo else try a.take(8);
+        ch.wlo = try a.take(8);
         ch.o = if (scratch) |o| o.o else try a.take(cap * hl * hd * 2);
         ch.u = if (scratch) |o| o.u else try a.take(cap * groups * o_lora * 2);
         ch.neg = if (scratch) |o| o.neg else try a.take(cap * 8);
-        ch.ring_idx = if (scratch) |o| o.ring_idx else try a.take((c.window + ring_extra) * 8);
-        ch.rslot = if (scratch) |o| o.rslot else try a.take(ring_extra * 8);
+        ch.ring_idx = try a.take((c.window + ring_extra) * 8);
+        ch.ring_scatter_idx = try a.take((c.window + ring_extra) * 8);
+        ch.rslot = try a.take(ring_extra * 8);
         ch.pm_ = if (scratch) |o| o.pm_ else try a.take(ring_extra * hl * tri_attn.attn_splits * 4);
         ch.pl_ = if (scratch) |o| o.pl_ else try a.take(ring_extra * hl * tri_attn.attn_splits * 4);
         ch.po_ = if (scratch) |o| o.po_ else try a.take(ring_extra * hl * tri_attn.attn_splits * hd * 4);
@@ -467,14 +502,14 @@ pub const Chunk = struct {
             ch.lat = if (scratch) |o| o.lat else try a.take(cap * c.head_dim * 2);
             ch.lat2 = if (scratch) |o| o.lat2 else try a.take(cap * c.head_dim * 2);
             ch.ik = if (scratch) |o| o.ik else try a.take(cap * c.index_head_dim * 2);
-            ch.groups = if (scratch) |o| o.groups else try a.take(cap * 8);
-            ch.gpos = if (scratch) |o| o.gpos else try a.take(cap * 8);
-            ch.raw_idx = if (scratch) |o| o.raw_idx else try a.take(raw_rows * 8);
+            ch.groups = try a.take(cap * 8);
+            ch.gpos = try a.take(cap * 8);
+            ch.raw_idx = try a.take(raw_rows * 8);
             ch.iq = if (scratch) |o| o.iq else try a.take(cap * ih * 2);
             ch.iq4 = if (scratch) |o| o.iq4 else try a.take(cap * ih * 2);
             ch.wl = if (scratch) |o| o.wl else try a.take(cap * c.index_heads * 4);
             ch.iw = if (scratch) |o| o.iw else try a.take(cap * c.index_heads * 2);
-            ch.vis = if (scratch) |o| o.vis else try a.take(cap * 8);
+            ch.vis = try a.take(cap * 8);
             ch.vis_blk = if (scratch) |o| o.vis_blk else try a.take(cap * 8);
             // the indexer's row blocks keep rows * n_comp under 2^24 (model.py rb), so their keys under key_elems
             const ke: usize = @min(cap * ch.max_comp, key_elems); // (typed: @min with a comptime bound narrows)
@@ -947,6 +982,76 @@ pub fn attentionOutputRange(e: *const Engine, ch: *Chunk, li: usize, first: usiz
     try mmRows(e, ch, rows, lay.wo_b, ch.u + first * uw * 2, uw, ch.attnOut(e) + first * e.c.hidden * 4, .fp32, e.c.hidden);
 }
 
+fn ensureVisUploaded(e: *const Engine, ch: *Chunk, start: usize, n: usize, ratio: usize) !void {
+    const key: Chunk.IdxCacheKey = .{ .valid = true, .start = start, .n = n, .extra = ratio };
+    if (std.meta.eql(ch.cache_vis, key)) return;
+    var vis_host: [4096]i64 = undefined;
+    if (n > vis_host.len) return error.ChunkTooLong;
+    for (0..n) |i| vis_host[i] = @intCast((start + i + 1) / ratio);
+    try upload(e, ch.vis, &vis_host, n * 8);
+    ch.cache_vis = key;
+}
+
+fn ensureWloUploaded(e: *const Engine, ch: *Chunk, val: i64) !void {
+    const key: Chunk.WloCacheKey = .{ .valid = true, .val = val };
+    if (std.meta.eql(ch.cache_wlo, key)) return;
+    var lo64: i64 = val;
+    try upload(e, ch.wlo, &lo64, 8);
+    ch.cache_wlo = key;
+}
+
+fn ensureRslotUploaded(e: *const Engine, ch: *Chunk, start: usize, n: usize, ring_rows: usize) !void {
+    const key: Chunk.IdxCacheKey = .{ .valid = true, .start = start, .n = n, .extra = ring_rows };
+    if (std.meta.eql(ch.cache_rslot, key)) return;
+    var slots: [ring_extra]i64 = undefined;
+    for (0..n) |j| slots[j] = @intCast((start + j) % ring_rows);
+    try upload(e, ch.rslot, &slots, n * 8);
+    ch.cache_rslot = key;
+}
+
+fn ensureRingGatherUploaded(e: *const Engine, ch: *Chunk, lo: usize, len: usize, ring_rows: usize) !void {
+    const key: Chunk.RingCacheKey = .{ .valid = true, .base = lo, .len = len, .ring_rows = ring_rows };
+    if (std.meta.eql(ch.cache_ring_gather, key)) return;
+    var ridx: [256]i64 = undefined;
+    if (len > ridx.len) return error.WindowTooLong;
+    for (0..len) |j| ridx[j] = @intCast((lo + j) % ring_rows);
+    try upload(e, ch.ring_idx, &ridx, len * 8);
+    ch.cache_ring_gather = key;
+}
+
+fn ensureRingScatterUploaded(e: *const Engine, ch: *Chunk, base: usize, len: usize, ring_rows: usize) !void {
+    const key: Chunk.RingCacheKey = .{ .valid = true, .base = base, .len = len, .ring_rows = ring_rows };
+    if (std.meta.eql(ch.cache_ring_scatter, key)) return;
+    var idx: [256]i64 = undefined;
+    for (0..len) |j| idx[j] = @intCast((base + j) % ring_rows);
+    try upload(e, ch.ring_scatter_idx, &idx, len * 8);
+    ch.cache_ring_scatter = key;
+}
+
+fn ensureRawIdxUploaded(e: *const Engine, ch: *Chunk, base: usize, keep: usize) !void {
+    const key: Chunk.IdxCacheKey = .{ .valid = true, .start = base, .n = keep, .extra = raw_rows };
+    if (std.meta.eql(ch.cache_raw, key)) return;
+    var idx: [raw_rows]i64 = undefined;
+    for (0..keep) |j| idx[j] = @intCast((base + j) % raw_rows);
+    try upload(e, ch.raw_idx, &idx, keep * 8);
+    ch.cache_raw = key;
+}
+
+fn ensureGroupsUploaded(e: *const Engine, ch: *Chunk, start: usize, full: usize, ratio: usize) !void {
+    const key: Chunk.IdxCacheKey = .{ .valid = true, .start = start, .n = full, .extra = ratio };
+    if (std.meta.eql(ch.cache_groups, key)) return;
+    var g_host: [4096]i64 = undefined;
+    var p_host: [4096]i64 = undefined;
+    if (full > g_host.len) return error.ChunkTooLong;
+    for (0..full) |j| {
+        g_host[j] = @intCast(start / ratio + j);
+        p_host[j] = @intCast((start / ratio + j) * ratio);
+    }
+    try upload(e, ch.groups, &g_host, full * 8);
+    try upload(e, ch.gpos, &p_host, full * 8);
+    ch.cache_groups = key;
+}
+
 pub fn attentionPrepare(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, li: usize, ring: u64, floor: usize, kv_done: bool) !void {
     return attentionPreparePending(e, ch, cs, sh, li, ring, floor, kv_done, null);
 }
@@ -990,10 +1095,7 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
         if (lay.comp_wkv != null and !kv_done) try kvSourceUpdate(e, ch, cs, sh, li, batch_comp);
         const src = sh.kv_layer orelse return error.NoKvSource;
         const n_comp_end = (start + n) / r;
-        var vis_host: [4096]i64 = undefined;
-        if (n > vis_host.len) return error.ChunkTooLong;
-        for (0..n) |i| vis_host[i] = @intCast((start + i + 1) / r);
-        try upload(e, ch.vis, &vis_host, n * 8);
+        try ensureVisUploaded(e, ch, start, n, r);
         const wqb = lay.idx_wq_b.?;
         const res = try indexerSplitBegin(e, ch, cs, sh, li, wqb, src, n_comp_end, rope, plan, previous);
         idx_pend = res.pending;
@@ -1028,21 +1130,15 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
     const wsrc_rows = if (ring_mode) ring_rows else start - lo + n;
     if (ring_mode) {
         // kv_norm_rope into ring rows pos % R (and its rows out), the attention's window keys the ring, WLO zero
-        var slots: [ring_extra]i64 = undefined;
-        for (0..n) |j| slots[j] = @intCast((start + j) % ring_rows);
-        try upload(e, ch.rslot, &slots, n * 8);
+        try ensureRslotUploaded(e, ch, start, n, ring_rows);
         try tri_norm.kvNormRope(e.t, ch.y, lay.kv_norm, rope.cos, rope.sin, ch.pos, ring, ring_rows, ch.rslot, c.eps, true, rd, ch.wsrc, n, hd);
     } else if (start > lo) {
         // wsrc[:start - lo] = ring[arange(lo, start) % R]
-        var ridx: [256]i64 = undefined;
-        if (start - lo > ridx.len) return error.WindowTooLong;
-        for (0..start - lo) |j| ridx[j] = @intCast((lo + j) % ring_rows);
-        try upload(e, ch.ring_idx, &ridx, (start - lo) * 8);
+        try ensureRingGatherUploaded(e, ch, lo, start - lo, ring_rows);
         try fill(e, ch.invalid, 0, 4);
         try e.ops.gatherRows(e.s, ring, ring_rows, ch.ring_idx, ch.wsrc, hd * 2, start - lo, ch.invalid);
     }
-    var lo64: i64 = if (ring_mode) 0 else @intCast(lo);
-    try upload(e, ch.wlo, &lo64, 8);
+    try ensureWloUploaded(e, ch, if (ring_mode) 0 else @intCast(lo));
     const kv = ch.wsrc + (start - lo) * hd * 2;
     // slots -1: the keys go to wsrc only (ring_mode is off); the ring is written after the attention
     if (!ring_mode) try tri_norm.kvNormRope(e.t, ch.y, lay.kv_norm, rope.cos, rope.sin, ch.pos, ring, ring_rows, ch.neg, c.eps, true, rd, kv, n, hd);
@@ -1061,10 +1157,7 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
         const src = sh.kv_layer orelse return error.NoKvSource;
         const n_comp_end = (start + n) / r;
         // vis = (pos + 1) // ratio: the compressed entries row i may see (host-made: the same integers)
-        var vis_host: [4096]i64 = undefined;
-        if (n > vis_host.len) return error.ChunkTooLong;
-        for (0..n) |i| vis_host[i] = @intCast((start + i + 1) / r);
-        try upload(e, ch.vis, &vis_host, n * 8);
+        try ensureVisUploaded(e, ch, start, n, r);
         if (lay.idx_wq_b) |wqb| try indexer(e, ch, cs, sh, li, wqb, src, n_comp_end, rope, previous, iq_done);
         const kk = sh.kk orelse return error.NoIndexerSelection;
         comp = .{ .fp4 = .{ .codes = cs.comp_codes[src], .scales = cs.comp_scales[src] } };
@@ -1101,10 +1194,8 @@ pub fn attentionPreparePending(e: *const Engine, ch: *Chunk, cs: *const Caches, 
     // ring[pos[-keep:] % R] = kv[-keep:] (ring mode wrote them before the attention)
     const keep: usize = if (ring_mode) 0 else @min(n, ring_rows);
     if (keep > 0) {
-        var idx: [256]i64 = undefined;
-        for (0..keep) |j| idx[j] = @intCast((start + n - keep + j) % ring_rows);
-        try upload(e, ch.ring_idx, &idx, keep * 8);
-        try e.ops.scatterRows(e.s, kv + (n - keep) * hd * 2, hd * 2, ch.ring_idx, ring, hd * 2, hd * 2, keep);
+        try ensureRingScatterUploaded(e, ch, start + n - keep, keep, ring_rows);
+        try e.ops.scatterRows(e.s, kv + (n - keep) * hd * 2, hd * 2, ch.ring_scatter_idx, ring, hd * 2, hd * 2, keep);
     }
     // wo_a: each group's column block of o read in place, written into its column block of u; then wo_b to fp32
     const groups = lay.groups;
@@ -1169,9 +1260,7 @@ fn kvSourceUpdate(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, 
         }
         // rk[pw] = kv[-keep:], rs[pw] = score[-keep:]: pw = positions start + n - keep .. % RAW
         const keep: usize = @min(n, raw_rows);
-        var idx: [raw_rows]i64 = undefined;
-        for (0..keep) |j| idx[j] = @intCast((start + n - keep + j) % raw_rows);
-        try upload(e, ch.raw_idx, &idx, keep * 8);
+        try ensureRawIdxUploaded(e, ch, start + n - keep, keep);
         try e.ops.scatterRows(e.s, ch.kvc + (n - keep) * hd * 4, hd * 4, ch.raw_idx, cs.raw_kv[li], hd * 4, hd * 4, keep);
         try e.ops.scatterRows(e.s, ch.scc + (n - keep) * hd * 4, hd * 4, ch.raw_idx, cs.raw_score[li], hd * 4, hd * 4, keep);
         if (full == 0) { // a one-row chunk (a prompt one past a chunk end): its row waits in the store, no new group
@@ -1183,15 +1272,7 @@ fn kvSourceUpdate(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared, 
     }
     sh.kv_layer = li;
     // groups first // r .. and their positions group * r (the rotations _rot reads)
-    var g_host: [4096]i64 = undefined;
-    var p_host: [4096]i64 = undefined;
-    if (full > g_host.len) return error.ChunkTooLong;
-    for (0..full) |j| {
-        g_host[j] = @intCast(start / r + j);
-        p_host[j] = @intCast((start / r + j) * r);
-    }
-    try upload(e, ch.groups, &g_host, full * 8);
-    try upload(e, ch.gpos, &p_host, full * 8);
+    try ensureGroupsUploaded(e, ch, start, full, r);
     const rot = e.compressed;
     if (lay.idx_wk) |iwk| {
         const id = c.index_head_dim;
@@ -1313,7 +1394,7 @@ fn indexerSplitBegin(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Share
 
 /// Independent query rows before candidate source; decode, pooled, edited, BF16 wire and image chunks stay full.
 pub fn indexRowPlan(e: *const Engine, ch: *const Chunk, li: usize) !?index_rows.Plan {
-    if (e.index_rows == .off or gpu.backend != .hip or e.world != 2 or e.coll_bf16 or two2d(e) != null or ch.spans.len != 0) return null;
+    if (e.index_rows == .off or gpu.backend != .hip or e.world != 2 or two2d(e) != null or ch.spans.len != 0) return null;
     // A tail must keep the same per-row score arithmetic, even if its new batch is decode-sized.
     // Triton's decode/prompt alternatives are outside this first experiment.
     if (e.c.index_heads != tri_aux.index_heads or e.c.index_head_dim != tri_aux.index_dim) return null;
@@ -1535,7 +1616,9 @@ pub fn moe(e: *const Engine, ch: *Chunk, li: usize) !void {
     if (n < exl3_experts.exact_rows) {
         try exl3_experts.decode(e.ex, e.s, lay.experts, xsd, ch.x, d, pick, wts, ch.moeOut(e), n, c.swiglu_limit);
     } else {
-        try exl3_experts.prompt(e.ex, e.s, lay.experts, xs, ch.x, d, pick, wts, ch.moeOut(e), n, c.swiglu_limit);
+        if (!e.moe_atomic or !try exl3_experts.promptAtomic(e.d, e.ex, e.s, lay.experts, xs, ch.x, d, pick, wts, ch.moeOut(e), n, c.swiglu_limit)) {
+            try exl3_experts.prompt(e.ex, e.s, lay.experts, xs, ch.x, d, pick, wts, ch.moeOut(e), n, c.swiglu_limit);
+        }
         if (pfHistOn()) try pfHist(e, ch, li, lay.experts.count);
     }
     if (lay.shared) |sh| try sharedExpert(e, ch, sh, ch.x, n, .{ .g = ch.sh_g, .u = ch.sh_u, .h = ch.sh_h, .y = ch.sh_y }, ch.moeOut(e), false);
@@ -1543,6 +1626,7 @@ pub fn moe(e: *const Engine, ch: *Chunk, li: usize) !void {
 
 /// The unchanged full-chunk routing/GU/down path, exposing only the final independent-row combine.
 pub fn moeTilePlan(e: *const Engine, ch: *Chunk, li: usize) ?exl3_experts.PfPlan {
+    if (e.moe_atomic) return null;
     const pf = e.ex.pf orelse return null;
     if (pf.combine_range == null or e.w.layers[li].shared != null or two2d(e) != null) return null;
     return exl3_experts.pfPlan(e.w.layers[li].experts, ch.xs, ch.x, e.c.hidden, ch.pick, ch.wts, ch.moeOut(e), ch.n, e.c.swiglu_limit);
