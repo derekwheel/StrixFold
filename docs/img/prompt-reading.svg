@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="444" viewBox="0 0 760 444" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif">
-<rect width="760" height="444" rx="14" fill="#ffffff" stroke="#dde1e8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="492" viewBox="0 0 760 492" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif">
+<rect width="760" height="492" rx="14" fill="#ffffff" stroke="#dde1e8"/>
 <text x="28" y="42" font-size="22" font-weight="700" fill="#1b2130">Prompt reading: tokens per second</text>
 <text x="28" y="66" font-size="14" fill="#5d6576">Uncached prompt ingestion before the first reply token. Higher is better.</text>
 <text x="28" y="104.0" font-size="15" font-weight="600" fill="#1b2130">DwarfStar</text>
@@ -19,14 +19,19 @@
 <rect x="222.0" y="234.0" width="232.2" height="26" rx="4" fill="#2f7d4f"/>
 <text x="463.2" y="252.0" font-size="14.5" font-weight="700" fill="#1b2130">1,687 (77%)</text>
 <rect x="18" y="274.0" width="724" height="43" rx="8" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1"/>
-<text x="28" y="292.0" font-size="15" font-weight="700" fill="#0f766e">jmejiaperez Now</text>
-<text x="28" y="308.0" font-size="11.5" fill="#5d6576">60K cold (RDMA DMA-BUF)</text>
-<rect x="222.0" y="281.0" width="258.7" height="26" rx="4" fill="#0f766e"/>
-<text x="489.7" y="299.0" font-size="14.5" font-weight="700" fill="#0f766e">1,880 (+22% vs main)</text>
-<text x="28" y="339.0" font-size="15" font-weight="600" fill="#1b2130">2 × DGX Spark</text>
-<text x="28" y="355.0" font-size="11.5" fill="#5d6576">reference, 11,592 tokens</text>
-<rect x="222.0" y="328.0" width="300.0" height="26" rx="4" fill="none" stroke="#9aa3b4" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="531.0" y="346.0" font-size="14.5" font-weight="500" fill="#1b2130">2,180 (now 86% of Spark)</text>
-<text x="28" y="406" font-size="11" fill="#5d6576">jmejiaperez Now (0a80194b, RDMA DMA-BUF + USB NVMe): 10K 1,797 · 12.9K Zig 1,748 · 60K 1,880 · cool 32K 1,886.</text>
-<text x="28" y="423" font-size="11" fill="#5d6576">100% bit-exact FP32 (0 ULP), copied_bytes=0. Upstream USB4: 11.7K 1,687 (8K 1,705; 32K 1,809). Spark: TP2 run.</text>
+<text x="28" y="292.0" font-size="15" font-weight="700" fill="#0f766e">jmejiaperez Round 3</text>
+<text x="28" y="308.0" font-size="11.5" fill="#5d6576">32K–65K cold (0-ULP bit-exact)</text>
+<rect x="222.0" y="281.0" width="264.2" height="26" rx="4" fill="#0f766e"/>
+<text x="495.2" y="299.0" font-size="14.5" font-weight="700" fill="#0f766e">1,920 (+24% vs main)</text>
+<rect x="18" y="322.0" width="724" height="43" rx="8" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1"/>
+<text x="28" y="340.0" font-size="15" font-weight="700" fill="#7c3aed">Round 3 Opt-In Atomic</text>
+<text x="28" y="356.0" font-size="11.5" fill="#5d6576">65K cold (MOE_ATOMIC=1)</text>
+<rect x="222.0" y="329.0" width="267.7" height="26" rx="4" fill="#7c3aed"/>
+<text x="498.7" y="347.0" font-size="14.5" font-weight="700" fill="#7c3aed">1,945 (+26% vs main)</text>
+<text x="28" y="388.0" font-size="15" font-weight="600" fill="#1b2130">2 × DGX Spark</text>
+<text x="28" y="404.0" font-size="11.5" fill="#5d6576">reference, 11,592 tokens</text>
+<rect x="222.0" y="377.0" width="300.0" height="26" rx="4" fill="none" stroke="#9aa3b4" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="531.0" y="395.0" font-size="14.5" font-weight="500" fill="#1b2130">2,180 (88–89% of Spark)</text>
+<text x="28" y="452" font-size="11" fill="#5d6576">jmejiaperez Round 3 (RDMA DMA-BUF + USB NVMe): 32K 1,920 · 65K 1,919 · 500K 1,792 · 1M 1,670 (9m 59s, 0-ULP FP32, copied_bytes=0).</text>
+<text x="28" y="469" font-size="11" fill="#5d6576">Opt-in MOE_ATOMIC=1: 32K 1,940 · 65K 1,945 · 500K 1,807 · 1M 1,679 (9m 56s). Round 2 (0a80194b): 60K 1,880 · 1M 1,643.</text>
 </svg>

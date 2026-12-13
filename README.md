@@ -21,13 +21,13 @@ suite (the original StrixFold main benchmark was 72%), with the same output qual
 
 ![One chat: 68.8 tokens per second for this fork, 52.8 for StrixFold main, against 13.3 for the previous engine and about 73 for two DGX Sparks](docs/img/one-chat.svg)
 
-![Prompt reading: 1,880 tokens per second at 60K (1,797 at 10K; 86% of two DGX Sparks) for jmejiaperez Now vs 1,687 for the upstream USB4 fork, 1,543 for StrixFold main, about 270 for DwarfStar, and 2,180 for two DGX Sparks](docs/img/prompt-reading.svg)
+![Prompt reading: 1,920 tokens per second bit-exact (88% of two DGX Sparks) and 1,945 opt-in atomic (89% of two DGX Sparks) at 32K–65K for jmejiaperez Round 3 vs 1,687 for the upstream USB4 fork, 1,543 for StrixFold main, about 270 for DwarfStar, and 2,180 for two DGX Sparks](docs/img/prompt-reading.svg)
 
 ![Several chats at once: StrixFold main from 52.8 to 108 tokens per second, this fork from 68.8 to 116.7](docs/img/several-chats.svg)
 
 ## Results
 
-The table below preserves [orenaksakal’s published USB4 results](https://github.com/orenaksakal/StrixFold/commit/1a221753e3d335500e265542a8c7b51222f464b8) alongside **`jmejiaperez` Now** (`0a80194b`, 12 Dec 2026 — Mellanox 100 GbE RoCEv2 DMA-BUF, Round 1 & 2 bit-exact HIP prefill kernels, `/mnt/engram` USB NVMe) for **prompt reading and long-context TTFT**. Historical `19e0e7d → 7c845b7` baselines remain in [ORIGINAL-TO-CURRENT.md](tools/dsv41-hip/ORIGINAL-TO-CURRENT.md) and [LONG-CONTEXT-COMPARISON.md](tools/dsv41-hip/LONG-CONTEXT-COMPARISON.md).
+The table below preserves [orenaksakal’s published USB4 results](https://github.com/orenaksakal/StrixFold/commit/1a221753e3d335500e265542a8c7b51222f464b8) alongside **`jmejiaperez` Round 3** (12 Dec 2026 — Mellanox 100 GbE RoCEv2 DMA-BUF, Rounds 1–3 bit-exact HIP prefill kernels + opt-in atomic MoE fast mode, `/mnt/engram` USB NVMe) for **prompt reading and long-context TTFT**. Historical `19e0e7d → 7c845b7` baselines remain in [ORIGINAL-TO-CURRENT.md](tools/dsv41-hip/ORIGINAL-TO-CURRENT.md) and [LONG-CONTEXT-COMPARISON.md](tools/dsv41-hip/LONG-CONTEXT-COMPARISON.md).
 
 | | One chat | Prompt reading | Eight chats at once | 1M prompt read (TTFT) |
 |---|---:|---:|---:|---:|
@@ -35,24 +35,26 @@ The table below preserves [orenaksakal’s published USB4 results](https://githu
 | This port, first run (19 Oct) | 20.6 tok/s | 829 tok/s | | |
 | StrixFold main, USB4 (Oct–Nov 2026) | **52.8 tok/s** | **1,543 tok/s** *(11.6K)* | **108 tok/s** | **962 s** *(16m 02s · 1,071 tok/s)* |
 | Upstream USB4 fork (orenaksakal, 10 Dec 2026) | **68.8 tok/s** | **1,687 tok/s** *(11.7K)* | **116.7 tok/s** | |
-| **`jmejiaperez` Now (Mellanox RDMA DMA-BUF, 12 Dec 2026)** | | **1,880 tok/s** *(60K; 10K: 1,797)* | | **609 s** *(10m 09s · 1,643 tok/s)* |
+| `jmejiaperez` Round 2 (`0a80194b`, RDMA DMA-BUF) | | **1,880 tok/s** *(60K; 10K: 1,797)* | | **609 s** *(10m 09s · 1,643 tok/s)* |
+| **`jmejiaperez` Round 3 (0-ULP bit-exact, 13 Dec 2026)** | | **1,920 tok/s** *(32K–65K; opt-in atomic: **1,945**)* | | **599 s** *(9m 59s · **1,670 tok/s**; atomic: **596 s** · 1,679)* |
 | 2 × DGX Spark, same weights (reference) | ≈73 tok/s | 2,180 tok/s | | |
 
-- **Prompt reading vs two DGX Sparks:** `StrixFold main` reaches `70.8%` (`1,543 tok/s`), the upstream USB4 fork reaches `77.4%` (`1,687 tok/s`), and **`jmejiaperez` Now** reaches **`86.2–86.5%`** (`1,880 tok/s` at `60K` / `1,886 tok/s` cool at `32K`; `1,797` at `10K`; `1,748` on a `12.9K` cold Zig prompt) — **`+21.8%`** over `StrixFold main`'s headline and **`+53.4%`** (`-5m 53s` TTFT) at `1,000,000` tokens (`1,643` vs `1,071 tok/s`).
+- **Prompt reading vs two DGX Sparks:** `StrixFold main` reaches `70.8%` (`1,543 tok/s`), the upstream USB4 fork reaches `77.4%` (`1,687 tok/s`), Round 2 (`0a80194b`) reaches `86.2%` (`1,880 tok/s`), and **`jmejiaperez` Round 3** reaches **`88.1%`** bit-exact (`1,920 tok/s` at `32K–65K`, `+24.4%` vs `StrixFold main`) and **`89.2%`** with opt-in `TF_DS_PREFILL_MOE_ATOMIC=1` (`1,945 tok/s`, `+26.0%` vs `StrixFold main`). At `1,000,000` tokens, Round 3 breaks 10 minutes: **`598.6 s` (`9m 59s`, `1,670 tok/s`, `+56.0%` / `-6m 03s` vs `main`)** bit-exact and **`595.8 s` (`9m 56s`, `1,679 tok/s`, `+56.7%` vs `main`)** with opt-in atomic.
 - **One chat & several chats (upstream USB4 figures):** StrixFold main is `72.3%` of two DGX Sparks on one chat (`52.8 tok/s`, eight-category benchmark); the upstream USB4 fork is `94.2%` (`68.8` aggregate / `82.0` six-prompt category mean on `hb.py`'s six fixed 400-token prompts, `STREAMS=8` for 1–8 chats). Prompt sets differ across suites.
 
 ### Long-context prefill & TTFT (`StrixFold main` vs `jmejiaperez` Now)
 
-![Prompt reading across context length from 4K to 1,000,000 tokens: jmejiaperez Now holds 1,764 to 1,880 tok/s through 200K and 1,643 tok/s at 1M, compared to 1,281 to 1,379 and 1,071 for StrixFold main and 1,489 to 1,571 and 995 for original Mellanox 19e0e7d](docs/img/prefill-scaling-main-vs-now.svg)
+![Prompt reading across context length from 4K to 1,000,000 tokens: jmejiaperez Round 3 reaches 1,920 tok/s bit-exact and 1,945 tok/s opt-in atomic at 32K–65K, 1,792 / 1,807 tok/s at 500K, and 1,670 / 1,679 tok/s (9m 59s / 9m 56s) at 1M, ahead of Round 2 (1,880 at 60K, 1,643 at 1M), StrixFold main (1,281–1,379 and 1,071), and original Mellanox 19e0e7d (1,489–1,571 and 995)](docs/img/prefill-scaling-main-vs-now.svg)
 
-| Context | `StrixFold main` (USB4) | Original Mellanox `19e0e7d` | **`jmejiaperez` Now (`0a80194b` + USB)** | Gain vs `StrixFold main` |
-|---:|---:|---:|---:|---:|
-| **`4K`** | `1,281 tok/s` | `1,489 tok/s` (`2.75 s`) | **`1,764 tok/s`** (`2.32 s`) | **`+37.7%`** |
-| **`30K–32K`** | `1,377 tok/s` | `1,571 tok/s` (`20.9 s`) | **`1,858 tok/s`** (`16.2 s`; cool `1,886`) | **`+34.9%`** |
-| **`48K–60K`** | `1,379 tok/s` *(48K)* | `1,560 tok/s` *(65K)* | **`1,880 tok/s`** (`31.9 s`) | **`+36.3%`** |
-| **`200K`** | — | — | **`1,841 tok/s`** (`108.6 s` / `1m 49s`) | `0.000 s` NVMe wait |
-| **`500K`** | — | `971 tok/s` (`524.5 s` / `8m 44s`) | **`1,741 tok/s`** (`287.2 s` / `4m 47s`) | **`+79.3%` (`-3m 57s` vs `19e`)** |
-| **`1,000,000`** | `1,071 tok/s` (`962 s` / `16m 02s`) | `995 tok/s` (`1,005 s` / `16m 45s`) | **`1,643 tok/s`** (**`609 s` / `10m 09s`**) | **`+53.4%` (`-5m 53s`)** |
+| Context | `StrixFold main` (USB4) | Original Mellanox `19e0e7d` | Round 2 (`0a80194b`) | **Round 3 (0-ULP bit-exact)** | **Round 3 Opt-In (`MOE_ATOMIC=1`)** | Gain vs `StrixFold main` |
+|---:|---:|---:|---:|---:|---:|---:|
+| **`4K`** | `1,281 tok/s` | `1,489 tok/s` (`2.75 s`) | `1,764 tok/s` (`2.32 s`) | **`1,767 tok/s`** (`2.32 s`) | **`1,797 tok/s`** (`2.28 s`) | **`+37.9%`** *(atomic: `+40.3%`)* |
+| **`32K`** | `1,377 tok/s` | `1,571 tok/s` (`20.9 s`) | `1,870 tok/s` (`17.5 s`) | **`1,920 tok/s`** (`17.1 s`) | **`1,940 tok/s`** (`16.9 s`) | **`+39.4%`** *(atomic: `+40.9%`)* |
+| **`48K–65K`** | `1,379 tok/s` *(48K)* | `1,560 tok/s` *(65K)* | `1,872 tok/s` *(65K; 60K: `1,880`)* | **`1,919 tok/s`** (`34.1 s`) | **`1,945 tok/s`** (`33.7 s`) | **`+39.2%`** *(atomic: `+41.0%`)* |
+| **`131K`** | — | `1,116 tok/s` *(128K)* | `1,853 tok/s` (`70.7 s`) | **`1,903 tok/s`** (`68.9 s`) | **`1,925 tok/s`** (`68.1 s`) | `+49.5 tok/s` vs R2 |
+| **`250K`** | — | `1,113 tok/s` | `1,830 tok/s` (`136.6 s`) | **`1,861 tok/s`** (`134.4 s` / `2m 14s`) | **`1,887 tok/s`** (`132.5 s` / `2m 12s`) | `+30.7 tok/s` vs R2 *(atomic: `+57.5`)* |
+| **`500K`** | — | `971 tok/s` (`524.5 s` / `8m 44s`) | `1,741 tok/s` (`287.2 s` / `4m 47s`) | **`1,792 tok/s`** (`279.0 s` / `4m 39s`) | **`1,807 tok/s`** (`276.7 s` / `4m 37s`) | **`+84.6%` (`-4m 05s` vs `19e`)** *(atomic: `+86.1%`)* |
+| **`1,000,000`** | `1,071 tok/s` (`962 s` / `16m 02s`) | `995 tok/s` (`1,005 s` / `16m 45s`) | `1,643 tok/s` (`609 s` / `10m 09s`) | **`1,670 tok/s`** (**`599 s` / `9m 59s`**) | **`1,679 tok/s`** (**`596 s` / `9m 56s`**) | **`+56.0%` (`-6m 03s`)** *(atomic: `+56.7%`)* |
 
 Full 10-point `1,024 → 1,000,000` Before vs Now TTFT & prefill data, bit-exact FP32 vocab SHA-256 receipts, and kernel ablation logs: [tools/dsv41-hip/DMA-PREFILL-OPT-RESULTS.md](tools/dsv41-hip/DMA-PREFILL-OPT-RESULTS.md) ([full 1K–1M chart](tools/dsv41-hip/dma-prefill-before-now-1k-1m.svg)).
 
