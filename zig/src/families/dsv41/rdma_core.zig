@@ -48,6 +48,14 @@ pub const Core = struct {
     const DrainOutcome = union(enum) { ok: usize, stopped, fail: u32 };
     const WaitOutcome = union(enum) { ok, stopped, fail: u32 };
 
+    fn loadReapedSend(k: *const Core) u64 {
+        return @atomicLoad(u64, &k.reaped_send, .monotonic);
+    }
+
+    fn loadPendingRecvs(k: *const Core) usize {
+        return @atomicLoad(usize, &k.pending_recvs, .monotonic);
+    }
+
     pub fn run(k: *Core) u32 {
         std.debug.assert(k.nslot >= 1 and k.nslot <= tcp_proxy.max_slots);
         const batch_target = @max(@as(usize, 1), @min(k.recv_batch, nic.recv_batch_max));
@@ -66,8 +74,8 @@ pub const Core = struct {
                     std.log.warn("collectives: rank {d} proxy expected gather {d} in slot {d} and found gather {d}", .{ k.rank, q, slot, r });
                     return k.fail(3);
                 }
-                if (k.reaped_send < posted_send) {
-                    switch (k.drainSendCq(posted_send, &reaped_slots, &sent_meta, q, 0, 0, wire.monotonicNs())) {
+                if (k.loadReapedSend() < posted_send) {
+                    switch (k.drainSendCq(posted_send, &reaped_slots, &sent_meta, q, 0, 0, null)) {
                         .ok => {},
                         .stopped => break,
                         .fail => |code| return code,
@@ -89,8 +97,10 @@ pub const Core = struct {
             }
             if (k.trace) |tr| tr.record(.rdma_ready_seen, tr.global(q), site, bytes, 0);
             const t0 = wire.monotonicNs();
-            // Never reuse TX[slot] while gather (q - nslot) is still in flight on the HCA.
-            if (q > k.nslot and k.reaped_send < q - k.nslot) {
+            // Defensive belt-and-suspenders guard: the pre-done gate on iteration q - 1 already establishes
+            // reaped_send >= q - nslot for GPU callers, so this single predictable check protects TX[slot] even if
+            // a caller stages early.
+            if (q > k.nslot and k.loadReapedSend() < q - k.nslot) {
                 switch (k.waitReapedSend(q - k.nslot, posted_send, &reaped_slots, &sent_meta, q, site, bytes, t0)) {
                     .ok => {},
                     .stopped => break,
@@ -126,7 +136,7 @@ pub const Core = struct {
             // Publishing done[slot] = q unlocks GPU coll.collect(q) and allows coll.stage(q + 1) to write
             // TX[(q + 1) % nslot] immediately (coll.stage checks only consumed[(q + 1) % nslot]). Gate done on
             // reaped_send >= q + 1 - nslot so TX[(q + 1) % nslot] is never overwritten while still in flight.
-            if (q >= k.nslot and k.reaped_send < q + 1 - k.nslot) {
+            if (q >= k.nslot and k.loadReapedSend() < q + 1 - k.nslot) {
                 switch (k.waitReapedSend(q + 1 - k.nslot, posted_send, &reaped_slots, &sent_meta, q, site, bytes, t0)) {
                     .ok => {},
                     .stopped => break,
@@ -138,15 +148,16 @@ pub const Core = struct {
             @atomicStore(u64, &k.shared.slot[slot].done, q, .release);
             _ = k.exchanged.fetchAdd(1, .monotonic);
             // Off the critical path (GPU is already awake): replenish RX ring in batches and opportunistically drain cq_send.
-            if (k.pending_recvs >= batch_target) {
-                k.nic.postRecvs(k.pending_recvs) catch {
+            const pending = k.loadPendingRecvs();
+            if (pending >= batch_target) {
+                k.nic.postRecvs(pending) catch {
                     if (k.stop.load(.acquire) != 0) break;
                     k.logExchange(q, site, bytes, t0, "ibv_post_recv failed");
                     return k.fail(5);
                 };
                 @atomicStore(usize, &k.pending_recvs, 0, .release);
             }
-            if (k.reaped_send < posted_send) {
+            if (k.loadReapedSend() < posted_send) {
                 switch (k.drainSendCq(posted_send, &reaped_slots, &sent_meta, q, site, bytes, t0)) {
                     .ok => {},
                     .stopped => break,
@@ -168,9 +179,9 @@ pub const Core = struct {
         cur_q: u64,
         cur_site: u32,
         cur_bytes: u64,
-        t0: u64,
+        t0: ?u64,
     ) DrainOutcome {
-        if (k.reaped_send >= posted_send) return .{ .ok = 0 };
+        if (k.loadReapedSend() >= posted_send) return .{ .ok = 0 };
         var swc: [tcp_proxy.max_slots]vabi.Wc = undefined;
         const n = k.nic.poll(k.nic.cq_send, &swc);
         if (n < 0) {
@@ -186,11 +197,11 @@ pub const Core = struct {
                     const sm = sent_meta[@intCast(w.wr_id % k.nslot)];
                     k.logExchange(w.wr_id, sm.site, sm.bytes, sm.t0, k.nic.statusText(w.status));
                 } else {
-                    k.logExchange(cur_q, cur_site, cur_bytes, t0, k.nic.statusText(w.status));
+                    k.logExchange(cur_q, cur_site, cur_bytes, t0 orelse wire.monotonicNs(), k.nic.statusText(w.status));
                 }
                 return .{ .fail = k.fail(nic.statusCode(w.status)) };
             }
-            @atomicStore(u64, &k.sends, k.sends + 1, .release);
+            @atomicStore(u64, &k.sends, @atomicLoad(u64, &k.sends, .monotonic) + 1, .release);
             k.recordReapedSend(w.wr_id, posted_send, reaped_slots, sent_meta);
         }
         return .{ .ok = count };
@@ -203,13 +214,13 @@ pub const Core = struct {
         reaped_slots: *[tcp_proxy.max_slots]u64,
         sent_meta: *const [tcp_proxy.max_slots]SentMeta,
     ) void {
-        if (k.reaped_send >= posted_send) return;
+        if (k.loadReapedSend() >= posted_send) return;
         var swc: [tcp_proxy.max_slots]vabi.Wc = undefined;
         const n = k.nic.poll(k.nic.cq_send, &swc);
         if (n <= 0) return;
         for (swc[0..@intCast(n)]) |w| {
             if (w.status != vabi.wc_success) break;
-            @atomicStore(u64, &k.sends, k.sends + 1, .release);
+            @atomicStore(u64, &k.sends, @atomicLoad(u64, &k.sends, .monotonic) + 1, .release);
             k.recordReapedSend(w.wr_id, posted_send, reaped_slots, sent_meta);
         }
     }
@@ -221,10 +232,10 @@ pub const Core = struct {
         reaped_slots: *[tcp_proxy.max_slots]u64,
         sent_meta: *const [tcp_proxy.max_slots]SentMeta,
     ) void {
-        if (wr_id <= k.reaped_send or wr_id > posted_send) return;
+        var reaped = k.loadReapedSend();
+        if (wr_id <= reaped or wr_id > posted_send) return;
         const s: usize = @intCast(wr_id % k.nslot);
         reaped_slots[s] = wr_id;
-        var reaped = k.reaped_send;
         while (reaped < posted_send and reaped_slots[@intCast((reaped + 1) % k.nslot)] == reaped + 1) {
             reaped += 1;
         }
@@ -249,7 +260,7 @@ pub const Core = struct {
     ) WaitOutcome {
         var last = wire.monotonicNs();
         var spins: u32 = 0;
-        while (k.reaped_send < target) {
+        while (k.loadReapedSend() < target) {
             switch (k.drainSendCq(posted_send, reaped_slots, sent_meta, q, site, bytes, t0)) {
                 .ok => |drained| if (drained > 0) {
                     last = wire.monotonicNs();
@@ -257,7 +268,7 @@ pub const Core = struct {
                 .stopped => return .stopped,
                 .fail => |code| return .{ .fail = code },
             }
-            if (k.reaped_send >= target) break;
+            if (k.loadReapedSend() >= target) break;
             if (k.stop.load(.acquire) != 0) return .stopped;
             if (@atomicLoad(u32, &k.shared.abort, .acquire) != 0) {
                 tcp_proxy.deviceGaveUp(k.shared, k.rank, q, k.nslot, "waiting for send completions before TX reuse of gather");
@@ -307,8 +318,8 @@ pub const Core = struct {
                     k.logExchange(q, site, bytes, t0, k.nic.statusText(w.status));
                     return .{ .fail = k.fail(nic.statusCode(w.status)) };
                 }
-                @atomicStore(u64, &k.recvs, k.recvs + 1, .release);
-                @atomicStore(usize, &k.pending_recvs, k.pending_recvs + 1, .release);
+                @atomicStore(u64, &k.recvs, @atomicLoad(u64, &k.recvs, .monotonic) + 1, .release);
+                @atomicStore(usize, &k.pending_recvs, k.loadPendingRecvs() + 1, .release);
                 if (w.opcode != nic.wc_recv_rdma_with_imm or (w.wc_flags & vabi.wc_with_imm) == 0 or w.imm_data != nic.immediate(q) or w.byte_len != len) {
                     std.log.warn("collectives: rank {d} proxy: the peer's write for gather {d} ({s} layer {d}, {d} bytes) carries imm {d} and {d} bytes (expected {d} and {d})", .{
                         k.rank, q, tcp_proxy.phaseName(site), site & 0xffff, bytes, std.mem.bigToNative(u32, w.imm_data), w.byte_len, @as(u32, @truncate(q)), len,
@@ -318,7 +329,7 @@ pub const Core = struct {
                 if (k.trace) |tr| tr.record(.rdma_recv_done, tr.global(q), site, bytes, 0);
                 return .ok;
             }
-            if (k.reaped_send < posted_send) {
+            if (k.loadReapedSend() < posted_send) {
                 switch (k.drainSendCq(posted_send, reaped_slots, sent_meta, q, site, bytes, t0)) {
                     .ok => |drained| if (drained > 0) {
                         last = wire.monotonicNs();
@@ -336,7 +347,7 @@ pub const Core = struct {
             if (spins % 256 == 0) {
                 const now = wire.monotonicNs();
                 if (now -| last > k.progress_ns) {
-                    k.logExchange(q, site, bytes, t0, if (k.reaped_send >= q) "no write from the peer within the progress deadline (Timeout)" else "no send completion within the progress deadline (Timeout)");
+                    k.logExchange(q, site, bytes, t0, if (k.loadReapedSend() >= q) "no write from the peer within the progress deadline (Timeout)" else "no send completion within the progress deadline (Timeout)");
                     return .{ .fail = k.fail(2) };
                 }
                 if (k.peer_fd >= 0 and spins % 4096 == 0 and peerGone(k.peer_fd)) {

@@ -316,7 +316,9 @@ pub const Nic = struct {
 
     pub fn postWriteKeys(n: *Nic, address: u64, len: usize, lkey: u32, remote: u64, rkey: u32, id: u64, imm: u32) Error!void {
         var sge: vabi.Sge = .{ .addr = address, .length = @intCast(len), .lkey = lkey };
-        var wr: vabi.SendWr = .{ .wr_id = id, .sg_list = @ptrCast(&sge), .num_sge = 1, .opcode = vabi.wr_rdma_write_imm, .send_flags = vabi.send_signaled | n.inlineFlag(len), .imm_data = imm, .remote_addr = remote, .rkey = rkey };
+        // Only inline from this Nic's host TX MR; foreign lkeys may refer to device/DMA-BUF memory.
+        const inline_flag: c_uint = if (lkey == n.mr_tx.lkey) n.inlineFlag(len) else 0;
+        var wr: vabi.SendWr = .{ .wr_id = id, .sg_list = @ptrCast(&sge), .num_sge = 1, .opcode = vabi.wr_rdma_write_imm, .send_flags = vabi.send_signaled | inline_flag, .imm_data = imm, .remote_addr = remote, .rkey = rkey };
         var bad: ?*vabi.SendWr = null;
         if (n.ctx.ops.post_send(n.qp, &wr, &bad) != 0) return error.PostFailed;
     }

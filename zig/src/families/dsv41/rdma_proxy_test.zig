@@ -374,6 +374,7 @@ const WcRing = struct {
 
     fn push(r: *WcRing, w: vabi.Wc) void {
         const t = r.tail.load(.monotonic);
+        std.debug.assert(t - r.head.load(.acquire) < r.buf.len);
         r.buf[t % r.buf.len] = w;
         r.tail.store(t + 1, .release);
     }
@@ -617,7 +618,7 @@ fn stageAndDeliverRecv(shared: *Shared, rx: []u8, mock: *MockHca, nslot: u32, sl
     mock.pushRecvOk(q, @intCast(nic.wireLen(bytes)));
 }
 
-test "rdma core: publishes done[s] before send ACK while gating TX[s] reuse on reaped_send >= q - nslot" {
+test "rdma core: publishes done[s] before send ACK while gating done on reaped_send >= q + 1 - nslot for TX reuse" {
     const nslot: u32 = 4;
     const slot_bytes: u64 = 4096;
     const epoch: [16]u8 = @splat(9);
@@ -916,6 +917,9 @@ test "rdma nic: createQp inline negotiation/fallback and inline flag selection a
     try testing.expectEqual(@as(u32, vabi.send_signaled), mock.last_send_flags.load(.acquire));
     try n256.postWriteKeys(@intFromPtr(&tx), 128, n256.mr_tx.lkey, 0x2000, 0x4444, 14, 0);
     try testing.expectEqual(@as(u32, vabi.send_signaled | vabi.send_inline), mock.last_send_flags.load(.acquire));
+    // Foreign lkey (e.g., GPU DMA-BUF MR) must never set IBV_SEND_INLINE even when len <= max_inline_data.
+    try n256.postWriteKeys(0x8000_0000, 128, n256.mr_tx.lkey ^ 0x1, 0x2000, 0x4444, 140, 0);
+    try testing.expectEqual(@as(u32, vabi.send_signaled), mock.last_send_flags.load(.acquire));
     try n256.postWriteKeys(@intFromPtr(&tx), 512, n256.mr_tx.lkey, 0x2000, 0x4444, 15, 0);
     try testing.expectEqual(@as(u32, vabi.send_signaled), mock.last_send_flags.load(.acquire));
 
